@@ -2,7 +2,8 @@
 
 export type PostKind = 'QUESTION' | 'POST'
 
-export const KIND_LABEL: Record<PostKind, string> = { QUESTION: 'שאלה', POST: 'פוסט' }
+/** A member's page: their name and their posts. */
+export const memberPath = (id: string) => `/app/members/${encodeURIComponent(id)}`
 
 /** Rooms with an icon of their own. */
 export const ROOM_ICON: Record<string, 'chat' | 'chart' | 'trendUp' | 'layers' | 'hash'> = {

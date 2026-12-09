@@ -28,6 +28,7 @@ const InstructorPage = lazy(() => import('./pages/learn/InstructorPage'))
 const CommunityPage = lazy(() => import('./pages/community/CommunityPage'))
 const RoomPage = lazy(() => import('./pages/community/RoomPage'))
 const PostPage = lazy(() => import('./pages/community/PostPage'))
+const CommunityMemberPage = lazy(() => import('./pages/community/MemberPage'))
 const MentoringPage = lazy(() => import('./pages/account/MentoringPage'))
 const NotificationsPage = lazy(() => import('./pages/account/NotificationsPage'))
 const AccountPage = lazy(() => import('./pages/account/AccountPage'))
@@ -77,6 +78,7 @@ export default function App() {
                 <Route path="community" element={member(<CommunityPage />)} />
                 <Route path="community/post/:id" element={member(<PostPage />)} />
                 <Route path="community/:slug" element={member(<RoomPage />)} />
+                <Route path="members/:id" element={member(<CommunityMemberPage />)} />
                 <Route path="mentoring" element={member(<MentoringPage />)} />
                 <Route path="notifications" element={<NotificationsPage />} />
                 <Route path="account" element={<AccountPage />} />

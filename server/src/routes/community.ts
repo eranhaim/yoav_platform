@@ -7,14 +7,21 @@ import { prisma } from '../db.ts'
 import { forbidden, formRateLimit, HttpError, notFound, pageOf, param, parseBody, parseQuery } from '../http.ts'
 import { notify, notifyMany } from '../notify.ts'
 
-// Community (spec 04): a general lobby plus one room per track. Members post questions and posts,
-// comment and report. Moderation (hide, restore, pin) lives in the admin content routes.
+// Community (spec 04): a general lobby plus one room per track.
+// Rooms are live chats (free messages, polled by the client). Posts are a separate feed: they show on
+// the community page and on the author's member page, and take comments.
+// Members report messages, posts and comments. Moderation (hide, restore, pin) lives in the admin content routes.
 // Authors show by name only: never e-mail or phone.
 
 export const router = Router()
 
 const FEED_PAGE = 20
 const MAX_COMMENTS = 200
+const CHAT_PAGE = 50
+/** A poll returns at most this many changes; past it, the client loads the room again. */
+const CHAT_SYNC_MAX = 300
+/** A poll looks this far back past its cursor, so a write that commits late is not missed (the client drops repeats). */
+const CHAT_SYNC_SKEW_MS = 5000
 
 /** Rooms of draft tracks stay closed to members; staff and the track's instructors see them. */
 function roomWhere(viewer: Viewer): Prisma.RoomWhereInput {
@@ -34,7 +41,16 @@ async function findRoom(viewer: Viewer, slug: string) {
   return room
 }
 
-const authorSelect = { select: { id: true, fullName: true } } as const
+const authorSelect = { select: { id: true, fullName: true, roles: { select: { role: true } } } } as const
+
+type AuthorRow = { id: string; fullName: string; roles: { role: string }[] }
+
+/** Name plus a badge for the team: never e-mail or phone. */
+function authorOut(a: AuthorRow) {
+  const roles = a.roles.map((r) => r.role)
+  const badge = roles.some((r) => r === 'ADMIN' || r === 'CONTENT' || r === 'SUPPORT') ? 'TEAM' : roles.includes('INSTRUCTOR') ? 'INSTRUCTOR' : null
+  return { id: a.id, fullName: a.fullName, badge }
+}
 
 const postSelect = {
   id: true,
@@ -59,7 +75,7 @@ function postOut(p: PostRow, viewer: Viewer) {
     body: p.body,
     pinned: p.pinned,
     createdAt: p.createdAt,
-    author: p.author,
+    author: authorOut(p.author),
     commentCount: p._count.comments,
     isMine: p.authorId === viewer.id,
     ...(viewer.isStaff ? { hidden: !!p.hiddenAt } : {}),
@@ -81,18 +97,17 @@ router.get('/rooms', requireMember, async (_req, res) => {
       description: true,
       trackId: true,
       track: { select: { slug: true, title: true } },
-      _count: { select: { posts: { where: { hiddenAt: null } } } },
+      _count: { select: { messages: { where: { deletedAt: null, hiddenAt: null } } } },
     },
   })
   const ids = rooms.map((r) => r.id)
-  // Last activity: the newest visible post or comment in each room.
+  // Last activity: the newest visible message in each room.
   const activity = ids.length
     ? await prisma.$queryRaw<{ roomId: string; last: Date | null }[]>`
-        SELECT p."roomId" AS "roomId", GREATEST(MAX(p."createdAt"), MAX(c."createdAt")) AS "last"
-        FROM "Post" p
-        LEFT JOIN "Comment" c ON c."postId" = p."id" AND c."hiddenAt" IS NULL
-        WHERE p."hiddenAt" IS NULL AND p."roomId" = ANY(${ids})
-        GROUP BY p."roomId"`
+        SELECT m."roomId" AS "roomId", MAX(m."createdAt") AS "last"
+        FROM "Message" m
+        WHERE m."deletedAt" IS NULL AND m."hiddenAt" IS NULL AND m."roomId" = ANY(${ids})
+        GROUP BY m."roomId"`
     : []
   const lastByRoom = new Map(activity.map((a) => [a.roomId, a.last]))
   const out = rooms
@@ -103,7 +118,7 @@ router.get('/rooms', requireMember, async (_req, res) => {
       description: r.description,
       isLobby: r.trackId === null,
       track: r.track,
-      postCount: r._count.posts,
+      messageCount: r._count.messages,
       lastActivityAt: lastByRoom.get(r.id) ?? null,
     }))
     // The lobby first, then the track rooms in their order.
@@ -111,60 +126,183 @@ router.get('/rooms', requireMember, async (_req, res) => {
   res.json({ rooms: out })
 })
 
-const feedQuery = z.object({
-  kind: z.enum(['QUESTION', 'POST']).optional(),
-  page: z.string().optional(),
-  pageSize: z.string().optional(),
+// ---------- Chat messages ----------
+
+const messageSelect = {
+  id: true,
+  body: true,
+  createdAt: true,
+  deletedAt: true,
+  hiddenAt: true,
+  authorId: true,
+  author: authorSelect,
+} satisfies Prisma.MessageSelect
+
+type MessageRow = Prisma.MessageGetPayload<{ select: typeof messageSelect }>
+
+function messageOut(m: MessageRow, viewer: Viewer) {
+  return {
+    id: m.id,
+    body: m.body,
+    createdAt: m.createdAt,
+    author: authorOut(m.author),
+    isMine: m.authorId === viewer.id,
+    ...(viewer.isStaff ? { hidden: !!m.hiddenAt } : {}),
+  }
+}
+
+/** Members never see deleted or hidden messages. Staff see hidden ones (marked), so they can restore them. */
+function visibleMessage(viewer: Viewer): Prisma.MessageWhereInput {
+  return viewer.isStaff ? { deletedAt: null } : { deletedAt: null, hiddenAt: null }
+}
+
+const chatQuery = z.object({
+  since: z.iso.datetime().optional(),
+  before: z.string().trim().max(40).optional(),
 })
 
-router.get('/rooms/:slug/posts', requireMember, async (req, res) => {
+router.get('/rooms/:slug/messages', requireMember, async (req, res) => {
   const viewer = viewerOf(res)
-  const { kind } = parseQuery(feedQuery, req)
+  const { since, before } = parseQuery(chatQuery, req)
   const room = await findRoom(viewer, param(req, 'slug'))
-  // A fixed page size (the client cannot ask for more).
-  const { page } = pageOf(req, FEED_PAGE)
-  const take = FEED_PAGE
-  const where: Prisma.PostWhereInput = {
-    roomId: room.id,
-    ...(kind ? { kind } : {}),
-    ...(viewer.isStaff ? {} : { hiddenAt: null }),
+  // Taken before the query: the next poll starts here.
+  const serverNow = new Date()
+
+  if (since) {
+    // Changes since the last poll: new messages, plus ids that left the view (deleted or hidden).
+    const from = new Date(new Date(since).getTime() - CHAT_SYNC_SKEW_MS)
+    const rows = await prisma.message.findMany({
+      where: { roomId: room.id, updatedAt: { gte: from } },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: CHAT_SYNC_MAX + 1,
+      select: messageSelect,
+    })
+    if (rows.length > CHAT_SYNC_MAX) {
+      res.json({ reset: true, serverNow })
+      return
+    }
+    const gone = (m: MessageRow) => !!m.deletedAt || (!viewer.isStaff && !!m.hiddenAt)
+    res.json({
+      messages: rows.filter((m) => !gone(m)).map((m) => messageOut(m, viewer)),
+      removed: rows.filter(gone).map((m) => m.id),
+      serverNow,
+    })
+    return
   }
-  const rows = await prisma.post.findMany({
-    where,
-    orderBy: [{ pinned: 'desc' }, { createdAt: 'desc' }],
-    skip: (page - 1) * take,
-    take: take + 1,
-    select: postSelect,
+
+  let cursor: Prisma.MessageWhereInput = {}
+  if (before) {
+    const ref = await prisma.message.findFirst({ where: { id: before, roomId: room.id }, select: { id: true, createdAt: true } })
+    if (!ref) throw notFound('ההודעה')
+    cursor = { OR: [{ createdAt: { lt: ref.createdAt } }, { createdAt: ref.createdAt, id: { lt: ref.id } }] }
+  }
+  const rows = await prisma.message.findMany({
+    where: { AND: [{ roomId: room.id }, visibleMessage(viewer), cursor] },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: CHAT_PAGE + 1,
+    select: messageSelect,
   })
   res.json({
     room: { id: room.id, slug: room.slug, title: room.title, description: room.description, isLobby: room.trackId === null },
-    posts: rows.slice(0, take).map((p) => postOut(p, viewer)),
-    page,
-    hasMore: rows.length > take,
+    // Oldest first, as a chat reads.
+    messages: rows.slice(0, CHAT_PAGE).reverse().map((m) => messageOut(m, viewer)),
+    hasMore: rows.length > CHAT_PAGE,
+    serverNow,
   })
+})
+
+const messageSchema = z.object({
+  body: z.string().trim().min(1, 'נא לכתוב הודעה').max(2000, 'עד 2000 תווים'),
+})
+
+router.post('/rooms/:slug/messages', requireMember, formRateLimit(30, 1), async (req, res) => {
+  const viewer = viewerOf(res)
+  const body = parseBody(messageSchema, req, res)
+  if (!body) return
+  const room = await findRoom(viewer, param(req, 'slug'))
+  const message = await prisma.message.create({
+    data: { roomId: room.id, authorId: viewer.id, body: body.body },
+    select: messageSelect,
+  })
+  res.status(201).json({ message: messageOut(message, viewer) })
+})
+
+router.delete('/messages/:id', requireMember, async (req, res) => {
+  const viewer = viewerOf(res)
+  const message = await prisma.message.findUnique({ where: { id: param(req, 'id') }, select: { id: true, authorId: true, deletedAt: true } })
+  if (!message || message.deletedAt) throw notFound('ההודעה')
+  if (message.authorId !== viewer.id) throw forbidden()
+  // Soft delete: open chats see it go on their next poll. The text is cleared.
+  await prisma.message.update({ where: { id: message.id }, data: { deletedAt: new Date(), body: '' } })
+  res.json({ ok: true })
+})
+
+// ---------- Posts feed (community page and member pages) ----------
+
+/** Posts the viewer may read: their room is open to them, and they are not hidden (staff see hidden ones). */
+function visiblePosts(viewer: Viewer): Prisma.PostWhereInput {
+  return { room: roomWhere(viewer), ...(viewer.isStaff ? {} : { hiddenAt: null }) }
+}
+
+router.get('/posts', requireMember, async (req, res) => {
+  const viewer = viewerOf(res)
+  // A fixed page size (the client cannot ask for more).
+  const { page } = pageOf(req, FEED_PAGE)
+  const rows = await prisma.post.findMany({
+    where: visiblePosts(viewer),
+    orderBy: [{ pinned: 'desc' }, { createdAt: 'desc' }],
+    skip: (page - 1) * FEED_PAGE,
+    take: FEED_PAGE + 1,
+    select: postSelect,
+  })
+  res.json({ posts: rows.slice(0, FEED_PAGE).map((p) => postOut(p, viewer)), page, hasMore: rows.length > FEED_PAGE })
 })
 
 const postSchema = z.object({
-  kind: z.enum(['QUESTION', 'POST']).default('POST'),
-  title: z
-    .string()
-    .trim()
-    .max(140, 'כותרת עד 140 תווים')
-    .optional()
-    .transform((v) => v || null),
   body: z.string().trim().min(2, 'נא לכתוב לפחות שני תווים').max(5000, 'עד 5000 תווים'),
 })
 
-router.post('/rooms/:slug/posts', requireMember, formRateLimit(10, 10), async (req, res) => {
+router.post('/posts', requireMember, formRateLimit(10, 10), async (req, res) => {
   const viewer = viewerOf(res)
   const body = parseBody(postSchema, req, res)
   if (!body) return
-  const room = await findRoom(viewer, param(req, 'slug'))
+  // New posts belong to the general lobby room.
+  const lobby = await prisma.room.findFirst({ where: { trackId: null }, orderBy: [{ order: 'asc' }, { createdAt: 'asc' }], select: { id: true } })
+  if (!lobby) throw new HttpError(409, 'הקהילה עוד לא נפתחה')
   const post = await prisma.post.create({
-    data: { roomId: room.id, authorId: viewer.id, kind: body.kind, title: body.title, body: body.body },
+    data: { roomId: lobby.id, authorId: viewer.id, kind: 'POST', body: body.body },
     select: postSelect,
   })
   res.status(201).json({ post: postOut(post, viewer) })
+})
+
+// ---------- Member pages ----------
+
+router.get('/members/:id', requireMember, async (req, res) => {
+  const viewer = viewerOf(res)
+  const { page } = pageOf(req, FEED_PAGE)
+  const member = await prisma.user.findFirst({
+    where: { id: param(req, 'id'), disabledAt: null },
+    select: { id: true, fullName: true, createdAt: true, roles: { select: { role: true } } },
+  })
+  if (!member) throw notFound('החבר')
+  const where: Prisma.PostWhereInput = { AND: [{ authorId: member.id }, visiblePosts(viewer)] }
+  const [rows, postCount] = await Promise.all([
+    prisma.post.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * FEED_PAGE,
+      take: FEED_PAGE + 1,
+      select: postSelect,
+    }),
+    prisma.post.count({ where }),
+  ])
+  res.json({
+    member: { ...authorOut(member), memberSince: member.createdAt, postCount, isMe: member.id === viewer.id },
+    posts: rows.slice(0, FEED_PAGE).map((p) => postOut(p, viewer)),
+    page,
+    hasMore: rows.length > FEED_PAGE,
+  })
 })
 
 // ---------- Posts and comments ----------
@@ -197,7 +335,7 @@ router.get('/posts/:id', requireMember, async (req, res) => {
       id: c.id,
       body: c.body,
       createdAt: c.createdAt,
-      author: c.author,
+      author: authorOut(c.author),
       isMine: c.authorId === viewer.id,
       ...(viewer.isStaff ? { hidden: !!c.hiddenAt } : {}),
     })),
@@ -230,7 +368,7 @@ router.post('/posts/:id/comments', requireMember, formRateLimit(30, 10), async (
       dedupeKey: `comment:${comment.id}`,
     })
   }
-  res.status(201).json({ comment: { ...comment, isMine: true } })
+  res.status(201).json({ comment: { ...comment, author: authorOut(comment.author), isMine: true } })
 })
 
 router.delete('/posts/:id', requireMember, async (req, res) => {
@@ -257,17 +395,26 @@ const reportSchema = z
   .object({
     postId: z.string().trim().max(40).optional(),
     commentId: z.string().trim().max(40).optional(),
+    messageId: z.string().trim().max(40).optional(),
     reason: z.string().trim().min(3, 'נא לפרט בקצרה (לפחות 3 תווים)').max(500, 'עד 500 תווים'),
   })
-  .refine((v) => !!v.postId !== !!v.commentId, { message: 'יש לבחור פוסט או תגובה אחת לדיווח', path: ['postId'] })
+  .refine((v) => [v.postId, v.commentId, v.messageId].filter(Boolean).length === 1, { message: 'יש לבחור תוכן אחד לדיווח', path: ['postId'] })
 
 router.post('/reports', requireMember, formRateLimit(10, 10), async (req, res) => {
   const viewer = viewerOf(res)
   const body = parseBody(reportSchema, req, res)
   if (!body) return
 
-  let target: { postId: string } | { commentId: string }
-  if (body.postId) {
+  let target: { postId: string } | { commentId: string } | { messageId: string }
+  if (body.messageId) {
+    const message = await prisma.message.findFirst({
+      where: { AND: [{ id: body.messageId, room: roomWhere(viewer) }, visibleMessage(viewer)] },
+      select: { id: true, authorId: true },
+    })
+    if (!message) throw notFound('ההודעה')
+    if (message.authorId === viewer.id) throw new HttpError(400, 'אי אפשר לדווח על תוכן שלך')
+    target = { messageId: message.id }
+  } else if (body.postId) {
     const post = await readablePost(viewer, body.postId)
     if (post.authorId === viewer.id) throw new HttpError(400, 'אי אפשר לדווח על תוכן שלך')
     target = { postId: post.id }

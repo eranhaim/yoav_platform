@@ -12,9 +12,9 @@ import './cms.css'
 type Person = { id: string; fullName: string } | null
 type Room = { id: string; slug: string; title: string }
 type Target = {
-  type: 'post' | 'comment'
+  type: 'post' | 'comment' | 'message'
   id: string
-  postId: string
+  postId: string | null
   postTitle: string | null
   excerpt: string
   hidden: boolean
@@ -40,6 +40,7 @@ type PostRow = {
 type PostsOut = { rooms: Room[]; posts: PostRow[] }
 
 const REPORT_TABS = ['OPEN', 'RESOLVED', 'DISMISSED'] as const
+const TARGET_TYPE: Record<Target['type'], string> = { post: 'פוסט', comment: 'תגובה', message: 'הודעה בצ׳אט' }
 
 export default function ModerationPage() {
   const [view, setView] = useState<'reports' | 'posts'>('reports')
@@ -68,9 +69,9 @@ export default function ModerationPage() {
   )
 }
 
-function PostLink({ postId, children }: { postId: string; children: ReactNode }) {
+function OpenLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a href={`/app/community/post/${postId}`} target="_blank" rel="noreferrer" className="cms-link">
+    <a href={href} target="_blank" rel="noreferrer" className="cms-link">
       {children}
       <Icon name="external" size={13} />
     </a>
@@ -127,7 +128,7 @@ function ReportsView() {
               <Rise key={r.id} className={`card cms-report${t?.hidden ? ' is-hidden' : ''}`}>
                 <div className="row row--between row--wrap">
                   <div className="row row--wrap">
-                    {t && <Badge tone="plain">{t.type === 'post' ? 'פוסט' : 'תגובה'}</Badge>}
+                    {t && <Badge tone="plain">{TARGET_TYPE[t.type] ?? t.type}</Badge>}
                     {t && <span className="small muted">בחדר {t.room.title}</span>}
                     {t?.hidden && <Badge tone="danger">מוסתר</Badge>}
                   </div>
@@ -145,7 +146,11 @@ function ReportsView() {
                     <p>{t.excerpt || '(ללא טקסט)'}</p>
                     <footer className="tiny faint">
                       {t.author?.fullName ?? 'משתמש שנמחק'} · {formatRelative(t.createdAt)} ·{' '}
-                      <PostLink postId={t.postId}>{t.type === 'comment' ? `בפוסט ${t.postTitle ?? ''}` : 'צפייה בפוסט'}</PostLink>
+                      {t.type === 'message' || !t.postId ? (
+                        <OpenLink href={`/app/community/${t.room.slug}`}>{`הודעה בחדר ${t.room.title}`}</OpenLink>
+                      ) : (
+                        <OpenLink href={`/app/community/post/${t.postId}`}>{t.type === 'comment' ? `בפוסט ${t.postTitle ?? ''}` : 'צפייה בפוסט'}</OpenLink>
+                      )}
                     </footer>
                   </blockquote>
                 ) : (
@@ -259,7 +264,7 @@ function PostsView() {
             <Rise key={p.id} className={`card cms-post${p.hidden ? ' is-hidden' : ''}`}>
               <div className="grow stack cms-post__body">
                 <div className="row row--wrap">
-                  <Badge tone={p.kind === 'QUESTION' ? 'info' : 'plain'}>{POST_KIND[p.kind] ?? p.kind}</Badge>
+                  {p.kind === 'QUESTION' && <Badge tone="info">{POST_KIND[p.kind] ?? p.kind}</Badge>}
                   {p.pinned && <Badge tone="gold">מוצמד</Badge>}
                   {p.hidden && <Badge tone="danger">מוסתר</Badge>}
                   {p.reports > 0 && <Badge tone="warn">{formatNumber(p.reports)} דיווחים</Badge>}
@@ -270,7 +275,7 @@ function PostsView() {
                 {p.title && <h3 className="h3 cms-post__title">{p.title}</h3>}
                 <p className="small muted cms-clamp cms-clamp--3">{p.excerpt}</p>
                 <span className="tiny faint">
-                  {formatNumber(p.comments)} תגובות · <PostLink postId={p.id}>צפייה</PostLink>
+                  {formatNumber(p.comments)} תגובות · <OpenLink href={`/app/community/post/${p.id}`}>צפייה</OpenLink>
                 </span>
               </div>
               <div className="cms-post__actions">

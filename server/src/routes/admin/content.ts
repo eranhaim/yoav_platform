@@ -934,6 +934,7 @@ router.get('/reports', moderators, async (req, res) => {
             post: { select: { id: true, title: true, room: roomSelect } },
           },
         },
+        message: { select: { id: true, body: true, hiddenAt: true, deletedAt: true, createdAt: true, author: authorSelect, room: roomSelect } },
       },
     }),
     prisma.report.groupBy({ by: ['status'], _count: { _all: true } }),
@@ -948,7 +949,19 @@ router.get('/reports', moderators, async (req, res) => {
       createdAt: r.createdAt,
       resolvedAt: r.resolvedAt,
       reporter: r.reporter,
-      target: r.comment
+      target: r.message
+        ? {
+            type: 'message' as const,
+            id: r.message.id,
+            postId: null,
+            postTitle: null,
+            excerpt: r.message.deletedAt ? '(ההודעה נמחקה על ידי הכותב)' : excerpt(r.message.body),
+            hidden: !!r.message.hiddenAt,
+            author: r.message.author,
+            room: r.message.room,
+            createdAt: r.message.createdAt,
+          }
+        : r.comment
         ? {
             type: 'comment' as const,
             id: r.comment.id,
@@ -977,10 +990,14 @@ router.get('/reports', moderators, async (req, res) => {
   })
 })
 
-async function setHidden(kind: 'post' | 'comment', id: string, hidden: boolean, viewerId: string): Promise<void> {
+type Moderated = 'post' | 'comment' | 'message'
+const ENTITY: Record<Moderated, string> = { post: 'Post', comment: 'Comment', message: 'Message' }
+
+async function setHidden(kind: Moderated, id: string, hidden: boolean, viewerId: string): Promise<void> {
   const data = hidden ? { hiddenAt: new Date(), hiddenById: viewerId } : { hiddenAt: null, hiddenById: null }
   if (kind === 'post') await prisma.post.update({ where: { id }, data })
-  else await prisma.comment.update({ where: { id }, data })
+  else if (kind === 'comment') await prisma.comment.update({ where: { id }, data })
+  else await prisma.message.update({ where: { id }, data })
 }
 
 router.post('/reports/:id/resolve', moderators, async (req, res) => {
@@ -992,16 +1009,19 @@ router.post('/reports/:id/resolve', moderators, async (req, res) => {
   if (report.status !== 'OPEN') throw new HttpError(409, 'הדיווח כבר טופל')
   const now = new Date()
   if (body.action === 'hide') {
-    const kind = report.commentId ? 'comment' : 'post'
-    const targetId = report.commentId ?? report.postId
+    const kind: Moderated = report.messageId ? 'message' : report.commentId ? 'comment' : 'post'
+    const targetId = report.messageId ?? report.commentId ?? report.postId
     if (!targetId) throw new HttpError(409, 'התוכן המדווח כבר לא קיים')
     await setHidden(kind, targetId, true, v.id)
     // Hiding the content settles every open report about it.
     const out = await prisma.report.updateMany({
-      where: { status: 'OPEN', ...(kind === 'comment' ? { commentId: targetId } : { postId: targetId, commentId: null }) },
+      where: {
+        status: 'OPEN',
+        ...(kind === 'message' ? { messageId: targetId } : kind === 'comment' ? { commentId: targetId } : { postId: targetId, commentId: null }),
+      },
       data: { status: 'RESOLVED', resolvedById: v.id, resolvedAt: now },
     })
-    await audit(req, res, `${kind}.hide`, kind === 'post' ? 'Post' : 'Comment', targetId, { reportId: report.id, reportsResolved: out.count })
+    await audit(req, res, `${kind}.hide`, ENTITY[kind], targetId, { reportId: report.id, reportsResolved: out.count })
   } else {
     await prisma.report.update({ where: { id: report.id }, data: { status: 'DISMISSED', resolvedById: v.id, resolvedAt: now } })
     await audit(req, res, 'report.dismiss', 'Report', report.id)
@@ -1009,13 +1029,13 @@ router.post('/reports/:id/resolve', moderators, async (req, res) => {
   res.json({ ok: true })
 })
 
-for (const kind of ['post', 'comment'] as const) {
+for (const kind of ['post', 'comment', 'message'] as const) {
   for (const action of ['hide', 'restore'] as const) {
     router.post(`/${kind}s/:id/${action}`, moderators, async (req, res) => {
       const v = viewerOf(res)
       const id = param(req, 'id')
       await setHidden(kind, id, action === 'hide', v.id)
-      await audit(req, res, `${kind}.${action}`, kind === 'post' ? 'Post' : 'Comment', id)
+      await audit(req, res, `${kind}.${action}`, ENTITY[kind], id)
       res.json({ ok: true, hidden: action === 'hide' })
     })
   }

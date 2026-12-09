@@ -136,6 +136,7 @@ model User {
   progress          LessonProgress[]
   posts             Post[]
   comments          Comment[]
+  messages          Message[]
   reports           Report[]              @relation("Reporter")
   mentoring         MentoringRequest[]
   notifications     Notification[]
@@ -386,15 +387,16 @@ model Event {
 }
 
 model Room {
-  id          String   @id @default(cuid())
-  slug        String   @unique
+  id          String    @id @default(cuid())
+  slug        String    @unique
   title       String
   description String?
   trackId     String?
-  track       Track?   @relation(fields: [trackId], references: [id], onDelete: Cascade)
-  order       Int      @default(0)
+  track       Track?    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  order       Int       @default(0)
   posts       Post[]
-  createdAt   DateTime @default(now())
+  messages    Message[]
+  createdAt   DateTime  @default(now())
 }
 
 model Post {
@@ -414,6 +416,25 @@ model Post {
   createdAt  DateTime  @default(now())
 
   @@index([roomId, createdAt])
+}
+
+/// A chat line in a room. Members delete their own (soft, so open chats drop it on the next poll).
+model Message {
+  id         String    @id @default(cuid())
+  roomId     String
+  room       Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body       String
+  deletedAt  DateTime?
+  hiddenAt   DateTime?
+  hiddenById String?
+  reports    Report[]
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([roomId, createdAt])
+  @@index([roomId, updatedAt])
 }
 
 model Comment {
@@ -439,6 +460,8 @@ model Report {
   post         Post?        @relation(fields: [postId], references: [id], onDelete: Cascade)
   commentId    String?
   comment      Comment?     @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  messageId    String?
+  message      Message?     @relation(fields: [messageId], references: [id], onDelete: Cascade)
   reason       String
   status       ReportStatus @default(OPEN)
   resolvedById String?
@@ -449,13 +472,13 @@ model Report {
 }
 
 model Subscription {
-  id                     String             @id @default(cuid())
+  id                     String                @id @default(cuid())
   userId                 String
-  user                   User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  status                 SubscriptionStatus @default(PENDING_PAYMENT)
+  user                   User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status                 SubscriptionStatus    @default(PENDING_PAYMENT)
   provider               String
-  providerCheckoutId     String?            @unique
-  providerSubscriptionId String?            @unique
+  providerCheckoutId     String?               @unique
+  providerSubscriptionId String?               @unique
   priceAgorot            Int
   currentPeriodStart     DateTime?
   currentPeriodEnd       DateTime?
@@ -464,8 +487,8 @@ model Subscription {
   lastEventAt            DateTime?
   billingEvents          BillingEvent[]
   cancellations          CancellationRequest[]
-  createdAt              DateTime           @default(now())
-  updatedAt              DateTime           @updatedAt
+  createdAt              DateTime              @default(now())
+  updatedAt              DateTime              @updatedAt
 
   @@index([userId, status])
 }

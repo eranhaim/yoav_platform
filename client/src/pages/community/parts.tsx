@@ -1,16 +1,29 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { Icon } from '../../components/Icon'
 import { Modal } from '../../components/Modal'
 import { Badge, TextArea, useToast } from '../../components/ui'
 import { api, errorMessage, fieldErrors } from '../../lib/api'
 import { formatDateTime, formatRelative } from '../../lib/format'
-import { KIND_LABEL, type PostKind } from './labels'
+import { memberPath, type PostKind } from './labels'
 
 export type { PostKind }
 
 // Shared pieces of the community pages: types, author line, report and delete dialogs.
 
-export type Author = { id: string; fullName: string }
+export type Author = { id: string; fullName: string; badge?: 'TEAM' | 'INSTRUCTOR' | null }
+
+export type ChatMessage = {
+  id: string
+  body: string
+  createdAt: string
+  author: Author
+  isMine: boolean
+  /** Staff only: the message is hidden from members. */
+  hidden?: boolean
+  /** Client only: sent, waiting for the server. */
+  pending?: boolean
+}
 
 export type FeedPost = {
   id: string
@@ -38,14 +51,22 @@ export type FeedComment = {
   pending?: boolean
 }
 
-export type ReportTarget = { postId: string } | { commentId: string }
+export type ReportTarget = { postId: string } | { commentId: string } | { messageId: string }
+
+const BADGE_LABEL = { TEAM: 'צוות', INSTRUCTOR: 'מדריך/ה' } as const
+
+/** A small gold tag next to the names of the team and the track instructors. */
+export function AuthorBadge({ author }: { author: Author }) {
+  if (!author.badge) return null
+  return <span className={`com-tag com-tag--${author.badge.toLowerCase()}`}>{BADGE_LABEL[author.badge]}</span>
+}
 
 function initials(name: string): string {
   const parts = name.replace(/\[[^\]]*\]/g, '').trim().split(/\s+/).filter(Boolean)
   return (parts[0]?.[0] ?? '·') + (parts[1]?.[0] ?? '')
 }
 
-export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' }) {
+export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' | 'xl' }) {
   return (
     <span className={`com-avatar com-avatar--${size}`} aria-hidden="true">
       {initials(name)}
@@ -57,9 +78,16 @@ export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md'
 export function AuthorLine({ author, createdAt, pending, size = 'md' }: { author: Author; createdAt: string; pending?: boolean; size?: 'sm' | 'md' }) {
   return (
     <div className="com-author">
-      <Avatar name={author.fullName} size={size} />
+      <Link to={memberPath(author.id)} className="com-author__avatar" tabIndex={-1} aria-hidden="true">
+        <Avatar name={author.fullName} size={size} />
+      </Link>
       <div className="com-author__text">
-        <span className="com-author__name">{author.fullName}</span>
+        <span className="com-author__line">
+          <Link to={memberPath(author.id)} className="com-author__name">
+            {author.fullName}
+          </Link>
+          <AuthorBadge author={author} />
+        </span>
         <span className="com-author__time tiny faint">
           {pending ? (
             'נשלח…'
@@ -74,7 +102,8 @@ export function AuthorLine({ author, createdAt, pending, size = 'md' }: { author
   )
 }
 
-export function PostBadges({ post }: { post: Pick<FeedPost, 'kind' | 'pinned' | 'hidden'> }) {
+export function PostBadges({ post }: { post: Pick<FeedPost, 'pinned' | 'hidden'> }) {
+  if (!post.pinned && !post.hidden) return null
   return (
     <div className="chips com-badges">
       {post.pinned && (
@@ -82,7 +111,6 @@ export function PostBadges({ post }: { post: Pick<FeedPost, 'kind' | 'pinned' | 
           <Icon name="pin" size={12} /> נעוץ
         </Badge>
       )}
-      <Badge tone={post.kind === 'QUESTION' ? 'info' : 'plain'}>{KIND_LABEL[post.kind]}</Badge>
       {post.hidden && <Badge tone="danger">מוסתר מהחברים</Badge>}
     </div>
   )
@@ -169,6 +197,12 @@ export function ReportDialog({ target, onClose }: { target: ReportTarget | null;
   )
 }
 
+const DELETE_COPY = {
+  post: { title: 'למחוק את הפוסט?', body: 'הפוסט וכל התגובות שלו יימחקו לצמיתות.' },
+  comment: { title: 'למחוק את התגובה?', body: 'התגובה תימחק לצמיתות.' },
+  message: { title: 'למחוק את ההודעה?', body: 'ההודעה תימחק מהחדר לכל החברים.' },
+} as const
+
 export function ConfirmDelete({
   open,
   what,
@@ -176,7 +210,7 @@ export function ConfirmDelete({
   onConfirm,
 }: {
   open: boolean
-  what: 'post' | 'comment'
+  what: 'post' | 'comment' | 'message'
   onCancel: () => void
   onConfirm: () => Promise<void>
 }) {
@@ -193,7 +227,7 @@ export function ConfirmDelete({
     <Modal
       open={open}
       onClose={onCancel}
-      title={what === 'post' ? 'למחוק את הפוסט?' : 'למחוק את התגובה?'}
+      title={DELETE_COPY[what].title}
       footer={
         <>
           <button type="button" className="btn btn--ghost" onClick={onCancel}>
@@ -205,7 +239,7 @@ export function ConfirmDelete({
         </>
       }
     >
-      <p className="muted">{what === 'post' ? 'הפוסט וכל התגובות שלו יימחקו לצמיתות.' : 'התגובה תימחק לצמיתות.'}</p>
+      <p className="muted">{DELETE_COPY[what].body}</p>
     </Modal>
   )
 }

@@ -5,6 +5,8 @@ import { Empty, LoadError } from '../../components/ui'
 import { useApi } from '../../lib/useApi'
 import { formatNumber, formatRelative } from '../../lib/format'
 import { ROOM_ICON } from './labels'
+import { PostComposer, PostList, PostSkeletons } from './posts'
+import { usePostFeed, type FeedPage } from './usePostFeed'
 import './community.css'
 
 type Room = {
@@ -14,7 +16,7 @@ type Room = {
   description: string | null
   isLobby: boolean
   track: { slug: string; title: string } | null
-  postCount: number
+  messageCount: number
   lastActivityAt: string | null
 }
 
@@ -29,10 +31,10 @@ function RoomCard({ room }: { room: Room }) {
         <h2 className={room.isLobby ? 'h2' : 'h3'}>{room.title}</h2>
         {room.description && <p className="muted small com-room__desc">{room.description}</p>}
         <div className="com-room__meta tiny faint">
-          {room.postCount > 0 ? (
+          {room.messageCount > 0 ? (
             <>
               <span>
-                <strong className="com-room__count">{formatNumber(room.postCount)}</strong> {room.postCount === 1 ? 'שיחה' : 'שיחות'}
+                <strong className="com-room__count">{formatNumber(room.messageCount)}</strong> {room.messageCount === 1 ? 'הודעה' : 'הודעות'}
               </span>
               {room.lastActivityAt && (
                 <>
@@ -42,7 +44,7 @@ function RoomCard({ room }: { room: Room }) {
               )}
             </>
           ) : (
-            <span>עוד אין שיחות. אפשר לפתוח את הראשונה.</span>
+            <span>עוד אין הודעות. אפשר לפתוח את השיחה.</span>
           )}
         </div>
       </div>
@@ -50,6 +52,32 @@ function RoomCard({ room }: { room: Room }) {
         <Icon name="arrowRight" size={18} />
       </span>
     </Link>
+  )
+}
+
+function PostsSection() {
+  const feed = usePostFeed<FeedPage>('/posts')
+  return (
+    <section className="stack" aria-labelledby="com-posts-title" style={{ ['--gap' as string]: '16px' }}>
+      <div className="com-section-head">
+        <h2 className="h2" id="com-posts-title">
+          פוסטים מהקהילה
+        </h2>
+        <span className="tiny faint">כל פוסט מופיע גם בעמוד של הכותב</span>
+      </div>
+      <PostComposer onOptimistic={feed.add} onSettled={feed.settle} />
+      {feed.error && !feed.data ? (
+        <LoadError message={feed.error.message} onRetry={feed.reload} />
+      ) : !feed.data ? (
+        <PostSkeletons />
+      ) : feed.data.posts.length === 0 ? (
+        <Empty icon="edit" title="עוד אין פוסטים">
+          תובנה מהשיעור, שאלה או הצלחה קטנה. אפשר לפתוח את הפוסט הראשון.
+        </Empty>
+      ) : (
+        <PostList posts={feed.data.posts} hasMore={feed.data.hasMore} loadingMore={feed.loadingMore} onLoadMore={feed.loadMore} onRemoved={feed.remove} />
+      )}
+    </section>
   )
 }
 
@@ -67,7 +95,7 @@ export default function CommunityPage() {
             המקום שבו <span className="gold-text">מדברים בגובה העיניים</span>
           </h1>
           <p className="muted com-hero__lead">
-            שאלות, ניתוחים ותובנות מהשיעורים. חדר כללי לכל המועדון, וחדר נפרד לכל מסלול. מכבדים, משתפים ולומדים ביחד.
+            חדרי צ׳אט חיים לכל המועדון ולכל מסלול, ופוסטים עם תגובות. מכבדים, משתפים ולומדים ביחד.
           </p>
         </div>
       </header>
@@ -109,6 +137,9 @@ export default function CommunityPage() {
               </div>
             </>
           )}
+          <Rise>
+            <PostsSection />
+          </Rise>
           <Rise>
             <aside className="com-etiquette">
               <Icon name="shield" size={18} />

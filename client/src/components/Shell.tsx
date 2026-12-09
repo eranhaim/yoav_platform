@@ -105,6 +105,9 @@ function UserMenu() {
               <strong>{me.fullName}</strong>
               <span className="tiny faint">{me.email}</span>
             </div>
+            <Link role="menuitem" to={`/app/members/${me.id}`} onClick={() => setOpen(false)}>
+              <Icon name="edit" size={16} /> העמוד שלי
+            </Link>
             <Link role="menuitem" to="/app/account" onClick={() => setOpen(false)}>
               <Icon name="users" size={16} /> החשבון שלי
             </Link>

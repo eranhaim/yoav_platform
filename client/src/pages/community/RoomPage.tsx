@@ -1,285 +1,390 @@
-import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { motion } from 'motion/react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { Icon } from '../../components/Icon'
-import { EASE, Page } from '../../components/motion'
+import { EASE } from '../../components/motion'
 import { Empty, LoadError, Spinner, useToast } from '../../components/ui'
-import { api, ApiError, errorMessage, fieldErrors } from '../../lib/api'
+import { api, ApiError, errorMessage } from '../../lib/api'
+import { formatDate, formatDateTime, formatTime, formatWeekday } from '../../lib/format'
 import { useSession } from '../../lib/session'
-import { AuthorLine, ConfirmDelete, PostBadges, ReportDialog, RichText, type FeedPost, type ReportTarget } from './parts'
-import { ROOM_ICON, type PostKind } from './labels'
+import { Avatar, AuthorBadge, ConfirmDelete, ReportDialog, type ChatMessage, type ReportTarget } from './parts'
+import { memberPath, ROOM_ICON } from './labels'
 import './community.css'
 
+// A room is a live chat: free messages, newest at the bottom, a composer across the bottom of the screen.
+// The client polls for changes (new, deleted and hidden messages) while the tab is visible.
+
 type RoomInfo = { id: string; slug: string; title: string; description: string | null; isLobby: boolean }
-type Feed = { room: RoomInfo; posts: FeedPost[]; page: number; hasMore: boolean }
+type Initial = { room: RoomInfo; messages: ChatMessage[]; hasMore: boolean; serverNow: string }
+type Older = { messages: ChatMessage[]; hasMore: boolean }
+type Sync = { reset?: boolean; messages?: ChatMessage[]; removed?: string[]; serverNow: string }
 
-const FILTERS: { value: '' | PostKind; label: string }[] = [
-  { value: '', label: 'הכול' },
-  { value: 'QUESTION', label: 'שאלות' },
-  { value: 'POST', label: 'פוסטים' },
-]
+const BODY_MAX = 2000
+const POLL_MS = 2500
+/** Messages of one author closer than this join one group (one name line). */
+const GROUP_MS = 7 * 60 * 1000
+/** Closer than this to the bottom counts as "reading the newest". */
+const STICK_PX = 140
 
-const BODY_MAX = 5000
+/** Pending messages last; the rest by time. */
+function sortMessages(list: ChatMessage[]): ChatMessage[] {
+  return [...list].sort((a, b) => {
+    if (!!a.pending !== !!b.pending) return a.pending ? 1 : -1
+    return a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+  })
+}
+
+/** Adds or replaces messages by id and drops removed ones. */
+function mergeMessages(list: ChatMessage[], incoming: ChatMessage[], removed: string[] = []): ChatMessage[] {
+  const gone = new Set(removed)
+  const byId = new Map(list.filter((m) => !gone.has(m.id)).map((m) => [m.id, m]))
+  for (const m of incoming) if (!gone.has(m.id)) byId.set(m.id, m)
+  return sortMessages([...byId.values()])
+}
+
+function dayLabel(iso: string): string {
+  const day = formatDate(iso)
+  if (day === formatDate(new Date())) return 'היום'
+  if (day === formatDate(new Date(Date.now() - 86_400_000))) return 'אתמול'
+  return `${formatWeekday(iso)}, ${day}`
+}
 
 function TradingRules() {
   return (
-    <aside className="com-rules" aria-label="כללי חדר המסחר">
-      <div className="com-rules__icon" aria-hidden="true">
-        <Icon name="shield" size={22} />
-      </div>
-      <div className="stack" style={{ ['--gap' as string]: '6px' }}>
-        <strong className="com-rules__title">חדר לניתוחים וללמידה בלבד</strong>
-        <ul className="com-rules__list small">
-          <li>אין איתותים ואין המלצות קנייה או מכירה.</li>
-          <li>אין ניהול כספים, ואין בקשות להעברת כסף או גישה לחשבונות.</li>
-          <li>משתפים ניתוח, שיטה ושאלה. כל החלטה היא באחריות האישית שלך.</li>
-        </ul>
-        <span className="tiny faint">תוכן שמפר את הכללים מוסתר על ידי הצוות.</span>
-      </div>
-    </aside>
+    <ul className="chat-welcome__rules small">
+      <li>אין איתותים ואין המלצות קנייה או מכירה.</li>
+      <li>אין ניהול כספים, ואין בקשות להעברת כסף או גישה לחשבונות.</li>
+      <li>משתפים ניתוח, שיטה ושאלה. כל החלטה היא באחריות האישית שלך.</li>
+    </ul>
   )
 }
 
-function Composer({
-  slug,
-  isTrading,
-  onOptimistic,
-  onSettled,
-}: {
-  slug: string
-  isTrading: boolean
-  onOptimistic: (post: FeedPost) => void
-  onSettled: (tempId: string, post: FeedPost | null) => void
-}) {
-  const { me } = useSession()
-  const toast = useToast()
-  const [kind, setKind] = useState<PostKind>('QUESTION')
-  const [title, setTitle] = useState('')
-  const [body, setBody] = useState('')
-  const [open, setOpen] = useState(false)
-  const [errors, setErrors] = useState<Record<string, string>>({})
+/** The start of the room: shown above the oldest message. */
+function Welcome({ room, isTrading }: { room: RoomInfo; isTrading: boolean }) {
+  return (
+    <div className="chat-welcome">
+      <div className="chat-welcome__icon" aria-hidden="true">
+        <Icon name={ROOM_ICON[room.slug] ?? (room.isLobby ? 'chat' : 'hash')} size={28} />
+      </div>
+      <h2 className="h2">ברוכים הבאים ל{room.title}</h2>
+      <p className="muted small">{room.description ?? 'כאן מתחילה השיחה של החדר. מכבדים, משתפים ולומדים ביחד.'}</p>
+      {isTrading && <TradingRules />}
+    </div>
+  )
+}
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    if (!me || body.trim().length < 2) {
-      setErrors({ body: 'נא לכתוב לפחות שני תווים' })
-      return
-    }
-    const draft = { kind, title: title.trim(), body: body.trim() }
-    const tempId = `tmp-${Date.now()}`
-    onOptimistic({
-      id: tempId,
-      kind: draft.kind,
-      title: draft.title || null,
-      body: draft.body,
-      pinned: false,
-      createdAt: new Date().toISOString(),
-      author: { id: me.id, fullName: me.fullName },
-      commentCount: 0,
-      isMine: true,
-      pending: true,
-    })
-    setTitle('')
+function MessageRow({
+  m,
+  head,
+  active,
+  isStaff,
+  onActivate,
+  onDelete,
+  onReport,
+  onModerate,
+}: {
+  m: ChatMessage
+  head: boolean
+  active: boolean
+  isStaff: boolean
+  onActivate: () => void
+  onDelete: () => void
+  onReport: () => void
+  onModerate: () => void
+}) {
+  return (
+    // A tap marks the message, so touch screens (no hover) can reach its tools.
+    <li
+      className={`chat-msg${head ? ' chat-msg--head' : ''}${m.pending ? ' is-pending' : ''}${m.hidden ? ' is-hidden' : ''}${active ? ' is-active' : ''}`}
+      onClick={onActivate}
+    >
+      <div className="chat-msg__gutter">
+        {head ? (
+          <Link to={memberPath(m.author.id)} tabIndex={-1} aria-hidden="true">
+            <Avatar name={m.author.fullName} />
+          </Link>
+        ) : (
+          <time className="chat-msg__hover-time" dateTime={m.createdAt} title={formatDateTime(m.createdAt)}>
+            {formatTime(m.createdAt)}
+          </time>
+        )}
+      </div>
+      <div className="chat-msg__main">
+        {head && (
+          <div className="chat-msg__meta">
+            <Link to={memberPath(m.author.id)} className="chat-msg__name">
+              {m.author.fullName}
+            </Link>
+            <AuthorBadge author={m.author} />
+            <time className="chat-msg__time" dateTime={m.createdAt} title={formatDateTime(m.createdAt)}>
+              {m.pending ? 'נשלח…' : formatTime(m.createdAt)}
+            </time>
+          </div>
+        )}
+        {m.hidden && <span className="chat-msg__flag">מוסתרת מהחברים</span>}
+        <div className="chat-msg__body" dir="auto">
+          {m.body}
+        </div>
+      </div>
+      {!m.pending && (
+        <div className="chat-msg__tools" role="group" aria-label="פעולות על ההודעה">
+          {m.isMine ? (
+            <button type="button" className="chat-tool" onClick={onDelete} aria-label="מחיקת ההודעה" title="מחיקה">
+              <Icon name="trash" size={15} />
+            </button>
+          ) : (
+            <button type="button" className="chat-tool" onClick={onReport} aria-label="דיווח על ההודעה" title="דיווח">
+              <Icon name="flag" size={15} />
+            </button>
+          )}
+          {isStaff && (
+            <button type="button" className="chat-tool" onClick={onModerate} aria-label={m.hidden ? 'החזרת ההודעה' : 'הסתרת ההודעה'} title={m.hidden ? 'החזרה' : 'הסתרה'}>
+              <Icon name={m.hidden ? 'eye' : 'eyeOff'} size={15} />
+            </button>
+          )}
+        </div>
+      )}
+    </li>
+  )
+}
+
+function Composer({ room, onSend }: { room: RoomInfo | null; onSend: (text: string) => Promise<boolean> }) {
+  const [body, setBody] = useState('')
+  const ref = useRef<HTMLTextAreaElement>(null)
+
+  // Grows with the text, up to the CSS max-height.
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight}px`
+  }, [body])
+
+  const submit = async (e?: FormEvent) => {
+    e?.preventDefault()
+    const text = body.trim()
+    if (!text || !room) return
     setBody('')
-    setErrors({})
-    setOpen(false)
-    try {
-      const out = await api<{ post: FeedPost }>(`/rooms/${encodeURIComponent(slug)}/posts`, { body: { ...draft, title: draft.title || undefined } })
-      onSettled(tempId, out.post)
-    } catch (err) {
-      onSettled(tempId, null)
-      // Give the text back, so nothing is lost.
-      setKind(draft.kind)
-      setTitle(draft.title)
-      setBody(draft.body)
-      setOpen(true)
-      setErrors(fieldErrors(err))
-      toast(errorMessage(err), 'error')
-    }
+    ref.current?.focus()
+    const ok = await onSend(text)
+    // Give the text back, so nothing is lost.
+    if (!ok) setBody((now) => (now ? now : text))
+  }
+
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+    // On touch screens Enter adds a line; the send button sends.
+    if (window.matchMedia('(pointer: coarse)').matches) return
+    e.preventDefault()
+    void submit()
   }
 
   return (
-    <form className={`card com-composer${open ? ' is-open' : ''}`} onSubmit={submit} aria-label="כתיבת שיחה חדשה">
-      <div className="chips com-composer__kind" role="group" aria-label="סוג השיחה">
-        {(['QUESTION', 'POST'] as const).map((k) => (
-          <button key={k} type="button" className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>
-            <Icon name={k === 'QUESTION' ? 'bulb' : 'edit'} size={15} />
-            {k === 'QUESTION' ? 'לשאול שאלה' : 'לשתף פוסט'}
-          </button>
-        ))}
-      </div>
-      {open && (
-        <input
-          className="input com-composer__title"
-          placeholder={kind === 'QUESTION' ? 'כותרת לשאלה (לא חובה)' : 'כותרת (לא חובה)'}
-          value={title}
-          maxLength={140}
-          onChange={(e) => setTitle(e.target.value)}
-          aria-label="כותרת"
+    <form className="chat-composer" onSubmit={submit} aria-label="כתיבת הודעה">
+      <div className="chat-composer__box">
+        <textarea
+          ref={ref}
+          className="chat-composer__input"
+          rows={1}
+          maxLength={BODY_MAX}
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          onKeyDown={onKeyDown}
+          placeholder={room ? `הודעה ל${room.title}` : 'הודעה'}
+          aria-label="ההודעה שלך"
+          disabled={!room}
         />
-      )}
-      <textarea
-        className="textarea com-composer__body"
-        placeholder={kind === 'QUESTION' ? 'מה תרצה/י לשאול את הקהילה?' : 'מה תרצה/י לשתף?'}
-        value={body}
-        maxLength={BODY_MAX}
-        rows={open ? 5 : 2}
-        onFocus={() => setOpen(true)}
-        onChange={(e) => setBody(e.target.value)}
-        aria-label={kind === 'QUESTION' ? 'השאלה' : 'הפוסט'}
-        aria-invalid={errors.body ? true : undefined}
-      />
-      {errors.body && (
-        <span className="field__error" role="alert">
-          {errors.body}
-        </span>
-      )}
-      {open && (
-        <div className="row row--between row--wrap com-composer__foot">
-          <span className="tiny faint">
-            {isTrading ? 'ניתוח ולמידה בלבד, בלי איתותים. ' : ''}
-            {body.length > BODY_MAX * 0.8 ? `${body.length}/${BODY_MAX}` : ''}
-          </span>
-          <div className="row">
-            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setOpen(false)}>
-              סגירה
-            </button>
-            <button type="submit" className="btn btn--gold btn--sm" disabled={body.trim().length < 2}>
-              <Icon name="send" size={16} /> פרסום {kind === 'QUESTION' ? 'השאלה' : 'הפוסט'}
-            </button>
-          </div>
-        </div>
-      )}
+        {body.length > BODY_MAX * 0.8 && <span className="chat-composer__count tiny faint">{`${body.length}/${BODY_MAX}`}</span>}
+        <button type="submit" className="chat-composer__send" disabled={!body.trim() || !room} aria-label="שליחה">
+          <Icon name="send" size={18} />
+        </button>
+      </div>
+      <span className="chat-composer__hint tiny faint">Enter לשליחה · Shift+Enter לשורה חדשה</span>
     </form>
-  )
-}
-
-function PostCard({ post, index, onReport, onDelete }: { post: FeedPost; index: number; onReport: () => void; onDelete: () => void }) {
-  const long = post.body.length > 420
-  return (
-    <motion.article
-      layout="position"
-      className={`card com-post${post.pinned ? ' com-post--pinned' : ''}${post.pending ? ' is-pending' : ''}${post.hidden ? ' is-hidden' : ''}`}
-      initial={{ opacity: 0, y: 14, filter: 'blur(4px)' }}
-      animate={{ opacity: post.pending ? 0.6 : 1, y: 0, filter: 'blur(0px)' }}
-      exit={{ opacity: 0, scale: 0.98 }}
-      transition={{ duration: 0.55, ease: EASE, delay: Math.min(index, 8) * 0.04 }}
-    >
-      <header className="com-post__head">
-        <AuthorLine author={post.author} createdAt={post.createdAt} pending={post.pending} />
-        <PostBadges post={post} />
-      </header>
-      {post.title && <h2 className="h3 com-post__title">{post.title}</h2>}
-      <RichText text={post.body} className={long ? 'is-clamped' : ''} />
-      <footer className="com-post__foot">
-        {post.pending ? (
-          <span className="tiny faint">
-            <Spinner small label="שולח" />
-          </span>
-        ) : (
-          <Link to={`/app/community/post/${post.id}`} className="com-post__comments">
-            <Icon name="chat" size={16} />
-            {post.commentCount === 0 ? 'להגיב' : post.commentCount === 1 ? 'תגובה אחת' : `${post.commentCount} תגובות`}
-            {long && <span className="faint"> · לקריאה המלאה</span>}
-          </Link>
-        )}
-        {!post.pending && (
-          <div className="row com-post__actions">
-            {post.isMine ? (
-              <button type="button" className="com-action" onClick={onDelete}>
-                <Icon name="trash" size={15} /> מחיקה
-              </button>
-            ) : (
-              <button type="button" className="com-action" onClick={onReport}>
-                <Icon name="flag" size={15} /> דיווח
-              </button>
-            )}
-          </div>
-        )}
-      </footer>
-    </motion.article>
   )
 }
 
 export default function RoomPage() {
   const { slug = '' } = useParams()
+  // A new room starts fresh: no messages, cursor or scroll state of the previous one.
+  return <Room key={slug} slug={slug} />
+}
+
+function Room({ slug }: { slug: string }) {
+  const { me } = useSession()
   const toast = useToast()
-  const [filter, setFilter] = useState<'' | PostKind>('')
-  const [feed, setFeed] = useState<Feed | null>(null)
+  const [room, setRoom] = useState<RoomInfo | null>(null)
+  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [hasMore, setHasMore] = useState(false)
+  const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState<{ message: string; status: number } | null>(null)
   const [tick, setTick] = useState(0)
-  const [loadingMore, setLoadingMore] = useState(false)
+  const [loadingOlder, setLoadingOlder] = useState(false)
+  const [unseen, setUnseen] = useState(0)
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null)
-  const [toDelete, setToDelete] = useState<FeedPost | null>(null)
+  const [toDelete, setToDelete] = useState<ChatMessage | null>(null)
+  const [activeId, setActiveId] = useState<string | null>(null)
 
-  const base = `/rooms/${encodeURIComponent(slug)}/posts`
-  const kindQuery = filter ? `&kind=${filter}` : ''
+  const listRef = useRef<HTMLDivElement>(null)
+  const cursor = useRef<string | null>(null)
+  const stick = useRef(true)
+  /** Set before older messages go in on top: the scroll position is kept. */
+  const keepFrom = useRef<number | null>(null)
+  const lastCount = useRef(0)
 
+  const base = `/rooms/${encodeURIComponent(slug)}/messages`
+  const isTrading = slug === 'trading'
+
+  const scrollToEnd = useCallback((smooth = false) => {
+    const el = listRef.current
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' })
+    stick.current = true
+    setUnseen(0)
+  }, [])
+
+  // First load (and reload after an error or a reset).
   useEffect(() => {
     const ctrl = new AbortController()
-    api<Feed>(`${base}?page=1${kindQuery}`, { signal: ctrl.signal })
+    api<Initial>(base, { signal: ctrl.signal })
       .then((data) => {
-        setFeed(data)
+        setRoom(data.room)
+        setMessages(sortMessages(data.messages))
+        setHasMore(data.hasMore)
+        cursor.current = data.serverNow
+        stick.current = true
         setError(null)
+        setLoaded(true)
       })
       .catch((err: unknown) => {
         if (ctrl.signal.aborted) return
         setError({ message: errorMessage(err), status: err instanceof ApiError ? err.status : 0 })
       })
     return () => ctrl.abort()
-  }, [base, kindQuery, tick])
+  }, [base, tick])
 
-  const loadMore = async () => {
-    if (!feed) return
-    setLoadingMore(true)
+  // Polling while the tab is visible.
+  useEffect(() => {
+    if (!loaded) return
+    let stopped = false
+    let busy = false
+    const poll = async () => {
+      if (busy || stopped || document.visibilityState !== 'visible' || !cursor.current) return
+      busy = true
+      try {
+        const out = await api<Sync>(`${base}?since=${encodeURIComponent(cursor.current)}`)
+        if (stopped) return
+        if (out.reset) {
+          setTick((t) => t + 1)
+          return
+        }
+        cursor.current = out.serverNow
+        if (out.messages?.length || out.removed?.length) setMessages((prev) => mergeMessages(prev, out.messages ?? [], out.removed))
+      } catch {
+        // A missed poll is fine: the next one catches up.
+      } finally {
+        busy = false
+      }
+    }
+    const timer = window.setInterval(poll, POLL_MS)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void poll()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      stopped = true
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [base, loaded])
+
+  // After each change of the list: keep the place when older messages came in on top,
+  // follow the newest when the reader is at the bottom, or count what they did not see yet.
+  useLayoutEffect(() => {
+    const el = listRef.current
+    if (!el) return
+    if (keepFrom.current !== null) {
+      el.scrollTop += el.scrollHeight - keepFrom.current
+      keepFrom.current = null
+    } else if (stick.current) {
+      el.scrollTop = el.scrollHeight
+    } else if (messages.length > lastCount.current) {
+      const added = messages.length - lastCount.current
+      setUnseen((n) => n + added)
+    }
+    lastCount.current = messages.length
+  }, [messages])
+
+  const onScroll = () => {
+    const el = listRef.current
+    if (!el) return
+    stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_PX
+    if (stick.current && unseen) setUnseen(0)
+    if (el.scrollTop < 80 && hasMore && !loadingOlder) void loadOlder()
+  }
+
+  const loadOlder = async () => {
+    const first = messages.find((m) => !m.pending)
+    if (!first) return
+    setLoadingOlder(true)
     try {
-      const next = await api<Feed>(`${base}?page=${feed.page + 1}${kindQuery}`)
-      setFeed((prev) => {
-        if (!prev) return next
-        const seen = new Set(prev.posts.map((p) => p.id))
-        return { ...next, posts: [...prev.posts, ...next.posts.filter((p) => !seen.has(p.id))] }
-      })
+      const out = await api<Older>(`${base}?before=${encodeURIComponent(first.id)}`)
+      keepFrom.current = listRef.current?.scrollHeight ?? null
+      setHasMore(out.hasMore)
+      setMessages((prev) => mergeMessages(prev, out.messages))
     } catch (err) {
       toast(errorMessage(err), 'error')
     } finally {
-      setLoadingMore(false)
+      setLoadingOlder(false)
     }
   }
 
-  const addOptimistic = (post: FeedPost) =>
-    setFeed((prev) => {
-      if (!prev) return prev
-      // New posts go right after the pinned ones.
-      const pinned = prev.posts.filter((p) => p.pinned)
-      const rest = prev.posts.filter((p) => !p.pinned)
-      return { ...prev, posts: [...pinned, post, ...rest] }
-    })
+  const send = async (text: string): Promise<boolean> => {
+    if (!me) return false
+    const tempId = `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+    stick.current = true
+    setMessages((prev) =>
+      sortMessages([
+        ...prev,
+        { id: tempId, body: text, createdAt: new Date().toISOString(), author: { id: me.id, fullName: me.fullName }, isMine: true, pending: true },
+      ]),
+    )
+    try {
+      const out = await api<{ message: ChatMessage }>(base, { body: { body: text } })
+      // The poll may have brought it already: then only the draft goes.
+      setMessages((prev) => mergeMessages(prev, [out.message], [tempId]))
+      return true
+    } catch (err) {
+      setMessages((prev) => prev.filter((m) => m.id !== tempId))
+      toast(errorMessage(err), 'error')
+      return false
+    }
+  }
 
-  const settle = (tempId: string, post: FeedPost | null) =>
-    setFeed((prev) => {
-      if (!prev) return prev
-      const posts = post ? prev.posts.map((p) => (p.id === tempId ? post : p)) : prev.posts.filter((p) => p.id !== tempId)
-      return { ...prev, posts }
-    })
-
-  const deletePost = async () => {
+  const deleteMessage = async () => {
     if (!toDelete) return
     try {
-      await api(`/posts/${toDelete.id}`, { method: 'DELETE' })
-      setFeed((prev) => (prev ? { ...prev, posts: prev.posts.filter((p) => p.id !== toDelete.id) } : prev))
-      toast('הפוסט נמחק')
+      await api(`/messages/${toDelete.id}`, { method: 'DELETE' })
+      setMessages((prev) => prev.filter((m) => m.id !== toDelete.id))
       setToDelete(null)
     } catch (err) {
       toast(errorMessage(err), 'error')
     }
   }
 
-  const room = feed?.room
-  const isTrading = slug === 'trading'
+  const moderate = async (m: ChatMessage) => {
+    const action = m.hidden ? 'restore' : 'hide'
+    try {
+      await api(`/admin/messages/${m.id}/${action}`, { method: 'POST' })
+      setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, hidden: action === 'hide' } : x)))
+      toast(action === 'hide' ? 'ההודעה הוסתרה מהחברים' : 'ההודעה חזרה לחדר')
+    } catch (err) {
+      toast(errorMessage(err), 'error')
+    }
+  }
 
-  if (error && !feed) {
+  if (error && !loaded) {
     return (
-      <Page className="com-page">
+      <main id="main" className="page container com-page">
         <BackLink />
         {error.status === 404 ? (
           <Empty icon="chat" title="החדר לא נמצא" action={<Link to="/app/community" className="btn btn--sm">לכל החדרים</Link>}>
@@ -288,72 +393,103 @@ export default function RoomPage() {
         ) : (
           <LoadError message={error.message} onRetry={() => setTick((t) => t + 1)} />
         )}
-      </Page>
+      </main>
     )
   }
 
   return (
-    <Page className="com-page">
-      <BackLink />
-      <header className="com-room-head">
-        <div className="com-room-head__icon" aria-hidden="true">
-          <Icon name={ROOM_ICON[slug] ?? 'hash'} size={26} />
+    <motion.main
+      id="main"
+      className="container chat"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, ease: EASE }}
+    >
+      <header className="chat-head">
+        <Link to="/app/community" className="chat-head__back" aria-label="כל החדרים">
+          <Icon name="chevronLeft" size={20} />
+        </Link>
+        <span className="chat-head__icon" aria-hidden="true">
+          <Icon name={ROOM_ICON[slug] ?? 'hash'} size={20} />
+        </span>
+        <div className="chat-head__text">
+          {room ? <h1 className="chat-head__title">{room.title}</h1> : <div className="skeleton" style={{ height: 22, width: 160 }} />}
+          {room?.description && <p className="chat-head__desc tiny faint">{room.description}</p>}
         </div>
-        <div className="stack" style={{ ['--gap' as string]: '6px' }}>
-          <span className="eyebrow">{room?.isLobby ? 'החדר המרכזי' : 'חדר מסלול'}</span>
-          {room ? <h1 className="h1">{room.title}</h1> : <div className="skeleton" style={{ height: 44, width: 220 }} />}
-          {room?.description && <p className="muted">{room.description}</p>}
-        </div>
+        {isTrading && (
+          <span className="chat-head__rule tiny" title="אין איתותים ואין המלצות קנייה או מכירה">
+            <Icon name="shield" size={14} /> ניתוח ולמידה בלבד
+          </span>
+        )}
       </header>
 
-      {isTrading && <TradingRules />}
-
-      <Composer slug={slug} isTrading={isTrading} onOptimistic={addOptimistic} onSettled={settle} />
-
-      <div className="row row--between row--wrap com-feed-bar">
-        <div className="tabs" role="tablist" aria-label="סינון">
-          {FILTERS.map((f) => (
-            <button key={f.value || 'all'} type="button" role="tab" className="tab" aria-selected={filter === f.value} onClick={() => setFilter(f.value)}>
-              {f.label}
-            </button>
-          ))}
-        </div>
+      <div className="chat-scroll" ref={listRef} onScroll={onScroll} aria-busy={!loaded}>
+        {!loaded ? (
+          <div className="chat-loading">
+            <Spinner label="טוען את החדר" />
+          </div>
+        ) : (
+          <>
+            {hasMore ? (
+              <div className="chat-older">
+                {loadingOlder ? (
+                  <Spinner small label="טוען הודעות קודמות" />
+                ) : (
+                  <button type="button" className="btn btn--ghost btn--sm" onClick={loadOlder}>
+                    הודעות קודמות
+                  </button>
+                )}
+              </div>
+            ) : (
+              room && <Welcome room={room} isTrading={isTrading} />
+            )}
+            <ol className="chat-list" aria-live="polite" aria-relevant="additions">
+              {messages.map((m, i) => {
+                const prev = messages[i - 1]
+                const newDay = !prev || formatDate(prev.createdAt) !== formatDate(m.createdAt)
+                const head =
+                  newDay ||
+                  !prev ||
+                  prev.author.id !== m.author.id ||
+                  new Date(m.createdAt).getTime() - new Date(prev.createdAt).getTime() > GROUP_MS
+                return (
+                  <Fragment key={m.id}>
+                    {newDay && (
+                      <li className="chat-day" role="separator">
+                        <span>{dayLabel(m.createdAt)}</span>
+                      </li>
+                    )}
+                    <MessageRow
+                      m={m}
+                      head={head}
+                      active={activeId === m.id}
+                      isStaff={!!me?.isStaff}
+                      onActivate={() => setActiveId((id) => (id === m.id ? null : m.id))}
+                      onDelete={() => setToDelete(m)}
+                      onReport={() => setReportTarget({ messageId: m.id })}
+                      onModerate={() => void moderate(m)}
+                    />
+                  </Fragment>
+                )
+              })}
+            </ol>
+            {messages.length === 0 && <p className="chat-empty small muted">עוד אין הודעות. אפשר לפתוח את השיחה.</p>}
+          </>
+        )}
       </div>
 
-      {!feed ? (
-        <div className="stack" aria-busy="true">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="skeleton com-skel com-skel--post" />
-          ))}
-        </div>
-      ) : feed.posts.length === 0 ? (
-        <Empty icon="chat" title={filter ? 'אין כאן עדיין שיחות מהסוג הזה' : 'החדר מחכה לשיחה הראשונה'}>
-          {filter ? 'אפשר לבחור "הכול" או לפתוח שיחה חדשה.' : 'שאלה טובה פותחת דיון טוב. אפשר להתחיל עכשיו.'}
-        </Empty>
-      ) : (
-        <div className="stack com-feed" style={{ ['--gap' as string]: '14px' }}>
-          <AnimatePresence initial={false}>
-            {feed.posts.map((post, i) => (
-              <PostCard
-                key={post.id}
-                post={post}
-                index={i}
-                onReport={() => setReportTarget({ postId: post.id })}
-                onDelete={() => setToDelete(post)}
-              />
-            ))}
-          </AnimatePresence>
-          {feed.hasMore && (
-            <button type="button" className="btn btn--ghost com-more" onClick={loadMore} disabled={loadingMore}>
-              {loadingMore ? <Spinner small /> : 'טען עוד'}
-            </button>
-          )}
-        </div>
-      )}
+      <div className="chat-foot">
+        {unseen > 0 && (
+          <button type="button" className="chat-unseen" onClick={() => scrollToEnd(true)}>
+            {unseen === 1 ? 'הודעה חדשה' : `${unseen} הודעות חדשות`} <Icon name="chevronDown" size={16} />
+          </button>
+        )}
+        <Composer room={room} onSend={send} />
+      </div>
 
       <ReportDialog target={reportTarget} onClose={() => setReportTarget(null)} />
-      <ConfirmDelete open={!!toDelete} what="post" onCancel={() => setToDelete(null)} onConfirm={deletePost} />
-    </Page>
+      <ConfirmDelete open={!!toDelete} what="message" onCancel={() => setToDelete(null)} onConfirm={deleteMessage} />
+    </motion.main>
   )
 }
 

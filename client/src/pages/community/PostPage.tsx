@@ -125,7 +125,7 @@ export default function PostPage() {
         await api(`/posts/${post.id}`, { method: 'DELETE' })
         toast('הפוסט נמחק')
         setToDelete(null)
-        navigate(`/app/community/${post.room.slug}`, { replace: true })
+        navigate('/app/community', { replace: true })
         return
       }
       const commentId = toDelete.id
@@ -140,8 +140,8 @@ export default function PostPage() {
 
   return (
     <Page className="com-page com-page--narrow">
-      <Link to={`/app/community/${post.room.slug}`} className="com-back small">
-        <Icon name="chevronLeft" size={16} /> {post.room.title}
+      <Link to="/app/community" className="com-back small">
+        <Icon name="chevronLeft" size={16} /> הקהילה
       </Link>
 
       <article className={`card com-thread${post.pinned ? ' com-post--pinned' : ''}`}>

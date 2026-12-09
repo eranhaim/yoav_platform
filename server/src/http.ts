@@ -17,7 +17,8 @@ export class HttpError extends Error {
   }
 }
 
-export const notFound = (what = 'הפריט') => new HttpError(404, `${what} לא נמצא`)
+/** "החדר לא נמצא", "ההודעה לא נמצאה": a noun that ends in ה takes the feminine verb. */
+export const notFound = (what = 'הפריט') => new HttpError(404, `${what} ${what.endsWith('ה') ? 'לא נמצאה' : 'לא נמצא'}`)
 export const forbidden = () => new HttpError(403, 'אין לך הרשאה לפעולה הזו')
 
 /**
