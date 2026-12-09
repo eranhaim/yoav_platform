@@ -1,0 +1,581 @@
+// "הבריחה מהמטריקס" — data model. Entities follow section 06 of the spec.
+// All timestamps are stored in UTC; the UI shows Asia/Jerusalem.
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN // product manager: everything, sensitive actions are audited
+  SUPPORT // operations & support: mentoring, logins, subscriptions, cancellations
+  CONTENT // content & community team: learning content and reports
+  INSTRUCTOR // scoped to a track (trackId)
+  GUEST_INSTRUCTOR // scoped to one event (eventId)
+}
+
+enum LaunchState {
+  TEASER
+  REVEAL
+  SALE_OPEN
+  SALE_PAUSED
+}
+
+enum ContentStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum VideoStatus {
+  NONE
+  QUEUED
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum EventStatus {
+  SCHEDULED
+  CHANGED
+  CANCELLED
+  ENDED
+  RECORDING_AVAILABLE
+}
+
+enum SubscriptionStatus {
+  PENDING_PAYMENT
+  ACTIVE
+  RENEWAL_FAILED
+  CANCEL_REQUESTED
+  ENDED
+  REFUNDED
+}
+
+enum CancellationChannel {
+  ACCOUNT
+  PUBLIC_LINK
+  SUPPORT
+}
+
+enum CancellationStatus {
+  RECEIVED
+  PROCESSED
+  REJECTED
+}
+
+enum MentoringStatus {
+  RECEIVED
+  REVIEWING
+  OFFERED
+  SCHEDULED
+  COMPLETED
+  CLOSED
+}
+
+enum PostKind {
+  QUESTION
+  POST
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  DONE
+  FAILED
+}
+
+enum ConsentKind {
+  LAUNCH_UPDATES
+  MARKETING
+  TERMS
+}
+
+model User {
+  id                   String    @id @default(cuid())
+  email                String    @unique
+  fullName             String
+  phone                String?
+  passwordHash         String
+  goals                String[]  @default([])
+  primaryTrackId       String?
+  notifyEventReminders Boolean   @default(true)
+  notifyComeback       Boolean   @default(false)
+  marketingOptIn       Boolean   @default(false)
+  firstLoginAt         DateTime?
+  lastLoginAt          DateTime?
+  disabledAt           DateTime?
+  createdAt            DateTime  @default(now())
+
+  sessions          Session[]
+  roles             RoleAssignment[]      @relation("RoleHolder")
+  subscriptions     Subscription[]
+  progress          LessonProgress[]
+  posts             Post[]
+  comments          Comment[]
+  reports           Report[]              @relation("Reporter")
+  mentoring         MentoringRequest[]
+  notifications     Notification[]
+  cancellations     CancellationRequest[]
+  instructorProfile InstructorProfile?
+  attribution       CampaignAttribution?
+  referral          ReferralAttribution?
+  consents          ConsentEvent[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model RoleAssignment {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation("RoleHolder", fields: [userId], references: [id], onDelete: Cascade)
+  role        Role
+  trackId     String?
+  eventId     String?
+  grantedById String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+}
+
+model WaitlistLead {
+  id             String               @id @default(cuid())
+  fullName       String
+  email          String               @unique
+  phone          String
+  launchUpdates  Boolean              @default(true)
+  marketingOptIn Boolean              @default(false)
+  submitCount    Int                  @default(1)
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  attribution    CampaignAttribution?
+  referral       ReferralAttribution?
+  consents       ConsentEvent[]
+
+  @@index([createdAt])
+}
+
+model ConsentEvent {
+  id        String        @id @default(cuid())
+  kind      ConsentKind
+  granted   Boolean
+  version   String
+  source    String
+  leadId    String?
+  lead      WaitlistLead? @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+
+  @@index([leadId])
+  @@index([userId])
+}
+
+model CampaignAttribution {
+  id          String        @id @default(cuid())
+  leadId      String?       @unique
+  lead        WaitlistLead? @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  userId      String?       @unique
+  user        User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  utmContent  String?
+  utmTerm     String?
+  referrer    String?
+  landingPath String?
+  createdAt   DateTime      @default(now())
+
+  @@index([utmSource])
+}
+
+// Records the referral link only. Payouts are a later, contract-gated phase.
+model ReferralAttribution {
+  id        String        @id @default(cuid())
+  code      String
+  leadId    String?       @unique
+  lead      WaitlistLead? @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  userId    String?       @unique
+  user      User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+
+  @@index([code])
+}
+
+model LaunchSettings {
+  id           Int         @id @default(1)
+  state        LaunchState @default(TEASER)
+  launchAt     DateTime
+  priceAgorot  Int         @default(19900)
+  currency     String      @default("ILS")
+  cancelPolicy String      @default("END_OF_PERIOD")
+  updatedAt    DateTime    @updatedAt
+  updatedById  String?
+}
+
+model InstructorProfile {
+  id          String             @id @default(cuid())
+  userId      String?            @unique
+  user        User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  displayName String
+  headline    String?
+  bio         String?
+  published   Boolean            @default(false) // instructor approved public display
+  tracks      Track[]
+  lessons     Lesson[]
+  events      Event[]
+  mentoring   MentoringRequest[]
+  createdAt   DateTime           @default(now())
+}
+
+model Track {
+  id          String              @id @default(cuid())
+  slug        String              @unique
+  title       String
+  subtitle    String?
+  description String?
+  status      ContentStatus       @default(DRAFT)
+  order       Int                 @default(0)
+  modules     Module[]
+  instructors InstructorProfile[]
+  rooms       Room[]
+  events      Event[]
+  mentoring   MentoringRequest[]
+  createdAt   DateTime            @default(now())
+}
+
+model Module {
+  id          String        @id @default(cuid())
+  trackId     String
+  track       Track         @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  order       Int           @default(0)
+  status      ContentStatus @default(DRAFT)
+  lessons     Lesson[]
+  createdAt   DateTime      @default(now())
+
+  @@index([trackId])
+}
+
+model Lesson {
+  id           String             @id @default(cuid())
+  moduleId     String
+  module       Module             @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  instructorId String?
+  instructor   InstructorProfile? @relation(fields: [instructorId], references: [id], onDelete: SetNull)
+  title        String
+  description  String?
+  helperText   String?
+  order        Int                @default(0)
+  status       ContentStatus      @default(DRAFT)
+  publishAt    DateTime?
+  durationSec  Int?
+  videoStatus  VideoStatus        @default(NONE)
+  videoPrefix  String? // storage prefix of the HLS ladder (master.m3u8 inside)
+  videoError   String?
+  assets       Asset[]
+  progress     LessonProgress[]
+  videoJobs    VideoJob[]
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  @@index([moduleId])
+}
+
+model Asset {
+  id           String   @id @default(cuid())
+  lessonId     String
+  lesson       Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  name         String
+  mimeType     String
+  sizeBytes    Int
+  storageKey   String
+  uploadedById String?
+  createdAt    DateTime @default(now())
+
+  @@index([lessonId])
+}
+
+model VideoJob {
+  id         String    @id @default(cuid())
+  lessonId   String
+  lesson     Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  sourceKey  String
+  status     JobStatus @default(QUEUED)
+  attempts   Int       @default(0)
+  error      String?
+  createdAt  DateTime  @default(now())
+  startedAt  DateTime?
+  finishedAt DateTime?
+
+  @@index([status, createdAt])
+}
+
+model LessonProgress {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId     String
+  lesson       Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  positionSec  Float     @default(0)
+  watchedPct   Float     @default(0)
+  viewedAt     DateTime  @default(now()) // viewing ...
+  completedAt  DateTime? // ... is separate from completing the lesson task
+  lastViewedAt DateTime  @default(now())
+
+  @@unique([userId, lessonId])
+  @@index([userId, lastViewedAt])
+}
+
+model Event {
+  id              String             @id @default(cuid())
+  trackId         String?
+  track           Track?             @relation(fields: [trackId], references: [id], onDelete: SetNull)
+  instructorId    String?
+  instructor      InstructorProfile? @relation(fields: [instructorId], references: [id], onDelete: SetNull)
+  title           String
+  description     String?
+  startsAt        DateTime
+  durationMin     Int                @default(60)
+  joinUrl         String? // Zoom link: only returned after an entitlement check
+  capacity        Int?
+  status          EventStatus        @default(SCHEDULED)
+  published       Boolean            @default(false)
+  version         Int                @default(1)
+  hostName        String? // responsible host
+  backupPlan      String?
+  recordingPolicy String?
+  recordingUrl    String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@index([startsAt])
+}
+
+model Room {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  description String?
+  trackId     String?
+  track       Track?   @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  order       Int      @default(0)
+  posts       Post[]
+  createdAt   DateTime @default(now())
+}
+
+model Post {
+  id         String    @id @default(cuid())
+  roomId     String
+  room       Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  kind       PostKind  @default(POST)
+  title      String?
+  body       String
+  pinned     Boolean   @default(false)
+  hiddenAt   DateTime?
+  hiddenById String?
+  comments   Comment[]
+  reports    Report[]
+  createdAt  DateTime  @default(now())
+
+  @@index([roomId, createdAt])
+}
+
+model Comment {
+  id         String    @id @default(cuid())
+  postId     String
+  post       Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body       String
+  hiddenAt   DateTime?
+  hiddenById String?
+  reports    Report[]
+  createdAt  DateTime  @default(now())
+
+  @@index([postId, createdAt])
+}
+
+model Report {
+  id           String       @id @default(cuid())
+  reporterId   String
+  reporter     User         @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  postId       String?
+  post         Post?        @relation(fields: [postId], references: [id], onDelete: Cascade)
+  commentId    String?
+  comment      Comment?     @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  reason       String
+  status       ReportStatus @default(OPEN)
+  resolvedById String?
+  resolvedAt   DateTime?
+  createdAt    DateTime     @default(now())
+
+  @@index([status, createdAt])
+}
+
+model Subscription {
+  id                     String             @id @default(cuid())
+  userId                 String
+  user                   User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status                 SubscriptionStatus @default(PENDING_PAYMENT)
+  provider               String
+  providerCheckoutId     String?            @unique
+  providerSubscriptionId String?            @unique
+  priceAgorot            Int
+  currentPeriodStart     DateTime?
+  currentPeriodEnd       DateTime?
+  accessEndsAt           DateTime?
+  renewalStoppedAt       DateTime?
+  lastEventAt            DateTime?
+  billingEvents          BillingEvent[]
+  cancellations          CancellationRequest[]
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  @@index([userId, status])
+}
+
+model BillingEvent {
+  id              String        @id @default(cuid())
+  provider        String
+  providerEventId String
+  type            String
+  occurredAt      DateTime
+  amountAgorot    Int?
+  subscriptionId  String?
+  subscription    Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  userId          String?
+  applied         Boolean       @default(false)
+  note            String?
+  payload         Json
+  createdAt       DateTime      @default(now())
+
+  @@unique([provider, providerEventId])
+  @@index([userId, occurredAt])
+}
+
+model CancellationRequest {
+  id             String              @id @default(cuid())
+  userId         String?
+  user           User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  subscriptionId String?
+  subscription   Subscription?       @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  email          String?
+  channel        CancellationChannel
+  status         CancellationStatus  @default(RECEIVED)
+  reason         String?
+  effectiveEndAt DateTime?
+  processedAt    DateTime?
+  processedById  String?
+  createdAt      DateTime            @default(now())
+
+  @@index([status, createdAt])
+}
+
+model MentoringRequest {
+  id               String             @id @default(cuid())
+  userId           String
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trackId          String?
+  track            Track?             @relation(fields: [trackId], references: [id], onDelete: SetNull)
+  instructorId     String?
+  instructor       InstructorProfile? @relation(fields: [instructorId], references: [id], onDelete: SetNull)
+  sessionType      String
+  goal             String
+  timeWindows      String
+  consentShare     Boolean            @default(false)
+  status           MentoringStatus    @default(RECEIVED)
+  offerProvider    String?
+  offerPriceAgorot Int?
+  offerScope       String?
+  scheduledAt      DateTime?
+  internalNotes    String?
+  source           String? // attribution of the request (kept apart from referrals)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+model Notification {
+  id        String              @id @default(cuid())
+  userId    String
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel   NotificationChannel
+  kind      String
+  title     String
+  body      String
+  link      String?
+  dedupeKey String              @unique // one send per event and recipient
+  status    DeliveryStatus      @default(PENDING)
+  readAt    DateTime?
+  sentAt    DateTime?
+  error     String?
+  createdAt DateTime            @default(now())
+
+  @@index([userId, createdAt])
+  @@index([channel, status])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String?
+  meta      Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+}
+
+// First-party funnel metrics. Never holds contact details or personal content.
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  name      String
+  userId    String?
+  anonId    String?
+  source    String?
+  path      String?
+  createdAt DateTime @default(now())
+
+  @@index([name, createdAt])
+}

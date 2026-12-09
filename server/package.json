@@ -1,0 +1,39 @@
+{
+  "name": "yoav-platform-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=../.env src/index.ts",
+    "worker:dev": "node --watch --env-file-if-exists=../.env src/worker.ts",
+    "build": "prisma generate && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/index.js",
+    "db:push": "prisma db push",
+    "seed": "node --env-file-if-exists=../.env src/seed.ts",
+    "seed:prod": "node dist/seed.js",
+    "worker": "node dist/worker.js",
+    "bucket:setup": "node --env-file-if-exists=../.env src/scripts/bucket-setup.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1187.0",
+    "@aws-sdk/s3-request-presigner": "^3.1187.0",
+    "@prisma/client": "^6.19.3",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^9.0.0",
+    "jose": "^6.3.1",
+    "prisma": "^6.19.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "^1.4.10",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

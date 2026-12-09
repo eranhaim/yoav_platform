@@ -1,0 +1,88 @@
+import { useEffect, useState } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router'
+import { hasRole, useSession } from '../lib/session'
+import { Icon, type IconName } from './Icon'
+import { Brand } from './Shell'
+import './Shell.css'
+
+type Item = { to: string; label: string; icon: IconName; end?: boolean; roles?: ('ADMIN' | 'SUPPORT' | 'CONTENT' | 'INSTRUCTOR')[] }
+
+// Each item lists who sees it. The server checks every request again.
+const GROUPS: { title: string; items: Item[] }[] = [
+  {
+    title: 'סקירה',
+    items: [
+      { to: '/admin', label: 'לוח בקרה', icon: 'gauge', end: true, roles: ['ADMIN', 'SUPPORT', 'CONTENT'] },
+      { to: '/admin/launch', label: 'מצב השקה', icon: 'sparkles', roles: ['ADMIN'] },
+    ],
+  },
+  {
+    title: 'אנשים',
+    items: [
+      { to: '/admin/leads', label: 'רשימת המתנה', icon: 'inbox', roles: ['ADMIN', 'SUPPORT'] },
+      { to: '/admin/members', label: 'מנויים', icon: 'users', roles: ['ADMIN', 'SUPPORT'] },
+      { to: '/admin/billing', label: 'חיובים וביטולים', icon: 'wallet', roles: ['ADMIN', 'SUPPORT'] },
+      { to: '/admin/mentoring', label: 'בקשות ליווי', icon: 'compass', roles: ['ADMIN', 'SUPPORT', 'CONTENT', 'INSTRUCTOR'] },
+    ],
+  },
+  {
+    title: 'תוכן',
+    items: [
+      { to: '/admin/content', label: 'מסלולים ושיעורים', icon: 'layers' },
+      { to: '/admin/events', label: 'שיעורים חיים', icon: 'video' },
+      { to: '/admin/instructors', label: 'מדריכים', icon: 'star', roles: ['ADMIN', 'CONTENT'] },
+      { to: '/admin/community', label: 'קהילה ודיווחים', icon: 'chat', roles: ['ADMIN', 'CONTENT', 'SUPPORT'] },
+    ],
+  },
+  {
+    title: 'מערכת',
+    items: [{ to: '/admin/audit', label: 'יומן פעולות', icon: 'list', roles: ['ADMIN'] }],
+  },
+]
+
+export function AdminShell() {
+  const { me } = useSession()
+  const [open, setOpen] = useState(false)
+  const location = useLocation()
+  useEffect(() => setOpen(false), [location.pathname])
+
+  const visible = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !i.roles || hasRole(me, ...i.roles)) })).filter((g) => g.items.length)
+
+  return (
+    <div className="admin">
+      <a href="#main" className="skip-link">
+        דילוג לתוכן
+      </a>
+      <div className="ambient" aria-hidden="true" />
+      <aside className={`admin__side${open ? ' is-open' : ''}`} aria-label="תפריט ניהול">
+        <Brand to="/admin" />
+        {visible.map((g) => (
+          <nav key={g.title} className="admin__group" aria-label={g.title}>
+            <span className="admin__group-title">{g.title}</span>
+            {g.items.map((i) => (
+              <NavLink key={i.to} to={i.to} end={i.end} className="admin__link">
+                <Icon name={i.icon} size={17} />
+                {i.label}
+              </NavLink>
+            ))}
+          </nav>
+        ))}
+        <div className="admin__foot">
+          <NavLink to="/app" className="admin__link">
+            <Icon name="arrowLeft" size={17} />
+            למועדון
+          </NavLink>
+        </div>
+      </aside>
+      <div className="admin__main">
+        <div className="admin__top glass">
+          <Brand to="/admin" />
+          <button className="btn btn--icon btn--ghost" aria-label="תפריט" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+            <Icon name={open ? 'x' : 'menu'} />
+          </button>
+        </div>
+        <Outlet />
+      </div>
+    </div>
+  )
+}

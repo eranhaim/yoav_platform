@@ -1,0 +1,127 @@
+// Response shapes of the learning API (server/src/routes/learn.ts).
+
+export type ContentStatus = 'DRAFT' | 'SCHEDULED' | 'PUBLISHED' | 'ARCHIVED'
+export type VideoStatus = 'NONE' | 'QUEUED' | 'PROCESSING' | 'READY' | 'FAILED'
+export type EventStatus = 'SCHEDULED' | 'CHANGED' | 'CANCELLED' | 'ENDED' | 'RECORDING_AVAILABLE'
+
+export type InstructorRef = { id: string; displayName: string; headline: string | null }
+
+export type LiveEvent = {
+  id: string
+  title: string
+  description: string | null
+  startsAt: string
+  endsAt: string
+  joinOpensAt: string
+  durationMin: number
+  status: EventStatus
+  version: number
+  hasJoinLink: boolean
+  track: { slug: string; title: string } | null
+  instructor: InstructorRef | null
+  recordingUrl: string | null
+}
+
+export type TodayData = {
+  firstName: string
+  continue: {
+    lessonId: string
+    title: string
+    trackTitle: string
+    trackSlug: string
+    moduleTitle: string
+    positionSec: number
+    watchedPct: number
+    durationSec: number | null
+    poster: string | null
+  } | null
+  startHere: { lessonId: string; title: string; durationSec: number | null; trackTitle: string; trackSlug: string } | null
+  nextEvent: {
+    id: string
+    title: string
+    startsAt: string
+    endsAt: string
+    durationMin: number
+    status: EventStatus
+    trackTitle: string | null
+    hasJoinLink: boolean
+  } | null
+  newLessons: {
+    id: string
+    title: string
+    durationSec: number | null
+    hasVideo: boolean
+    moduleTitle: string
+    trackTitle: string
+    trackSlug: string
+    watchedPct: number
+  }[]
+  tracks: { slug: string; title: string; subtitle: string | null; status: ContentStatus; lessonCount: number; doneCount: number; progressPct: number; started: boolean }[]
+}
+
+export type TrackListItem = {
+  id: string
+  slug: string
+  title: string
+  subtitle: string | null
+  description: string | null
+  status: ContentStatus
+  instructors: InstructorRef[]
+  moduleCount: number
+  lessonCount: number
+  doneCount: number
+  totalDurationSec: number
+  progressPct: number
+  started: boolean
+}
+
+export type TrackLesson = {
+  id: string
+  title: string
+  status: ContentStatus
+  durationSec: number | null
+  hasVideo: boolean
+  videoStatus: VideoStatus
+  watchedPct: number
+  positionSec: number
+  completedAt: string | null
+}
+
+export type TrackData = {
+  track: { id: string; slug: string; title: string; subtitle: string | null; description: string | null; status: ContentStatus }
+  instructors: InstructorRef[]
+  summary: { moduleCount: number; lessonCount: number; doneCount: number; totalDurationSec: number; progressPct: number; startedAt: boolean }
+  resumeLessonId: string | null
+  modules: { id: string; title: string; description: string | null; status: ContentStatus; lessons: TrackLesson[] }[]
+  events: LiveEvent[]
+}
+
+export type LessonData = {
+  lesson: { id: string; title: string; description: string | null; helperText: string | null; durationSec: number | null; status: ContentStatus; publishAt: string | null }
+  track: { id: string; slug: string; title: string } | null
+  module: { id: string; title: string; index: number } | null
+  instructor: InstructorRef | null
+  siblings: { id: string; title: string; durationSec: number | null; hasVideo: boolean; watchedPct: number; completedAt: string | null }[]
+  position: { index: number; total: number } | null
+  prev: { id: string; title: string } | null
+  next: { id: string; title: string } | null
+  assets: { id: string; name: string; mimeType: string; sizeBytes: number }[]
+  progress: { positionSec: number; watchedPct: number; completedAt: string | null }
+  video: { status: VideoStatus; src: string | null; poster: string | null }
+}
+
+export type EventsData = { events: LiveEvent[]; page: number; hasMore: boolean; serverNow: string }
+
+export type InstructorData = {
+  instructor: { id: string; displayName: string; headline: string | null; bio: string | null; published: boolean }
+  tracks: { slug: string; title: string; subtitle: string | null; status: ContentStatus; lessonCount: number; totalDurationSec: number; progressPct: number }[]
+  events: LiveEvent[]
+}
+
+export type SearchData = {
+  tracks: { slug: string; title: string; subtitle: string | null }[]
+  lessons: { id: string; title: string; durationSec: number | null; moduleTitle: string; trackTitle: string; trackSlug: string }[]
+}
+
+/** Watched share from which a lesson shows as "נצפה". */
+export const WATCHED_PCT = 85

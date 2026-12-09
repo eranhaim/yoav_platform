@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+storage/
+*.log
+.DS_Store
+# Holds live secrets. The repo is public. Never commit.
+good-early-prompts.txt
+# Business-internal spec. Keep out of the public repo.
+*.docx
