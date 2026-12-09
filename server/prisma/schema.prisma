@@ -479,6 +479,8 @@ model Subscription {
   provider               String
   providerCheckoutId     String?               @unique
   providerSubscriptionId String?               @unique
+  // Provider ids needed later, e.g. to stop a Grow recurring charge (transactionId, transactionToken, asmachta).
+  providerData           Json?
   priceAgorot            Int
   currentPeriodStart     DateTime?
   currentPeriodEnd       DateTime?

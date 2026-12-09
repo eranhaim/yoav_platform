@@ -4,7 +4,7 @@ import { auditSystem } from '../audit.ts'
 import { isUniqueViolation, prisma } from '../db.ts'
 import { HttpError } from '../http.ts'
 import { notify } from '../notify.ts'
-import { billingProvider, newCheckoutId, type ProviderEvent } from './provider.ts'
+import { billingProvider, newCheckoutId, providerByName, type ProviderEvent } from './provider.ts'
 
 // Subscription state machine (spec 05 "מנוי וחיוב"):
 // PENDING_PAYMENT -> ACTIVE -> (RENEWAL_FAILED | CANCEL_REQUESTED) -> ENDED, any paid state -> REFUNDED.
@@ -27,12 +27,17 @@ export async function startCheckout(user: { id: string; hasAccess: boolean }): P
   if (user.hasAccess) throw new HttpError(409, 'המנוי שלך כבר פעיל')
   const provider = billingProvider()
   const checkoutId = newCheckoutId()
-  await prisma.subscription.create({
+  const customer = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { fullName: true, email: true, phone: true } })
+  const sub = await prisma.subscription.create({
     data: { userId: user.id, status: 'PENDING_PAYMENT', provider: provider.name, providerCheckoutId: checkoutId, priceAgorot: settings.priceAgorot },
   })
-  const out = await provider.createCheckout({ checkoutId, userId: user.id, priceAgorot: settings.priceAgorot, currency: settings.currency })
+  const out = await provider.createCheckout({ checkoutId, userId: user.id, priceAgorot: settings.priceAgorot, currency: settings.currency, customer })
+  // Keep the provider's process ids: the payment callback must match them.
+  if (out.providerData && Object.keys(out.providerData).length) {
+    await prisma.subscription.update({ where: { id: sub.id }, data: { providerData: out.providerData } })
+  }
   await track('checkout_started', { userId: user.id })
-  return out
+  return { redirectUrl: out.redirectUrl }
 }
 
 type Transition = {
@@ -54,6 +59,7 @@ function transition(sub: Subscription, ev: ProviderEvent): Transition | string {
           currentPeriodEnd: periodEnd,
           accessEndsAt: null,
           providerSubscriptionId: ev.providerSubscriptionId ?? sub.providerSubscriptionId,
+          ...(ev.providerData ? { providerData: { ...((sub.providerData as Prisma.InputJsonObject | null) ?? {}), ...ev.providerData } } : {}),
         },
         notice: { kind: 'billing.welcome', title: 'ברוכים הבאים למועדון', body: 'התשלום אושר והמנוי פעיל. כל המסלולים והשיעורים פתוחים לך.', link: '/app' },
         metric: sub.status === 'PENDING_PAYMENT' ? 'payment_verified' : undefined,
@@ -92,6 +98,8 @@ function transition(sub: Subscription, ev: ProviderEvent): Transition | string {
         data: { accessEndsAt: ev.occurredAt },
         notice: { kind: 'billing.ended', title: 'המנוי הסתיים', body: 'תמיד אפשר לחזור. הדלת פתוחה.', link: '/app/subscribe' },
       }
+    case 'unrecognised':
+      return 'unrecognised provider payload (stored for staff)'
     case 'refunded':
       return {
         status: 'REFUNDED',
@@ -164,7 +172,8 @@ const CANCELLABLE: SubscriptionStatus[] = ['ACTIVE', 'RENEWAL_FAILED']
 
 /** Stops renewal now; access stays until the end of the paid period (policy END_OF_PERIOD). */
 async function stopRenewal(sub: Subscription): Promise<Date> {
-  if (sub.providerSubscriptionId) await billingProvider().cancelRenewal(sub.providerSubscriptionId)
+  // The provider the subscription was made with (the current one can differ). Throws if it refuses.
+  await providerByName(sub.provider).cancelRenewal(sub)
   const settings = await launchSettings()
   const endsAt = settings.cancelPolicy === 'IMMEDIATE' ? new Date() : (sub.currentPeriodEnd ?? new Date())
   const now = new Date()

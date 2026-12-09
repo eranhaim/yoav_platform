@@ -1,7 +1,8 @@
-import { Router } from 'express'
+import { Router, type Request, type Response } from 'express'
 import { z } from 'zod'
 import { requireUser, viewerOf, viewerOrNull } from '../auth/guards.ts'
-import { billingProvider, buildTestWebhook } from '../billing/provider.ts'
+import { growProvider } from '../billing/grow.ts'
+import { testProvider, testWebhook, type BillingProvider } from '../billing/provider.ts'
 import { applyProviderEvent, cancelFromAccount, cancelFromPublicLink, launchSettings, startCheckout } from '../billing/service.ts'
 import { prisma } from '../db.ts'
 import { env } from '../env.ts'
@@ -15,20 +16,35 @@ router.post('/checkout', requireUser, formRateLimit(10, 10), async (_req, res) =
   res.json(await startCheckout(viewer))
 })
 
-/** Provider webhooks. The raw body is needed for the signature, so index.ts mounts express.raw for this path. */
-router.post('/webhooks/billing', async (req, res) => {
-  const provider = billingProvider()
-  const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.from('')
-  let event
+/** Provider webhooks. The raw body is needed for verification, so index.ts mounts express.raw on /api/webhooks. */
+async function receiveWebhook(provider: BillingProvider, req: Request, res: Response, params: Record<string, string | undefined>) {
+  const rawBody = Buffer.isBuffer(req.body) ? req.body : Buffer.from('')
+  let verified
   try {
-    event = provider.verifyWebhook(raw, req.headers)
+    verified = await provider.verifyWebhook({ rawBody, headers: req.headers, params })
   } catch (err) {
-    console.warn('billing webhook rejected:', err instanceof Error ? err.message : err)
+    console.warn(`${provider.name} webhook rejected:`, err instanceof Error ? err.message : err)
     res.status(400).json({ error: 'invalid webhook' })
     return
   }
-  const result = await applyProviderEvent(provider.name, event, JSON.parse(raw.toString('utf8')))
+  const result = await applyProviderEvent(provider.name, verified.event, verified.payload)
+  await verified.acknowledge?.()
   res.json({ received: true, ...result })
+}
+
+/** The sandbox provider's signed webhooks. */
+router.post('/webhooks/billing', async (req, res) => {
+  requireTestProvider()
+  await receiveWebhook(testProvider, req, res, {})
+})
+
+// Grow. Each address holds a secret key (see billing/grow.ts). They stay open after a provider
+// switch, so renewals of existing Grow members still arrive.
+router.post('/webhooks/grow/payment/:checkoutId/:key', async (req, res) => {
+  await receiveWebhook(growProvider, req, res, { kind: 'payment', checkoutId: param(req, 'checkoutId'), key: param(req, 'key') })
+})
+router.post('/webhooks/grow/recurring/:key', async (req, res) => {
+  await receiveWebhook(growProvider, req, res, { kind: 'recurring', key: param(req, 'key') })
 })
 
 const cancelSchema = z.object({
@@ -83,13 +99,11 @@ router.post('/billing/test/checkout/:id/complete', requireUser, async (req, res)
   const body = parseBody(completeSchema, req, res)
   if (!body) return
   const sub = await ownCheckout(res, param(req, 'id'))
-  const hook = buildTestWebhook(
+  const hook = await testWebhook(
     body.outcome === 'approve'
       ? { type: 'payment_succeeded', checkoutId: sub.providerCheckoutId ?? undefined, subscriptionId: `tsub_${sub.id}`, amountAgorot: sub.priceAgorot }
       : { type: 'payment_failed', checkoutId: sub.providerCheckoutId ?? undefined },
   )
-  const provider = billingProvider()
-  const event = provider.verifyWebhook(hook.rawBody, hook.headers)
-  const result = await applyProviderEvent(provider.name, event, JSON.parse(hook.rawBody.toString('utf8')))
+  const result = await applyProviderEvent(testProvider.name, hook.event, hook.payload)
   res.json({ ok: true, ...result })
 })

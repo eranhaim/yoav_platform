@@ -16,7 +16,8 @@
     "seed": "node --env-file-if-exists=../.env src/seed.ts",
     "seed:prod": "node dist/seed.js",
     "worker": "node dist/worker.js",
-    "bucket:setup": "node --env-file-if-exists=../.env src/scripts/bucket-setup.ts"
+    "bucket:setup": "node --env-file-if-exists=../.env src/scripts/bucket-setup.ts",
+    "grow:urls": "node --env-file-if-exists=../.env src/scripts/grow-urls.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1187.0",

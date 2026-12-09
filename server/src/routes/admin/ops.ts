@@ -5,7 +5,7 @@ import { hasRole } from '../../access.ts'
 import { METRICS } from '../../analytics.ts'
 import { audit } from '../../audit.ts'
 import { requireRole, viewerOf } from '../../auth/guards.ts'
-import { billingProvider, buildTestWebhook, PROVIDER_EVENT_TYPES } from '../../billing/provider.ts'
+import { billingProvider, PROVIDER_EVENT_TYPES, testWebhook } from '../../billing/provider.ts'
 import { applyProviderEvent, launchSettings, processCancellation } from '../../billing/service.ts'
 import { prisma } from '../../db.ts'
 import { env } from '../../env.ts'
@@ -546,7 +546,7 @@ router.post('/billing/test-event', requireRole('ADMIN'), async (req, res) => {
   const occurredAt = new Date(Math.max(now, (sub.lastEventAt?.getTime() ?? 0) + 1000))
   const renewFrom = Math.max(occurredAt.getTime(), sub.currentPeriodEnd?.getTime() ?? 0)
   const isPayment = body.type === 'payment_succeeded' || body.type === 'renewal_succeeded'
-  const webhook = buildTestWebhook({
+  const webhook = await testWebhook({
     type: body.type,
     checkoutId: sub.providerCheckoutId ?? undefined,
     subscriptionId: sub.providerSubscriptionId ?? `tsub_${sub.id}`,
@@ -554,8 +554,7 @@ router.post('/billing/test-event', requireRole('ADMIN'), async (req, res) => {
     periodEnd: body.type === 'renewal_succeeded' ? new Date(renewFrom + 30 * DAY_MS) : undefined,
     occurredAt,
   })
-  const event = provider.verifyWebhook(webhook.rawBody, webhook.headers)
-  const result = await applyProviderEvent(provider.name, event, JSON.parse(webhook.rawBody.toString('utf8')) as Prisma.InputJsonValue)
+  const result = await applyProviderEvent(provider.name, webhook.event, webhook.payload)
   await audit(req, res, 'billing.test_event', 'Subscription', sub.id, { type: body.type, applied: result.applied, note: result.note ?? null })
   const fresh = await prisma.subscription.findUnique({ where: { id: sub.id }, select: { id: true, status: true, currentPeriodEnd: true, accessEndsAt: true } })
   res.json({ result, subscription: fresh })

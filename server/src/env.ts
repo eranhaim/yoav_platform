@@ -24,9 +24,16 @@ const schema = z.object({
   S3_SECRET_KEY: optional(z.string()),
   S3_BUCKET: optional(z.string()),
 
-  // Payments. "test" is a built-in sandbox provider: no real money, same signed-webhook path as a real one.
-  BILLING_PROVIDER: withDefault(z.enum(['test']).default('test')),
+  // Payments. "test" is a built-in sandbox provider: no real money, same webhook path as a real one.
+  // "grow" is Grow (formerly Meshulam). Its sandbox is https://sandbox.meshulam.co.il.
+  BILLING_PROVIDER: withDefault(z.enum(['test', 'grow']).default('test')),
   BILLING_WEBHOOK_SECRET: z.string().min(16, 'must be at least 16 characters'),
+  GROW_API_URL: withDefault(z.url().default('https://sandbox.meshulam.co.il')),
+  GROW_USER_ID: optional(z.string().regex(/^[A-Za-z0-9]+$/, 'letters and digits only')),
+  // The payment page set up in Grow for the monthly recurring charge (הוראת קבע).
+  GROW_PAGE_CODE: optional(z.string().regex(/^[A-Za-z0-9]+$/, 'letters and digits only')),
+  // Number of monthly charges, if Grow's recurring page needs one. Leave empty for open-ended.
+  GROW_PAYMENT_NUM: optional(z.coerce.number().int().min(1).max(48)),
 
   // E-mail. "rehearsal" only logs (no addresses in the log); "live" sends through Resend.
   EMAIL_MODE: withDefault(z.enum(['rehearsal', 'live']).default('rehearsal')),
@@ -37,7 +44,16 @@ const schema = z.object({
   TRANSCODE_THREADS: z.coerce.number().int().positive().default(2),
 })
 
-const parsed = schema.safeParse(process.env)
+const parsed = schema
+  .superRefine((v, ctx) => {
+    if (v.BILLING_PROVIDER !== 'grow') return
+    for (const key of ['GROW_USER_ID', 'GROW_PAGE_CODE'] as const) {
+      if (!v[key]) ctx.addIssue({ code: 'custom', path: [key], message: 'is required when BILLING_PROVIDER=grow' })
+    }
+    // Grow sends the payment result to APP_URL/api/webhooks/grow/..., so it must be a public HTTPS address.
+    if (!v.APP_URL.startsWith('https://')) ctx.addIssue({ code: 'custom', path: ['APP_URL'], message: 'must be https:// when BILLING_PROVIDER=grow' })
+  })
+  .safeParse(process.env)
 
 if (!parsed.success) {
   console.error('Invalid environment configuration. Check your .env file:')

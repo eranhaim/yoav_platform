@@ -46,8 +46,11 @@ docker compose up -d --build
 ## Product rules (from the spec)
 
 - Launch states `TEASER → REVEAL → SALE_OPEN ⇄ SALE_PAUSED`, changed by an admin only (audited).
-- One renewing plan. Billing goes through a provider adapter; webhooks are signed, idempotent and safe out of order.
+- One renewing plan. Billing goes through a provider adapter; webhooks are verified, idempotent and safe out of order.
   `BILLING_PROVIDER=test` is a sandbox with no real money and no card fields.
+  `BILLING_PROVIDER=grow` uses Grow (`server/src/billing/grow.ts`): set `GROW_USER_ID` and `GROW_PAGE_CODE`, and give
+  Grow the monthly-charge webhook address from `npm run grow:urls` (on the server:
+  `docker compose exec api node dist/scripts/grow-urls.js`). The address holds a secret key: share it with Grow only.
 - Zoom links are returned only after an eligibility check, from 30 minutes before the class.
 - E-mail starts in rehearsal mode (`EMAIL_MODE=rehearsal`): it logs the subject only.
 - Metrics are first-party events with no personal data.
