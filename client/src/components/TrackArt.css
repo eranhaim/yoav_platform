@@ -1,4 +1,19 @@
-/* Track cover drawings. Hairline brass on warm black. */
+/* Track cover drawings. Colours come from variables, so each theme can repaint them:
+   --art-bg, --art-line, --art-soft (light strokes), --art-fill (lit fills), --art-lamp. */
+.art {
+  --art-bg: #17161d;
+  --art-line: var(--gold);
+  --art-soft: rgba(246, 243, 238, 0.7);
+  --art-faint: rgba(246, 243, 238, 0.06);
+  --art-fill: color-mix(in srgb, var(--art-line) 18%, transparent);
+  --art-lamp: color-mix(in srgb, var(--art-line) 18%, transparent);
+}
+.art__lamp {
+  stop-color: var(--art-lamp);
+}
+.art__lamp--end {
+  stop-opacity: 0;
+}
 
 .art {
   display: block;
@@ -6,21 +21,21 @@
   height: 100%;
 }
 .art__bg {
-  fill: #100f0d;
+  fill: var(--art-bg);
 }
 .art__grid line {
-  stroke: rgba(239, 233, 220, 0.045);
+  stroke: var(--art-faint);
   stroke-width: 1;
 }
 .art__line {
   fill: none;
-  stroke: #c9a66b;
+  stroke: var(--art-line);
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .art__line--soft {
-  stroke: rgba(239, 233, 220, 0.75);
+  stroke: color-mix(in srgb, var(--art-soft) 100%, transparent);
   stroke-width: 1.2;
 }
 .art__draw {
@@ -36,31 +51,31 @@
 
 .art__block {
   fill: none;
-  stroke: rgba(239, 233, 220, 0.35);
+  stroke: color-mix(in srgb, var(--art-soft) 50%, transparent);
   stroke-width: 1;
 }
 .art__block--lit {
-  fill: rgba(201, 166, 107, 0.16);
-  stroke: #c9a66b;
+  fill: var(--art-fill);
+  stroke: var(--art-line);
   opacity: 0;
   animation: art-in 0.6s var(--ease) forwards;
 }
 
 .art__candle line {
-  stroke: rgba(239, 233, 220, 0.45);
+  stroke: color-mix(in srgb, var(--art-soft) 64%, transparent);
   stroke-width: 1;
 }
 .art__candle rect {
-  fill: #100f0d;
-  stroke: rgba(239, 233, 220, 0.55);
+  fill: var(--art-bg);
+  stroke: color-mix(in srgb, var(--art-soft) 78%, transparent);
   stroke-width: 1;
 }
 .art__candle--up line {
-  stroke: #c9a66b;
+  stroke: var(--art-line);
 }
 .art__candle--up rect {
-  fill: #c9a66b;
-  stroke: #c9a66b;
+  fill: var(--art-line);
+  stroke: var(--art-line);
 }
 .art__candle {
   opacity: 0;
@@ -68,27 +83,27 @@
 }
 
 .art__area {
-  fill: rgba(201, 166, 107, 0.08);
+  fill: var(--art-fill);
 }
 .art__base {
-  stroke: rgba(239, 233, 220, 0.3);
+  stroke: color-mix(in srgb, var(--art-soft) 42%, transparent);
   stroke-width: 1;
 }
 .art__bar {
-  fill: rgba(239, 233, 220, 0.08);
-  stroke: rgba(239, 233, 220, 0.2);
+  fill: color-mix(in srgb, var(--art-soft) 11%, transparent);
+  stroke: color-mix(in srgb, var(--art-soft) 28%, transparent);
   stroke-width: 1;
   opacity: 0;
   animation: art-in 0.6s var(--ease) forwards;
 }
 .art__dot {
-  fill: #e3cb98;
+  fill: var(--art-line);
   opacity: 0;
   animation: art-in 0.6s 2.2s var(--ease) forwards;
 }
 .art__ring {
   fill: none;
-  stroke: rgba(201, 166, 107, 0.4);
+  stroke: color-mix(in srgb, var(--art-line) 45%, transparent);
   stroke-width: 1;
   opacity: 0;
   animation: art-in 0.8s var(--ease) forwards;

@@ -1,7 +1,6 @@
 import { motion } from 'motion/react'
 import { useEffect, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
-import { DoorArt } from '../../components/DoorArt'
 import { Icon } from '../../components/Icon'
 import { EASE } from '../../components/motion'
 import { Brand } from '../../components/Shell'
@@ -9,6 +8,7 @@ import { Field, Spinner, TextField } from '../../components/ui'
 import { api, errorMessage, fieldErrors } from '../../lib/api'
 import { useLaunch } from '../../lib/launch'
 import { useSession, type Me } from '../../lib/session'
+import { ThemedAuthArt } from '../../theme/Themed'
 import './public.css'
 
 /** Only same-site paths, so a crafted link cannot send people to another site after login. */
@@ -56,11 +56,7 @@ export function AuthCard({ wide = false, children }: { wide?: boolean; children:
         </motion.div>
       </div>
       <aside className="pub-auth__aside" aria-hidden="true">
-        <DoorArt className="pub-auth__art" />
-        <p className="pub-auth__quote">
-          הבריחה מהמטריקס
-          <span>מתחילה בהבנה.</span>
-        </p>
+        <ThemedAuthArt />
       </aside>
     </main>
   )

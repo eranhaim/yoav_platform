@@ -13,20 +13,27 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/assistant": "^5.3.1",
     "@fontsource-variable/frank-ruhl-libre": "^5.3.1",
-    "@fontsource/ibm-plex-mono": "^5.3.2",
-    "@fontsource/ibm-plex-sans-hebrew": "^5.3.1",
+    "@fontsource-variable/fredoka": "^5.3.1",
+    "@fontsource-variable/heebo": "^5.3.1",
+    "@fontsource-variable/rubik": "^5.3.1",
+    "@fontsource/secular-one": "^5.3.1",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "hls.js": "^1.7.5",
     "motion": "^15.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^8.5.3",
-    "temporal-polyfill": "^1.0.9"
+    "temporal-polyfill": "^1.0.9",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.1",
     "oxlint": "^1.97.0",
     "typescript": "^7.0.2",

@@ -176,8 +176,8 @@ export function TrackArt({ slug, title = '', kind, className = '' }: { slug: str
     <svg className={`art art--${k} ${className}`} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>
         <radialGradient id={`lamp${id}`} cx="0.5" cy="0" r="0.9">
-          <stop offset="0" stopColor="rgba(201,166,107,0.16)" />
-          <stop offset="1" stopColor="rgba(201,166,107,0)" />
+          <stop offset="0" className="art__lamp" />
+          <stop offset="1" className="art__lamp art__lamp--end" />
         </radialGradient>
       </defs>
       <rect width={W} height={H} className="art__bg" />

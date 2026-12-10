@@ -24,7 +24,7 @@
     border-color 0.4s var(--ease);
 }
 .pub-topbar.is-scrolled {
-  background: rgba(12, 11, 9, 0.92);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-block-end-color: var(--line);

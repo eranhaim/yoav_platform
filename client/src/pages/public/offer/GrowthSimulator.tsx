@@ -1,11 +1,11 @@
 import { useId, useMemo, useRef, useState, type PointerEvent } from 'react'
 
-// The offer page's interactive illustration: what time and inflation do to money.
+// The offer page's interactive illustration (shared by every theme): what time and inflation do to money.
 // Educational only. The person picks every assumption; nothing here is a forecast.
 
-type Point = { year: number; deposited: number; cashReal: number; investedReal: number }
+export type Point = { year: number; deposited: number; cashReal: number; investedReal: number }
 
-function simulate(monthly: number, years: number, ret: number, infl: number): Point[] {
+export function simulate(monthly: number, years: number, ret: number, infl: number): Point[] {
   const rm = Math.pow(1 + ret / 100, 1 / 12) - 1
   const im = Math.pow(1 + infl / 100, 1 / 12) - 1
   const out: Point[] = [{ year: 0, deposited: 0, cashReal: 0, investedReal: 0 }]
@@ -23,7 +23,7 @@ function simulate(monthly: number, years: number, ret: number, infl: number): Po
 }
 
 const nis = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
-function money(n: number) {
+export function money(n: number) {
   return `₪${nis.format(Math.round(n))}`
 }
 
@@ -72,7 +72,11 @@ const CW = 720
 const CH = 360
 const PAD = { top: 20, right: 16, bottom: 34, left: 16 }
 
-export function GrowthSimulator() {
+export const SIM_DISCLAIMER =
+  'המחשה לימודית בלבד, לפי הנחות שאתם בוחרים. היא אינה ייעוץ השקעות, אינה המלצה ואינה הבטחה לתשואה. תשואות בפועל משתנות, יכולות להיות שליליות, והחישוב אינו כולל מסים ועמלות.'
+
+/** The simulator. Unstyled here: each theme styles the .sim* classes. Keep the disclaimer visible. */
+export function GrowthSimulator({ className = '' }: { className?: string }) {
   const [monthly, setMonthly] = useState(1500)
   const [years, setYears] = useState(20)
   const [ret, setRet] = useState(6)
@@ -104,7 +108,7 @@ export function GrowthSimulator() {
   const gap = shown.investedReal - shown.cashReal
 
   return (
-    <div className="sim">
+    <div className={`sim ${className}`}>
       <div className="sim__controls">
         <Slider label="הפקדה חודשית" value={monthly} min={200} max={10000} step={100} shown={money(monthly)} onChange={setMonthly} />
         <Slider label="כמה שנים" value={years} min={3} max={40} step={1} shown={`${years}`} onChange={setYears} />
@@ -176,10 +180,7 @@ export function GrowthSimulator() {
         </p>
       </div>
 
-      <p className="sim__disclaimer">
-        המחשה לימודית בלבד, לפי הנחות שאתם בוחרים. היא אינה ייעוץ השקעות, אינה המלצה ואינה הבטחה לתשואה. תשואות בפועל משתנות, יכולות להיות שליליות,
-        והחישוב אינו כולל מסים ועמלות.
-      </p>
+      <p className="sim__disclaimer">{SIM_DISCLAIMER}</p>
     </div>
   )
 }

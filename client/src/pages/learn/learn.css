@@ -370,7 +370,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(0deg, var(--bg) 0%, rgba(12, 11, 9, 0.7) 45%, rgba(12, 11, 9, 0.1) 100%);
+  background: linear-gradient(0deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 72%, transparent) 45%, transparent 100%);
 }
 .learn-continue__play {
   position: absolute;
@@ -977,7 +977,7 @@
   gap: 14px;
   padding: 24px;
   text-align: center;
-  background: rgba(12, 11, 9, 0.94);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
   animation: learn-fade 0.6s var(--ease);
 }
 .learn-end__title {

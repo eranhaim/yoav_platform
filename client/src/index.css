@@ -1,66 +1,66 @@
 /* ==========================================================================
-   הבריחה מהמטריקס: design tokens and shared classes ("Ledger Noir").
-   Read DESIGN.md before changing anything here.
-   Warm black, ivory ink, flat brass. Hairline rules, sharp corners, editorial serif.
-   RTL first: use logical properties (inline-start/end), never left/right.
+   הבריחה מהמטריקס: base tokens and shared classes, used by all three themes.
+   Read DESIGN.md first. RTL first: use logical properties, never left/right.
    ========================================================================== */
 
+/* Base tokens. Neutral light defaults; each theme (src/themes/<id>/theme.css) overrides them
+   under :root[data-theme='<id>'] and restyles the shared classes below. */
 :root {
-  --bg: #0c0b09;
-  --bg-2: #121110;
-  --bg-3: #1a1916;
-  --surface: rgba(239, 233, 220, 0.022);
-  --surface-2: rgba(239, 233, 220, 0.045);
-  --surface-3: rgba(239, 233, 220, 0.075);
-  --glass: rgba(12, 11, 9, 0.86);
-  --line: rgba(239, 233, 220, 0.09);
-  --line-2: rgba(239, 233, 220, 0.17);
-  --line-strong: rgba(201, 166, 107, 0.6);
-  --hair: rgba(239, 233, 220, 0.08);
+  --bg: #f6f4f0;
+  --bg-2: #ffffff;
+  --bg-3: #ecebe6;
+  --surface: rgba(20, 20, 30, 0.03);
+  --surface-2: rgba(20, 20, 30, 0.055);
+  --surface-3: rgba(20, 20, 30, 0.085);
+  --glass: rgba(255, 255, 255, 0.9);
+  --line: rgba(20, 20, 30, 0.1);
+  --line-2: rgba(20, 20, 30, 0.18);
+  --line-strong: rgba(20, 20, 30, 0.5);
+  --hair: rgba(20, 20, 30, 0.08);
 
-  --text: #efe9dc;
-  --text-2: rgba(239, 233, 220, 0.7);
-  --text-3: rgba(239, 233, 220, 0.5);
-  --text-4: rgba(239, 233, 220, 0.32);
+  --text: #15151c;
+  --text-2: rgba(21, 21, 28, 0.74);
+  --text-3: rgba(21, 21, 28, 0.58);
+  --text-4: rgba(21, 21, 28, 0.42);
 
-  /* Brass: one flat accent. No gradients, no glow. */
-  --gold: #c9a66b;
-  --gold-light: #e3cb98;
-  --gold-deep: #9c7a43;
-  --gold-grad: linear-gradient(0deg, #c9a66b, #c9a66b);
-  --gold-glow: 0 0 0 1px rgba(201, 166, 107, 0.6);
-  --on-gold: #15110a;
+  /* "gold" is the historic name of the theme's main accent. */
+  --gold: #1f5cff;
+  --gold-light: #4d7dff;
+  --gold-deep: #1340c0;
+  --gold-grad: linear-gradient(0deg, var(--gold), var(--gold));
+  --gold-glow: 0 0 0 3px rgba(31, 92, 255, 0.25);
+  --on-gold: #ffffff;
 
-  /* Ivory "daylight" sections (class .paper). */
-  --paper: #efe9dc;
-  --paper-2: #e6dfcf;
-  --ink: #16140f;
-  --ink-2: rgba(22, 20, 15, 0.7);
-  --ink-3: rgba(22, 20, 15, 0.5);
-  --ink-line: rgba(22, 20, 15, 0.14);
+  /* A contrasting band (class .paper). */
+  --paper: #15151c;
+  --paper-2: #23232c;
+  --ink: #f6f4f0;
+  --ink-2: rgba(246, 244, 240, 0.74);
+  --ink-3: rgba(246, 244, 240, 0.56);
+  --ink-line: rgba(246, 244, 240, 0.16);
 
-  --ok: #5fbf93;
-  --warn: #d9b25f;
-  --danger: #e07a68;
-  --info: #8fa6d9;
+  --ok: #12945b;
+  --warn: #b7791f;
+  --danger: #d23c2a;
+  --info: #2f6bd8;
 
-  --font-display: 'Frank Ruhl Libre Variable', 'Frank Ruhl Libre', 'David Libre', Georgia, serif;
-  --font-ui: 'IBM Plex Sans Hebrew', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+  --font-display: system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
 
-  --r-sm: 2px;
-  --r: 3px;
-  --r-lg: 4px;
-  --r-xl: 6px;
+  --r-sm: 6px;
+  --r: 10px;
+  --r-lg: 14px;
+  --r-xl: 20px;
 
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
-  --shadow: 0 30px 60px -40px rgba(0, 0, 0, 0.9);
+  --shadow: 0 12px 32px -12px rgba(20, 20, 40, 0.18);
   --page-max: 1240px;
   --nav-h: 64px;
 
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 *,
@@ -89,16 +89,6 @@ body {
   font-feature-settings: 'kern';
 }
 
-/* Film grain over everything, very faint. */
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 9999;
-  opacity: 0.035;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
 
 ::selection {
   background: var(--gold);

@@ -4,8 +4,18 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#07070a" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#f6f3ee" />
+    <meta name="color-scheme" content="light" />
+    <script>
+      // Set the chosen design before the first paint (see src/theme/registry.ts).
+      try {
+        var t = new URLSearchParams(location.search).get('theme') || localStorage.getItem('ym-theme') || 'prism'
+        if (['prism', 'play', 'world'].indexOf(t) < 0) t = 'prism'
+        document.documentElement.dataset.theme = t
+      } catch (e) {
+        document.documentElement.dataset.theme = 'prism'
+      }
+    </script>
     <meta name="description" content="הבריחה מהמטריקס. משהו נפתח ב־28.12 בשעה 20:00." />
     <title>הבריחה מהמטריקס</title>
   </head>
