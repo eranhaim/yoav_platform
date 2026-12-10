@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react'
 import { Link, useParams } from 'react-router'
 import { Icon } from '../../components/Icon'
 import { Page, Rise, Stagger } from '../../components/motion'
+import { TrackArt } from '../../components/TrackArt'
 import { DraftBadge, EventCard, LessonMark, ProgressRing } from '../../components/learn/bits'
 import { minutesLabel, useNow } from '../../components/learn/time'
 import type { TrackData, TrackLesson } from '../../components/learn/types'
@@ -26,7 +27,7 @@ function ModuleSection({ module, index, open, onToggle }: { module: TrackData['m
     <section className={`learn-module${open ? ' is-open' : ''}`}>
       <h3 className="learn-module__head">
         <button type="button" className="learn-module__toggle" aria-expanded={open} aria-controls={panelId} onClick={onToggle}>
-          <span className="learn-module__index" aria-hidden="true">
+          <span className="learn-module__index num" aria-hidden="true">
             {String(index).padStart(2, '0')}
           </span>
           <span className="grow stack" style={{ '--gap': '4px' } as CSSProperties}>
@@ -40,7 +41,7 @@ function ModuleSection({ module, index, open, onToggle }: { module: TrackData['m
           </span>
           {module.lessons.length > 0 && done === module.lessons.length && (
             <span className="learn-mark learn-mark--done" title="הפרק הושלם">
-              <Icon name="check" size={14} />
+              <Icon name="check" size={16} />
             </span>
           )}
           <Icon name="chevronDown" size={20} className="learn-module__chev" />
@@ -152,8 +153,11 @@ function Track({ slug }: { slug: string }) {
               </div>
             )}
           </div>
-          <div className="learn-track-hero__ring card glass">
-            <ProgressRing value={summary.progressPct} size={132} stroke={4} />
+          <div className="learn-track-hero__art">
+            <TrackArt slug={track.slug} title={track.title} />
+          </div>
+          <div className="learn-track-hero__ring">
+            <ProgressRing value={summary.progressPct} size={72} stroke={2} />
             <span className="small muted">{summary.lessonCount ? `${summary.doneCount} מתוך ${summary.lessonCount} שיעורים` : 'השיעורים בדרך'}</span>
             {complete && <span className="badge badge--gold">סיימתם את המסלול</span>}
           </div>
@@ -167,7 +171,7 @@ function Track({ slug }: { slug: string }) {
               </h2>
               <div className="row row--wrap">
                 {instructors.map((i) => (
-                  <Link key={i.id} to={`/app/instructors/${i.id}`} className="learn-person card card--link">
+                  <Link key={i.id} to={`/app/instructors/${i.id}`} className="learn-person">
                     <span className="learn-avatar" aria-hidden="true">
                       {i.displayName.slice(0, 1)}
                     </span>

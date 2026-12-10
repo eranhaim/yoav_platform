@@ -8,7 +8,7 @@
   flex-direction: column;
   align-items: center;
   isolation: isolate;
-  background: #050507;
+  background: var(--bg);
 }
 
 .room {
@@ -21,8 +21,8 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(70% 55% at 50% 30%, rgba(60, 48, 30, 0.35), transparent 70%),
-    radial-gradient(120% 90% at 50% 0%, #0d0c0b 0%, #050507 65%);
+    radial-gradient(70% 55% at 50% 22%, rgba(201, 166, 107, 0.09), transparent 70%),
+    var(--bg);
   animation: room-on 2.4s var(--ease) both;
 }
 .room__floor {
@@ -30,8 +30,8 @@
   inset-inline: 0;
   inset-block-end: 0;
   height: 30%;
-  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.6));
-  border-block-start: 1px solid rgba(232, 201, 135, 0.04);
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.5));
+  border-block-start: 1px solid var(--line);
 }
 .room__pool {
   /* The light pool on the floor under the lamp. */
@@ -42,8 +42,7 @@
   height: 22%;
   transform: translateX(50%);
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 214, 140, 0.13), rgba(255, 214, 140, 0.04) 55%, transparent);
-  filter: blur(8px);
+  background: radial-gradient(closest-side, rgba(201, 166, 107, 0.1), rgba(201, 166, 107, 0.03) 55%, transparent);
   animation: room-on 2.4s var(--ease) 0.4s both;
 }
 @keyframes room-on {
@@ -85,13 +84,12 @@
 .lamp__cord {
   width: 1.5px;
   height: clamp(40px, 9vh, 110px);
-  background: linear-gradient(180deg, #000, #3a3326);
+  background: linear-gradient(180deg, var(--bg), var(--line-2));
 }
 .lamp__shade {
   position: relative;
   z-index: 2;
-  filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.9));
-}
+  }
 .lamp__bulb {
   animation: bulb 2.4s steps(1) both;
 }
@@ -123,10 +121,8 @@
   height: 100dvh;
   clip-path: polygon(46.5% 0, 53.5% 0, 100% 100%, 0 100%);
   background:
-    radial-gradient(60% 30% at 50% 0%, rgba(255, 236, 190, 0.32), transparent 70%),
-    linear-gradient(180deg, rgba(255, 222, 160, 0.2) 0%, rgba(255, 214, 140, 0.07) 45%, rgba(255, 214, 140, 0.015) 80%, transparent 100%);
-  filter: blur(14px);
-  mix-blend-mode: screen;
+    radial-gradient(60% 30% at 50% 0%, rgba(201, 166, 107, 0.16), transparent 70%),
+    linear-gradient(180deg, rgba(201, 166, 107, 0.12) 0%, rgba(201, 166, 107, 0.04) 45%, rgba(201, 166, 107, 0.01) 80%, transparent 100%);
   animation:
     room-on 2.4s var(--ease) both,
     breathe 7s ease-in-out 2.4s infinite;
@@ -146,8 +142,7 @@
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background: rgba(255, 240, 210, 0.9);
-  filter: blur(0.4px);
+  background: var(--gold-light);
   opacity: 0;
   animation: mote calc(9s + (var(--i) * 7 % 8) * 1s) linear calc(var(--i) * -1.3s) infinite;
 }
@@ -184,14 +179,12 @@
 
 .teaser__title {
   font-family: var(--font-display);
-  font-weight: 500;
-  font-size: clamp(2.7rem, 9vw, 5.6rem);
+  font-weight: 350;
+  font-size: clamp(2.9rem, 9vw, 5.7rem);
   line-height: 1;
-  letter-spacing: -0.02em;
-  color: #f7efdc;
-  text-shadow:
-    0 0 40px rgba(255, 214, 140, 0.35),
-    0 2px 0 rgba(0, 0, 0, 0.4);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  color: var(--text);
 }
 
 .clock {
@@ -216,8 +209,9 @@
 .cd-value {
   display: flex;
   direction: ltr;
-  font-family: var(--font-display);
-  font-size: clamp(2.6rem, 10vw, 4.6rem);
+  font-family: var(--font-mono);
+  font-weight: 300;
+  font-size: clamp(2.4rem, 9vw, 4.2rem);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -232,28 +226,25 @@
 .cd-digit > span {
   position: absolute;
   inset: 0;
-  background: var(--gold-grad);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--gold);
 }
 .cd-label {
   font-size: 0.72rem;
-  letter-spacing: 0.3em;
   color: var(--text-3);
 }
 .clock__sep {
   width: 1px;
   height: clamp(36px, 8vw, 60px);
   margin-block-start: 6px;
-  background: linear-gradient(180deg, transparent, var(--line-2), transparent);
+  background: var(--line-2);
 }
 .clock__date {
   display: flex;
   align-items: center;
   gap: 14px;
   font-size: 0.82rem;
-  letter-spacing: 0.35em;
+  font-family: var(--font-mono);
+  letter-spacing: 0.08em;
   color: var(--gold);
   direction: ltr;
 }
@@ -262,11 +253,12 @@
   height: 4px;
   border-radius: 50%;
   background: var(--gold);
-  box-shadow: 0 0 10px var(--gold);
 }
 .clock__now {
   font-family: var(--font-display);
+  font-weight: 350;
   font-size: clamp(2rem, 6vw, 3.2rem);
+  color: var(--gold);
 }
 
 .teaser__action {
@@ -290,7 +282,10 @@
   border-radius: var(--r-xl);
   text-align: start;
   border-color: var(--line-2);
-  box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.95);
+  border: 1px solid var(--line-2);
+  background: var(--bg-2);
+  backdrop-filter: none;
+  box-shadow: var(--shadow);
 }
 .hp {
   position: absolute;
@@ -311,10 +306,9 @@
   place-items: center;
   width: 54px;
   height: 54px;
-  border-radius: 50%;
-  color: #1a1408;
-  background: var(--gold-grad);
-  box-shadow: var(--gold-glow);
+  border-radius: var(--r-xl);
+  color: var(--on-gold);
+  background: var(--gold);
 }
 
 .teaser__foot {

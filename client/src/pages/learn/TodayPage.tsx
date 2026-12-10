@@ -1,7 +1,8 @@
 import { Link } from 'react-router'
 import { Icon } from '../../components/Icon'
 import { Page, Rise, Stagger } from '../../components/motion'
-import { Countdown, JoinButton, ProgressRing } from '../../components/learn/bits'
+import { TrackArt } from '../../components/TrackArt'
+import { Countdown, JoinButton } from '../../components/learn/bits'
 import { eventPhase, minutesLabel, useNow } from '../../components/learn/time'
 import type { TodayData } from '../../components/learn/types'
 import { WATCHED_PCT } from '../../components/learn/types'
@@ -51,7 +52,13 @@ export default function TodayPage() {
           <Rise className="learn-today__main">
             {cont ? (
               <Link to={`/app/lessons/${cont.lessonId}`} className="learn-continue">
-                {cont.poster ? <img className="learn-continue__poster" src={cont.poster} alt="" loading="eager" /> : <span className="learn-continue__poster learn-continue__poster--blank" aria-hidden="true" />}
+                {cont.poster ? (
+                  <img className="learn-continue__poster" src={cont.poster} alt="" loading="eager" />
+                ) : (
+                  <span className="learn-continue__poster learn-continue__poster--blank" aria-hidden="true">
+                    <TrackArt slug={cont.trackSlug} title={cont.trackTitle} />
+                  </span>
+                )}
                 <span className="learn-continue__shade" aria-hidden="true" />
                 <span className="learn-continue__play" aria-hidden="true">
                   <Icon name="play" size={26} />
@@ -76,7 +83,9 @@ export default function TodayPage() {
               </Link>
             ) : startHere ? (
               <Link to={`/app/lessons/${startHere.lessonId}`} className="learn-continue learn-continue--start">
-                <span className="learn-continue__poster learn-continue__poster--blank" aria-hidden="true" />
+                <span className="learn-continue__poster learn-continue__poster--blank" aria-hidden="true">
+                  <TrackArt slug={startHere.trackSlug} title={startHere.trackTitle} />
+                </span>
                 <span className="learn-continue__shade" aria-hidden="true" />
                 <span className="learn-continue__play" aria-hidden="true">
                   <Icon name="play" size={26} />
@@ -99,7 +108,7 @@ export default function TodayPage() {
 
           {/* The next live class. */}
           <Rise className="learn-today__side">
-            <section className="card card--gold learn-next" aria-labelledby="next-live">
+            <section className="learn-next" aria-labelledby="next-live">
               <span className="eyebrow" id="next-live">
                 השיעור החי הבא
               </span>
@@ -155,13 +164,16 @@ export default function TodayPage() {
             ) : (
               <div className="grid learn-track-mini-grid" style={{ '--min': '260px' } as React.CSSProperties}>
                 {tracks.map((t) => (
-                  <Link key={t.slug} to={`/app/tracks/${t.slug}`} className="card card--link learn-track-mini">
-                    <ProgressRing value={t.progressPct} size={58} />
+                  <Link key={t.slug} to={`/app/tracks/${t.slug}`} className="learn-track-mini">
+                    <span className="learn-track-mini__art" aria-hidden="true">
+                      <TrackArt slug={t.slug} title={t.title} />
+                    </span>
                     <span className="stack grow" style={{ '--gap': '4px' } as React.CSSProperties}>
                       <span className="learn-track-mini__title">{t.title}</span>
                       <span className="tiny faint">
                         {t.lessonCount ? `${t.doneCount} מתוך ${t.lessonCount} שיעורים` : 'השיעורים בדרך'}
                       </span>
+                      {t.progressPct > 0 && <ProgressBar value={t.progressPct} label={`התקדמות במסלול ${t.title}`} />}
                     </span>
                     <Icon name="chevronRight" size={18} className="learn-track-mini__go" />
                   </Link>
@@ -182,9 +194,9 @@ export default function TodayPage() {
               </div>
               <div className="learn-shelf" role="list">
                 {newLessons.map((l) => (
-                  <Link key={l.id} to={`/app/lessons/${l.id}`} className="learn-shelf__item card card--link" role="listitem">
+                  <Link key={l.id} to={`/app/lessons/${l.id}`} className="learn-shelf__item" role="listitem">
                     <span className="learn-shelf__thumb" aria-hidden="true">
-                      <Icon name={l.hasVideo ? 'play' : 'clock'} size={18} />
+                      <TrackArt slug={l.trackSlug} title={l.trackTitle} />
                     </span>
                     <span className="tiny faint learn-clamp-1">
                       {l.trackTitle} · {l.moduleTitle}

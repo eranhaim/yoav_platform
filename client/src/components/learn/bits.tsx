@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { api, errorMessage } from '../../lib/api'
 import { CONTENT_STATUS, EVENT_STATUS, formatEventTime, formatTime, TZ } from '../../lib/format'
@@ -12,30 +12,21 @@ import { eventPhase, JOIN_EARLY_MS, type Joinable } from './time'
 
 /** A thin gold ring with the percentage in the middle. */
 export function ProgressRing({ value, size = 64, stroke = 3, label }: { value: number; size?: number; stroke?: number; label?: string }) {
-  const id = useId()
   const pct = Math.max(0, Math.min(100, Math.round(value)))
   const r = (size - stroke) / 2
   const c = 2 * Math.PI * r
   return (
     <span className="learn-ring" style={{ width: size, height: size }} role="img" aria-label={label ?? `${pct}% הושלם`}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-        <defs>
-          <linearGradient id={`${id}-g`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#f8ebc6" />
-            <stop offset="55%" stopColor="#e8c987" />
-            <stop offset="100%" stopColor="#a87a32" />
-          </linearGradient>
-        </defs>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--line-2)" strokeWidth={stroke} />
         <circle
           className="learn-ring__arc"
           cx={size / 2}
           cy={size / 2}
           r={r}
           fill="none"
-          stroke={`url(#${id}-g)`}
+          stroke="var(--gold)"
           strokeWidth={stroke}
-          strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - pct / 100)}
           transform={`rotate(-90 ${size / 2} ${size / 2})`}

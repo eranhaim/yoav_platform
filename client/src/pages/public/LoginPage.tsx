@@ -1,6 +1,7 @@
 import { motion } from 'motion/react'
 import { useEffect, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
+import { DoorArt } from '../../components/DoorArt'
 import { Icon } from '../../components/Icon'
 import { EASE } from '../../components/motion'
 import { Brand } from '../../components/Shell'
@@ -40,19 +41,27 @@ export function PasswordField({ label, error, hint, ...input }: { label: string;
   )
 }
 
-/** The centered card layout shared by login and register. */
+/** The layout shared by login, register and billing: the door on one side (desktop), the form on the other. */
 export function AuthCard({ wide = false, children }: { wide?: boolean; children: ReactNode }) {
   return (
     <main id="main" className="pub-center">
-      <div className="ambient" />
-      <motion.div
-        className={`glass pub-card${wide ? ' pub-card--wide' : ''}`}
-        initial={{ opacity: 0, y: 22, scale: 0.985, filter: 'blur(6px)' }}
-        animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
-        transition={{ duration: 0.8, ease: EASE }}
-      >
-        {children}
-      </motion.div>
+      <div className="pub-auth__main">
+        <motion.div
+          className={`pub-card${wide ? ' pub-card--wide' : ''}`}
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, ease: EASE }}
+        >
+          {children}
+        </motion.div>
+      </div>
+      <aside className="pub-auth__aside" aria-hidden="true">
+        <DoorArt className="pub-auth__art" />
+        <p className="pub-auth__quote">
+          הבריחה מהמטריקס
+          <span>מתחילה בהבנה.</span>
+        </p>
+      </aside>
     </main>
   )
 }

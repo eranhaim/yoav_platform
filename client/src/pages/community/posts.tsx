@@ -97,8 +97,8 @@ function PostCard({ post, index, onReport, onDelete }: { post: FeedPost; index: 
     <motion.article
       layout="position"
       className={`card com-post${post.pinned ? ' com-post--pinned' : ''}${post.pending ? ' is-pending' : ''}${post.hidden ? ' is-hidden' : ''}`}
-      initial={{ opacity: 0, y: 14, filter: 'blur(4px)' }}
-      animate={{ opacity: post.pending ? 0.6 : 1, y: 0, filter: 'blur(0px)' }}
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: post.pending ? 0.6 : 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.98 }}
       transition={{ duration: 0.55, ease: EASE, delay: Math.min(index, 8) * 0.04 }}
     >

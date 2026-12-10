@@ -1,4 +1,4 @@
-/* Community: rooms, feed, thread. Prefix: com- */
+/* Community: rooms, feed, thread. Prefix: com- ("Ledger Noir": flat brass, hairline rules) */
 
 .com-page {
   --com-gap: clamp(16px, 2.4vw, 22px);
@@ -15,17 +15,6 @@
 .com-hero {
   position: relative;
   margin-block-end: clamp(20px, 4vw, 36px);
-}
-.com-hero::before {
-  content: '';
-  position: absolute;
-  inset-block-start: -60px;
-  inset-inline-start: -40px;
-  width: min(520px, 80vw);
-  height: 260px;
-  background: radial-gradient(closest-side, rgba(232, 201, 135, 0.1), transparent);
-  pointer-events: none;
-  z-index: -1;
 }
 .com-hero .display {
   max-width: 16ch;
@@ -52,7 +41,7 @@
   height: 90px;
 }
 
-/* ---------- Room cards ---------- */
+/* ---------- Room rows ---------- */
 
 .com-rooms {
   --gap: 20px;
@@ -73,10 +62,10 @@
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: 14px;
+  border-radius: var(--r-sm);
   color: var(--gold);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
+  background: transparent;
+  border: 1px solid var(--line-2);
   transition:
     background 0.35s var(--ease),
     color 0.35s var(--ease);
@@ -103,9 +92,10 @@
   margin-block-start: 6px;
 }
 .com-room__count {
-  color: var(--gold-light);
-  font-weight: 600;
+  color: var(--gold);
+  font-weight: 500;
   font-size: 0.95rem;
+  font-family: var(--font-mono);
 }
 .com-room__go {
   flex: none;
@@ -114,9 +104,9 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 50%;
+  border-radius: var(--r-sm);
   color: var(--text-3);
-  border: 1px solid var(--hair);
+  border: 1px solid var(--line);
   transition:
     color 0.35s var(--ease),
     border-color 0.35s var(--ease),
@@ -125,12 +115,12 @@
 .com-room:hover .com-room__go,
 .com-room:focus-visible .com-room__go {
   color: var(--gold);
-  border-color: var(--line-2);
+  border-color: var(--gold);
   /* Forward in RTL is to the left. */
   transform: translateX(-4px);
 }
 .com-room:hover .com-room__icon {
-  background: rgba(232, 201, 135, 0.12);
+  background: var(--surface-2);
   color: var(--gold-light);
 }
 
@@ -140,9 +130,9 @@
 .com-room--lobby .com-room__icon {
   width: 60px;
   height: 60px;
-  border-radius: 18px;
-  border-color: var(--line-2);
-  background: radial-gradient(circle at 30% 20%, rgba(232, 201, 135, 0.22), rgba(232, 201, 135, 0.05));
+  border-radius: var(--r);
+  border-color: var(--gold);
+  background: transparent;
 }
 .com-room--lobby .com-room__desc {
   -webkit-line-clamp: 3;
@@ -170,10 +160,11 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 16px 18px;
+  padding: 16px 0 16px;
+  padding-inline-start: 16px;
   margin-block-start: 8px;
-  border-radius: var(--r);
-  border: 1px dashed var(--line);
+  border-block: 1px solid var(--line);
+  border-inline-start: 2px solid var(--gold);
   color: var(--gold);
 }
 .com-etiquette p {
@@ -213,8 +204,7 @@
   gap: 10px;
 }
 
-
-/* Post cards */
+/* Posts */
 .com-post {
   display: flex;
   flex-direction: column;
@@ -222,9 +212,8 @@
 }
 .com-post--pinned {
   border-color: var(--line-2);
-  background:
-    linear-gradient(180deg, rgba(232, 201, 135, 0.06), transparent 60%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015));
+  border-inline-start: 2px solid var(--gold);
+  background: var(--surface);
 }
 .com-post.is-hidden,
 .com-comment.is-hidden {
@@ -240,6 +229,8 @@
 }
 .com-post__title {
   margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
   line-height: 1.35;
 }
 .com-post__foot {
@@ -249,7 +240,7 @@
   justify-content: space-between;
   gap: 10px;
   padding-block-start: 12px;
-  border-block-start: 1px solid var(--hair);
+  border-block-start: 1px solid var(--line);
 }
 .com-post__comments {
   display: inline-flex;
@@ -275,7 +266,7 @@
   min-height: 32px;
   padding: 0 10px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-sm);
   background: transparent;
   color: var(--text-3);
   font: inherit;
@@ -342,50 +333,51 @@
 .com-tag {
   flex: none;
   padding: 1px 7px;
-  border-radius: 6px;
-  font-size: 0.66rem;
+  border-radius: var(--r-sm);
+  font-size: 0.68rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
   line-height: 1.6;
-  color: #1a1408;
-  background: var(--gold-grad);
+  color: var(--on-gold);
+  background: var(--gold);
 }
 .com-tag--instructor {
-  color: var(--gold-light);
-  background: rgba(232, 201, 135, 0.12);
-  border: 1px solid var(--line-2);
+  color: var(--gold);
+  background: transparent;
+  border: 1px solid var(--gold-deep);
 }
 
 .com-avatar {
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  color: #1a1408;
-  background: var(--gold-grad);
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  border-radius: var(--r-sm);
+  color: var(--gold);
+  background: var(--bg-3);
+  border: 1px solid var(--line-2);
+  font-family: var(--font-display);
+  font-weight: 500;
 }
 .com-avatar--md {
   width: 40px;
   height: 40px;
-  font-size: 0.92rem;
+  font-size: 0.98rem;
 }
 .com-avatar--sm {
   width: 30px;
   height: 30px;
-  font-size: 0.74rem;
+  font-size: 0.8rem;
 }
 .com-avatar--lg {
   width: 56px;
   height: 56px;
-  font-size: 1.2rem;
+  font-size: 1.3rem;
 }
 .com-avatar--xl {
   width: 88px;
   height: 88px;
-  font-size: 1.9rem;
-  box-shadow: 0 0 0 4px var(--bg), 0 0 0 5px var(--line-2), 0 18px 50px -12px var(--gold-glow);
+  font-size: 2rem;
+  border-radius: var(--r);
+  border-color: var(--gold);
 }
 
 .com-text {
@@ -426,6 +418,8 @@
 }
 .com-thread__title {
   margin: 0;
+  font-family: var(--font-display);
+  font-weight: 380;
   line-height: 1.3;
 }
 
@@ -440,19 +434,19 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0;
   /* A thin thread line along the start edge. */
   padding-inline-start: clamp(10px, 3vw, 22px);
-  border-inline-start: 1px solid var(--line);
+  border-inline-start: 1px solid var(--line-2);
 }
 .com-comment {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px 16px;
-  border-radius: var(--r);
-  background: var(--surface);
-  border: 1px solid var(--hair);
+  padding: 14px 0;
+  background: transparent;
+  border: 0;
+  border-block-end: 1px solid var(--line);
 }
 .com-comment__head {
   gap: 8px;
@@ -473,7 +467,7 @@
 
 /* ---------- Chat room ---------- */
 
-/* Full height under the top bar; on phones it also ends above the floating bottom nav. */
+/* Full height under the top bar; on phones it also ends above the bottom nav. */
 .chat {
   position: relative;
   display: flex;
@@ -495,7 +489,7 @@
   align-items: center;
   gap: 12px;
   padding-block: 6px 14px;
-  border-block-end: 1px solid var(--hair);
+  border-block-end: 1px solid var(--line-2);
 }
 .chat-head__back {
   flex: none;
@@ -503,16 +497,16 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 50%;
+  border-radius: var(--r-sm);
   color: var(--text-3);
-  border: 1px solid var(--hair);
+  border: 1px solid var(--line);
   transition:
     color 0.25s var(--ease),
     border-color 0.25s var(--ease);
 }
 .chat-head__back:hover {
   color: var(--gold);
-  border-color: var(--line-2);
+  border-color: var(--gold);
 }
 .chat-head__icon {
   flex: none;
@@ -520,10 +514,10 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   color: var(--gold);
   border: 1px solid var(--line-2);
-  background: radial-gradient(circle at 30% 20%, rgba(232, 201, 135, 0.2), rgba(232, 201, 135, 0.04));
+  background: transparent;
 }
 .chat-head__text {
   flex: 1;
@@ -535,8 +529,8 @@
 .chat-head__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.3rem;
-  font-weight: 500;
+  font-size: 1.35rem;
+  font-weight: 400;
   line-height: 1.2;
 }
 .chat-head__desc {
@@ -551,10 +545,10 @@
   align-items: center;
   gap: 6px;
   padding: 5px 11px;
-  border-radius: 999px;
+  border-radius: var(--r-sm);
   color: var(--warn);
-  border: 1px solid rgba(240, 195, 107, 0.35);
-  background: rgba(240, 195, 107, 0.07);
+  border: 1px solid var(--warn);
+  background: transparent;
 }
 @media (max-width: 560px) {
   .chat-head__desc {
@@ -571,7 +565,7 @@
   overscroll-behavior: contain;
   padding-block: 10px 6px;
   scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
+  scrollbar-color: var(--line-2) transparent;
 }
 /* Few messages sit at the bottom, near the composer, as in any chat. */
 .chat-scroll > :first-child {
@@ -604,10 +598,10 @@
   width: 64px;
   height: 64px;
   margin-block-end: 4px;
-  border-radius: 20px;
+  border-radius: var(--r);
   color: var(--gold);
-  border: 1px solid var(--line-2);
-  background: radial-gradient(circle at 30% 20%, rgba(232, 201, 135, 0.24), rgba(232, 201, 135, 0.05));
+  border: 1px solid var(--gold);
+  background: transparent;
 }
 .chat-welcome .h2,
 .chat-welcome p {
@@ -621,9 +615,10 @@
   margin: 6px 0 0;
   padding-block: 12px;
   padding-inline: 34px 16px;
-  border-radius: var(--r);
-  border: 1px solid rgba(240, 195, 107, 0.35);
-  background: rgba(240, 195, 107, 0.06);
+  border-radius: 0;
+  border-block: 1px solid var(--line);
+  border-inline-start: 2px solid var(--warn);
+  background: transparent;
   color: var(--text-2);
   line-height: 1.75;
 }
@@ -643,15 +638,14 @@
   margin-block: 22px 4px;
   padding-inline: 12px;
   color: var(--text-3);
-  font-size: 0.72rem;
-  letter-spacing: 0.06em;
+  font-size: 0.74rem;
 }
 .chat-day::before,
 .chat-day::after {
   content: '';
   flex: 1;
   height: 1px;
-  background: var(--hair);
+  background: var(--line);
 }
 
 .chat-msg {
@@ -660,7 +654,7 @@
   grid-template-columns: 40px minmax(0, 1fr);
   column-gap: 14px;
   padding: 2px 12px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   transition: background 0.2s var(--ease);
 }
 .chat-msg--head {
@@ -669,14 +663,14 @@
 }
 .chat-msg:hover,
 .chat-msg.is-active {
-  background: rgba(255, 255, 255, 0.028);
+  background: var(--surface);
 }
 .chat-msg.is-pending .chat-msg__body {
   opacity: 0.5;
 }
 .chat-msg.is-hidden {
-  background: rgba(229, 100, 100, 0.05);
-  box-shadow: inset -2px 0 0 var(--danger);
+  background: var(--surface);
+  box-shadow: inset 2px 0 0 var(--danger);
 }
 .chat-msg__gutter {
   display: flex;
@@ -684,7 +678,8 @@
 }
 .chat-msg__hover-time {
   opacity: 0;
-  font-size: 0.66rem;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
   line-height: 1.65rem;
   color: var(--text-4);
   font-variant-numeric: tabular-nums;
@@ -703,7 +698,7 @@
 .chat-msg__name {
   font-weight: 600;
   font-size: 0.95rem;
-  color: var(--gold-light);
+  color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -715,7 +710,8 @@
 }
 .chat-msg__time {
   flex: none;
-  font-size: 0.72rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
   color: var(--text-4);
   font-variant-numeric: tabular-nums;
 }
@@ -740,23 +736,19 @@
   display: flex;
   gap: 2px;
   padding: 3px;
-  border-radius: 10px;
+  border-radius: var(--r);
   background: var(--bg-3);
-  border: 1px solid var(--line);
-  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.8);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--shadow);
   opacity: 0;
   pointer-events: none;
-  transform: translateY(3px);
-  transition:
-    opacity 0.15s var(--ease),
-    transform 0.15s var(--ease);
+  transition: opacity 0.15s var(--ease);
 }
 .chat-msg:hover .chat-msg__tools,
 .chat-msg:focus-within .chat-msg__tools,
 .chat-msg.is-active .chat-msg__tools {
   opacity: 1;
   pointer-events: auto;
-  transform: none;
 }
 .chat-tool {
   display: grid;
@@ -764,7 +756,7 @@
   width: 30px;
   height: 30px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   background: transparent;
   color: var(--text-3);
   cursor: pointer;
@@ -774,7 +766,7 @@
 }
 .chat-tool:hover {
   color: var(--text);
-  background: var(--surface-2);
+  background: var(--surface-3);
 }
 
 .chat-foot {
@@ -791,14 +783,14 @@
   align-items: center;
   gap: 6px;
   padding: 7px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  border: 1px solid var(--gold);
   background: var(--bg-3);
-  color: var(--gold-light);
+  color: var(--gold);
   font: inherit;
   font-size: 0.8rem;
   cursor: pointer;
-  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.9);
+  box-shadow: var(--shadow);
 }
 
 .chat-composer {
@@ -812,16 +804,13 @@
   gap: 8px;
   padding: 7px;
   padding-inline-start: 16px;
-  border-radius: 18px;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  transition:
-    border-color 0.25s var(--ease),
-    box-shadow 0.25s var(--ease);
+  border-radius: var(--r);
+  background: var(--bg-3);
+  border: 1px solid var(--line-2);
+  transition: border-color 0.25s var(--ease);
 }
 .chat-composer__box:focus-within {
-  border-color: var(--line-2);
-  box-shadow: 0 0 0 4px rgba(232, 201, 135, 0.06);
+  border-color: var(--gold);
 }
 .chat-composer__input {
   flex: 1;
@@ -852,20 +841,20 @@
   width: 40px;
   height: 40px;
   border: 0;
-  border-radius: 12px;
-  color: #1a1408;
-  background: var(--gold-grad);
+  border-radius: var(--r-sm);
+  color: var(--on-gold);
+  background: var(--gold);
   cursor: pointer;
   transition:
     opacity 0.2s var(--ease),
-    transform 0.2s var(--ease);
+    background 0.2s var(--ease);
 }
 .chat-composer__send:disabled {
   opacity: 0.3;
   cursor: default;
 }
 .chat-composer__send:not(:disabled):hover {
-  transform: translateY(-1px);
+  background: var(--gold-light);
 }
 .chat-composer__hint {
   padding-inline: 16px;
@@ -885,9 +874,12 @@
   justify-content: space-between;
   gap: 8px;
   margin-block: clamp(26px, 5vw, 44px) 0;
+  padding-block-end: 10px;
+  border-block-end: 1px solid var(--line);
 }
 .com-section-head h2 {
   margin: 0;
+  font-weight: 380;
 }
 .com-feed {
   --gap: 14px;
@@ -916,6 +908,7 @@
 }
 .com-member__name h1 {
   margin: 0;
+  font-weight: 360;
 }
 .com-member__stats {
   display: flex;

@@ -74,8 +74,8 @@ export default function BillingReturnPage() {
             </motion.span>
             <motion.h1
               className="pub-card__title"
-              initial={{ opacity: 0, y: 12, filter: 'blur(6px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 1, duration: 0.9, ease: EASE }}
             >
               ברוכים הבאים <span className="shimmer">למועדון</span>

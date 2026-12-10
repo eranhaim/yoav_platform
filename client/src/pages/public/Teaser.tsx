@@ -35,9 +35,9 @@ function Digit({ value }: { value: string }) {
       <AnimatePresence initial={false} mode="popLayout">
         <motion.span
           key={value}
-          initial={{ y: '-55%', opacity: 0, filter: 'blur(4px)' }}
-          animate={{ y: '0%', opacity: 1, filter: 'blur(0px)' }}
-          exit={{ y: '55%', opacity: 0, filter: 'blur(4px)' }}
+          initial={{ y: '-55%', opacity: 0 }}
+          animate={{ y: '0%', opacity: 1 }}
+          exit={{ y: '55%', opacity: 0 }}
           transition={{ duration: 0.55, ease: EASE }}
         >
           {value}
@@ -73,21 +73,21 @@ function Lamp() {
       <svg className="lamp__shade" viewBox="0 0 160 84" width="160" height="84">
         <defs>
           <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#1d1d24" />
-            <stop offset="1" stopColor="#0c0c10" />
+            <stop offset="0" stopColor="#1a1916" />
+            <stop offset="1" stopColor="#121110" />
           </linearGradient>
           <linearGradient id="rim" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#8a6a32" />
-            <stop offset="0.5" stopColor="#f6e2a8" />
-            <stop offset="1" stopColor="#8a6a32" />
+            <stop offset="0" stopColor="#9c7a43" />
+            <stop offset="0.5" stopColor="#e3cb98" />
+            <stop offset="1" stopColor="#9c7a43" />
           </linearGradient>
           <radialGradient id="bulb" cx="0.5" cy="0.2" r="0.6">
-            <stop offset="0" stopColor="#fffaf0" />
-            <stop offset="0.5" stopColor="#ffe7b0" />
-            <stop offset="1" stopColor="#ffd27a" stopOpacity="0" />
+            <stop offset="0" stopColor="#efe9dc" />
+            <stop offset="0.5" stopColor="#e3cb98" />
+            <stop offset="1" stopColor="#c9a66b" stopOpacity="0" />
           </radialGradient>
         </defs>
-        <rect x="74" y="0" width="12" height="12" rx="2" fill="#1a1a20" stroke="#3a3326" />
+        <rect x="74" y="0" width="12" height="12" rx="2" fill="#1a1916" stroke="#2a2519" />
         <path d="M70 12 H90 L150 78 Q80 86 10 78 Z" fill="url(#shade)" stroke="#2a2519" />
         <path d="M10 78 Q80 86 150 78" fill="none" stroke="url(#rim)" strokeWidth="2.2" />
         <ellipse className="lamp__bulb" cx="80" cy="80" rx="22" ry="7" fill="url(#bulb)" />
@@ -224,8 +224,8 @@ export default function Teaser({ launch: initial }: { launch: Launch }) {
       <div className="teaser__content">
         <motion.h1
           className="teaser__title"
-          initial={{ opacity: 0, y: 10, filter: 'blur(10px)' }}
-          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1.6, delay: 0.9, ease: EASE }}
         >
           תברח מהמטריקס
@@ -238,7 +238,7 @@ export default function Teaser({ launch: initial }: { launch: Launch }) {
           transition={{ duration: 1.2, delay: 1.5, ease: EASE }}
         >
           {cd.done ? (
-            <p className="clock__now shimmer">הדלת נפתחת…</p>
+            <p className="clock__now">הדלת נפתחת…</p>
           ) : (
             <>
               <div className="clock__units" role="timer" aria-live="off">
@@ -270,7 +270,7 @@ export default function Teaser({ launch: initial }: { launch: Launch }) {
         >
           <AnimatePresence mode="wait">
             {stage === 'cta' && (
-              <motion.div key="cta" exit={{ opacity: 0, y: -8, filter: 'blur(4px)' }} transition={{ duration: 0.35 }}>
+              <motion.div key="cta" exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35 }}>
                 <button
                   className="btn btn--gold btn--lg"
                   onClick={() => {
@@ -286,9 +286,9 @@ export default function Teaser({ launch: initial }: { launch: Launch }) {
             {stage === 'form' && (
               <motion.div
                 key="form"
-                initial={{ opacity: 0, y: 24, filter: 'blur(8px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                exit={{ opacity: 0, y: -12, filter: 'blur(6px)' }}
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
                 transition={{ duration: 0.7, ease: EASE }}
               >
                 <WaitlistForm onDone={() => setStage('done')} />
@@ -298,8 +298,8 @@ export default function Teaser({ launch: initial }: { launch: Launch }) {
               <motion.div
                 key="done"
                 className="teaser__done"
-                initial={{ opacity: 0, scale: 0.96, filter: 'blur(8px)' }}
-                animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.8, ease: EASE }}
                 role="status"
               >

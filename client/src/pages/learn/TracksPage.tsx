@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { Icon } from '../../components/Icon'
 import { Page, Rise, Stagger } from '../../components/motion'
+import { TrackArt } from '../../components/TrackArt'
 import { DraftBadge } from '../../components/learn/bits'
 import { minutesLabel } from '../../components/learn/time'
 import type { SearchData, TrackListItem } from '../../components/learn/types'
@@ -20,9 +21,12 @@ function useDebounced<T>(value: T, ms: number): T {
 
 function TrackCard({ t, n }: { t: TrackListItem; n: number }) {
   return (
-    <Link to={`/app/tracks/${t.slug}`} className="card card--link learn-track-card">
-      <span className="learn-track-card__num" aria-hidden="true">
-        {String(n).padStart(2, '0')}
+    <Link to={`/app/tracks/${t.slug}`} className="learn-track-card">
+      <span className="learn-track-card__art">
+        <TrackArt slug={t.slug} title={t.title} />
+        <span className="learn-track-card__num num" aria-hidden="true">
+          {String(n).padStart(2, '0')}
+        </span>
       </span>
       <span className="stack" style={{ '--gap': '10px' } as CSSProperties}>
         <span className="row row--between">
@@ -161,7 +165,7 @@ export default function TracksPage() {
           המסלולים הראשונים יופיעו כאן עם פתיחת המועדון.
         </Empty>
       ) : (
-        <Stagger className="grid learn-track-grid" style={{ '--min': '300px' } as CSSProperties}>
+        <Stagger className="learn-track-grid">
           {data.tracks.map((t, i) => (
             <Rise key={t.id}>
               <TrackCard t={t} n={i + 1} />

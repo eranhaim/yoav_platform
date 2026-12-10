@@ -13,8 +13,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource-variable/rubik": "^5.3.1",
-    "@fontsource/frank-ruhl-libre": "^5.3.1",
+    "@fontsource-variable/frank-ruhl-libre": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans-hebrew": "^5.3.1",
     "hls.js": "^1.7.5",
     "motion": "^15.0.2",
     "react": "^19.3.1",

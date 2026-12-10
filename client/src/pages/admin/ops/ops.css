@@ -1,11 +1,12 @@
 /* Admin operations pages: dashboard, leads, members, billing, launch, audit.
-   Calm dark surfaces, gold only for what matters. All spacing uses logical properties (RTL). */
+   Ledger Noir: flat panels, hairline rules, brass only for what matters. All spacing uses logical properties (RTL). */
 
 .ops {
   --ops-gap: 18px;
 }
 
 .ops-num {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 .ops-gold {
@@ -61,9 +62,9 @@
   inline-size: 36px;
   block-size: 36px;
   flex: none;
-  border-radius: 50%;
+  border-radius: var(--r-lg);
   color: var(--gold);
-  background: radial-gradient(circle at 30% 25%, rgba(232, 201, 135, 0.18), rgba(232, 201, 135, 0.04) 70%);
+  background: transparent;
   border: 1px solid var(--line-2);
 }
 .ops-icon-ring--sm {
@@ -86,19 +87,21 @@
   block-size: 100%;
 }
 .ops-kpi .stat__value {
-  font-size: 2.4rem;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
 }
 .ops-kpi--danger .ops-icon-ring {
   color: var(--danger);
-  border-color: rgba(238, 138, 123, 0.35);
-  background: radial-gradient(circle at 30% 25%, rgba(238, 138, 123, 0.18), rgba(238, 138, 123, 0.03) 70%);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
 }
 .ops-kpi--danger .stat__value {
   color: var(--danger);
 }
 .ops-kpi--warn .ops-icon-ring {
   color: var(--warn);
-  border-color: rgba(240, 195, 107, 0.35);
+  border-color: color-mix(in srgb, var(--warn) 45%, transparent);
 }
 .ops-kpi--warn .stat__value {
   color: var(--warn);
@@ -163,19 +166,18 @@
 .ops-funnel__track {
   grid-area: track;
   position: relative;
-  block-size: 12px;
-  border-radius: 999px;
+  block-size: 8px;
+  border-radius: var(--r-sm);
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.045);
-  box-shadow: inset 0 0 0 1px var(--hair);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
 }
 .ops-funnel__fill {
   position: absolute;
   inset: 0;
   display: block;
   border-radius: inherit;
-  background: var(--gold-grad);
-  box-shadow: 0 0 18px -4px rgba(232, 201, 135, 0.6);
+  background: var(--gold);
   /* Bars grow from the inline start (right in RTL). */
   transform-origin: right center;
 }
@@ -186,8 +188,9 @@
   grid-area: value;
   min-inline-size: 4ch;
   text-align: end;
-  font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1rem;
 }
 .ops-funnel__rate {
   grid-area: rate;
@@ -208,14 +211,14 @@
   align-items: center;
   gap: 12px;
   padding-block: 10px;
-  border-block-end: 1px solid var(--hair);
+  border-block-end: 1px solid var(--line);
 }
 .ops-activity li:last-child {
   border-block-end: 0;
 }
 .ops-activity .ops-num {
-  font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-family: var(--font-mono);
+  font-size: 1rem;
 }
 
 /* ---------- Daily chart (CSS columns) ---------- */
@@ -235,7 +238,7 @@
 .ops-legend__dot {
   inline-size: 9px;
   block-size: 9px;
-  border-radius: 3px;
+  border-radius: var(--r-sm);
 }
 .ops-legend__dot--leads {
   background: var(--gold);
@@ -272,7 +275,7 @@
   gap: 4px;
   padding-inline: 2px;
   border-block-end: 1px solid var(--line);
-  background: repeating-linear-gradient(to top, transparent 0 calc(50% - 1px), var(--hair) calc(50% - 1px) 50%);
+  background: repeating-linear-gradient(to top, transparent 0 calc(50% - 1px), var(--line) calc(50% - 1px) 50%);
 }
 .ops-chart__cols.is-dense {
   gap: 1px;
@@ -285,25 +288,25 @@
   gap: 2px;
   block-size: 100%;
   min-inline-size: 0;
-  border-radius: 4px 4px 0 0;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
   transition: background 0.2s var(--ease);
 }
 .ops-chart__col:hover {
-  background: rgba(232, 201, 135, 0.06);
+  background: var(--surface-2);
 }
 .ops-chart__bar {
   display: block;
   flex: 1;
   max-inline-size: 14px;
   block-size: 100%;
-  border-radius: 3px 3px 0 0;
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
   transform-origin: bottom;
 }
 .ops-chart__bar--leads {
-  background: linear-gradient(to top, var(--gold-deep), var(--gold-light));
+  background: var(--gold);
 }
 .ops-chart__bar--pays {
-  background: linear-gradient(to top, rgba(143, 209, 164, 0.55), var(--ok));
+  background: var(--ok);
 }
 .is-dense .ops-chart__bar {
   border-radius: 1px 1px 0 0;
@@ -357,7 +360,8 @@
   block-size: 20px;
   padding-inline: 6px;
   margin-inline-start: 6px;
-  border-radius: 999px;
+  border-radius: var(--r-sm);
+  font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -365,7 +369,7 @@
   background: var(--surface-3);
 }
 .chip[aria-pressed='true'] .ops-chip-count {
-  color: var(--bg);
+  color: var(--on-gold);
   background: var(--gold);
 }
 
@@ -378,7 +382,7 @@
   cursor: pointer;
 }
 .ops-row-link:focus-within {
-  background: rgba(232, 201, 135, 0.05);
+  background: var(--surface-2);
 }
 .ops-person {
   display: inline-flex;
@@ -447,16 +451,12 @@
   display: inline-grid;
   place-items: center;
   flex: none;
-  border-radius: 50%;
+  border-radius: var(--r-lg);
   font-family: var(--font-display);
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  color: var(--gold-light);
-  background:
-    radial-gradient(circle at 30% 20%, rgba(246, 231, 190, 0.2), transparent 60%),
-    linear-gradient(145deg, rgba(232, 201, 135, 0.22), rgba(168, 122, 50, 0.1));
+  font-weight: 440;
+  color: var(--gold);
+  background: var(--bg-3);
   border: 1px solid var(--line-2);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 /* ---------- Confirm modal body ---------- */
@@ -484,22 +484,23 @@
   gap: 6px;
   padding: 14px 18px;
   border-radius: var(--r);
-  border: 1px solid var(--hair);
-  background: var(--surface);
+  border: 1px solid var(--line);
+  background: var(--bg-2);
 }
 .ops-mini-stat strong {
-  font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.2rem;
   font-weight: 500;
 }
 .ops-mini-stat--warn {
-  border-color: rgba(240, 195, 107, 0.3);
+  border-color: color-mix(in srgb, var(--warn) 40%, transparent);
 }
 .ops-mini-stat--warn strong {
   color: var(--warn);
 }
 .ops-mini-stat--danger {
-  border-color: rgba(238, 138, 123, 0.32);
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
 }
 .ops-mini-stat--danger strong {
   color: var(--danger);
@@ -557,7 +558,7 @@
   grid-template-columns: minmax(110px, 38%) minmax(0, 1fr);
   gap: 12px;
   padding-block: 9px;
-  border-block-end: 1px solid var(--hair);
+  border-block-end: 1px solid var(--line);
   font-size: 0.9rem;
 }
 .ops-dl__row:last-child {
@@ -584,7 +585,7 @@
   flex-direction: column;
   gap: 6px;
   padding-block: 12px;
-  border-block-end: 1px solid var(--hair);
+  border-block-end: 1px solid var(--line);
 }
 .ops-list > li.row {
   flex-direction: row;
@@ -622,7 +623,7 @@
   inset-block: 6px;
   inset-inline-start: 5px;
   inline-size: 1px;
-  background: linear-gradient(to bottom, var(--line-strong), var(--line) 70%, transparent);
+  background: var(--line-2);
 }
 .ops-timeline__item {
   position: relative;
@@ -636,9 +637,7 @@
   block-size: 11px;
   border-radius: 50%;
   background: var(--gold);
-  box-shadow:
-    0 0 0 3px var(--bg-2),
-    0 0 12px rgba(232, 201, 135, 0.55);
+  box-shadow: 0 0 0 3px var(--bg-2);
 }
 .ops-timeline__item.is-muted .ops-timeline__dot {
   background: var(--bg-3);
@@ -656,8 +655,8 @@
   margin-block-start: 16px;
   padding: 14px;
   border-radius: var(--r);
-  border: 1px dashed rgba(159, 183, 238, 0.35);
-  background: rgba(159, 183, 238, 0.05);
+  border: 1px dashed color-mix(in srgb, var(--info) 45%, transparent);
+  background: var(--bg-2);
 }
 .ops-testbox p {
   display: flex;
@@ -674,7 +673,7 @@
   gap: 10px;
   margin-block-start: 16px;
   padding-block-start: 16px;
-  border-block-start: 1px solid var(--hair);
+  border-block-start: 1px solid var(--line);
 }
 .ops-grant .select {
   flex: 1 1 170px;
@@ -725,17 +724,17 @@
   place-items: center;
   inline-size: 40px;
   block-size: 40px;
-  border-radius: 50%;
+  border-radius: var(--r-lg);
   color: var(--text-4);
   background: var(--bg-3);
-  border: 1px solid var(--hair);
+  border: 1px solid var(--line);
   transition: all 0.4s var(--ease);
 }
 .ops-step__pulse {
   position: absolute;
   inset: -1px;
-  border-radius: 50%;
-  border: 2px solid var(--gold);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--gold);
   pointer-events: none;
 }
 .ops-step__line {
@@ -744,7 +743,7 @@
   inset-inline-start: 48px;
   inset-inline-end: -4px;
   block-size: 1px;
-  background: var(--hair);
+  background: var(--line);
 }
 .ops-step__label {
   font-weight: 500;
@@ -758,22 +757,18 @@
 .ops-step--done .ops-step__dot {
   color: var(--gold);
   border-color: var(--line-2);
-  background: rgba(232, 201, 135, 0.08);
+  background: transparent;
 }
 .ops-step--done .ops-step__line {
-  background: linear-gradient(to left, var(--gold-deep), var(--line-2));
-}
-[dir='ltr'] .ops-step--done .ops-step__line {
-  background: linear-gradient(to right, var(--gold-deep), var(--line-2));
+  background: var(--gold-deep);
 }
 .ops-step--done .ops-step__label {
   color: var(--text-2);
 }
 .ops-step--current .ops-step__dot {
-  color: var(--bg);
-  border-color: transparent;
-  background: var(--gold-grad);
-  box-shadow: var(--gold-glow);
+  color: var(--on-gold);
+  border-color: var(--gold);
+  background: var(--gold);
 }
 .ops-step--current .ops-step__label {
   color: var(--gold);
@@ -813,9 +808,9 @@
   max-block-size: 260px;
   overflow: auto;
   border-radius: var(--r-sm);
-  border: 1px solid var(--hair);
-  background: rgba(0, 0, 0, 0.35);
-  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-family: var(--font-mono);
   font-size: 0.75rem;
   line-height: 1.55;
   color: var(--text-2);
@@ -839,7 +834,7 @@
   display: none;
 }
 .ops-details summary code {
-  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-family: var(--font-mono);
   border-block-end: 1px dashed var(--line-2);
 }
 .ops-details[open] summary code {

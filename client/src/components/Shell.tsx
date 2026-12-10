@@ -6,7 +6,7 @@ import { useSession } from '../lib/session'
 import { Icon, type IconName } from './Icon'
 import './Shell.css'
 
-// Member layout: a glass top bar on desktop, a bottom tab bar on mobile.
+// Member layout: a ruled top bar on desktop, a bottom tab bar on mobile.
 
 const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/app', label: 'היום', icon: 'home', end: true },
@@ -24,19 +24,22 @@ const MOBILE_NAV: { to: string; label: string; icon: IconName; end?: boolean }[]
   { to: '/app/account', label: 'חשבון', icon: 'users' },
 ]
 
+/** The mark: an open door with light coming through it, the "escape". */
+export function BrandMark({ size = 30 }: { size?: number }) {
+  return (
+    <svg className="brandmark" viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">
+      <rect className="brandmark__light" x="12" y="3" width="13" height="22" />
+      <path className="brandmark__leaf" d="M12 3 L6.5 5.4 V27.4 L12 25 Z" />
+      <path className="brandmark__spill" d="M12 25 H25 L30.5 30 H7 Z" />
+    </svg>
+  )
+}
+
 export function Brand({ to = '/app' }: { to?: string }) {
   return (
     <Link to={to} className="brand" aria-label="הבריחה מהמטריקס, לדף הבית">
-      <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
-        <defs>
-          <linearGradient id="brand-g" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#f8ebc6" />
-            <stop offset="1" stopColor="#b8893b" />
-          </linearGradient>
-        </defs>
-        <circle cx="16" cy="16" r="13" fill="none" stroke="url(#brand-g)" strokeWidth="1.6" />
-        <path d="M16 8.5V16l5 3.4" fill="none" stroke="url(#brand-g)" strokeWidth="1.8" strokeLinecap="round" />
-      </svg>
+      <BrandMark />
+
       <span className="brand__text">
         <span className="brand__name">הבריחה מהמטריקס</span>
         <span className="brand__tag">מועדון למידה</span>
@@ -174,7 +177,7 @@ export function Shell() {
       </header>
 
       <AnimatePresence mode="wait">
-        <motion.div key={location.pathname} className="shell__page" exit={{ opacity: 0, filter: 'blur(4px)' }} transition={{ duration: 0.18 }}>
+        <motion.div key={location.pathname} className="shell__page" exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
           <Outlet />
         </motion.div>
       </AnimatePresence>
