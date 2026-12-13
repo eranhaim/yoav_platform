@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { lazy, useEffect, useState } from 'react'
 import { PageLoading } from '../../components/ui'
 import { fetchLaunch, type Launch } from '../../lib/launch'
-import { ThemedOffer, ThemedTeaser } from '../../theme/Themed'
+import Teaser from './Teaser'
 
-/** "/" shows the teaser until the admin opens the reveal, then the offer page. Both follow the chosen theme. */
+const OfferPage = lazy(() => import('./OfferPage'))
+
+/** "/" shows the teaser until the admin opens the reveal, then the offer page. */
 export default function HomePage() {
   const [launch, setLaunch] = useState<Launch | null>(null)
   const [failed, setFailed] = useState(false)
@@ -14,5 +16,5 @@ export default function HomePage() {
   }, [])
   if (failed) return <div className="page-loading muted">אין חיבור לשרת. נסו לרענן.</div>
   if (!launch) return <PageLoading />
-  return launch.state === 'TEASER' ? <ThemedTeaser launch={launch} /> : <ThemedOffer />
+  return launch.state === 'TEASER' ? <Teaser launch={launch} /> : <OfferPage />
 }

@@ -6,11 +6,10 @@ import { RequireAdmin, RequireMember, RequireUser } from './components/guards'
 import { Shell } from './components/Shell'
 import { PageLoading, ToastProvider } from './components/ui'
 import { SessionProvider } from './lib/session'
-import { ThemeProvider, ThemeSwitcher } from './theme/ThemeProvider'
-import { ThemedOffer, ThemedTeaser } from './theme/Themed'
 
 // Public (A)
 const HomePage = lazy(() => import('./pages/public/HomePage'))
+const OfferPage = lazy(() => import('./pages/public/OfferPage'))
 const LoginPage = lazy(() => import('./pages/public/LoginPage'))
 const RegisterPage = lazy(() => import('./pages/public/RegisterPage'))
 const LegalPage = lazy(() => import('./pages/public/LegalPage'))
@@ -55,20 +54,12 @@ const member = (el: React.ReactNode) => <RequireMember>{el}</RequireMember>
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <ThemeProvider>
       <SessionProvider>
         <ToastProvider>
           <Suspense fallback={<PageLoading />}>
             <Routes>
               <Route path="/" element={<HomePage />} />
-              <Route path="/offer" element={<ThemedOffer />} />
-              {import.meta.env.DEV && (
-                // Development only: the teaser with a launch date 9 days ahead, whatever the launch state.
-                <Route
-                  path="/dev/teaser"
-                  element={<ThemedTeaser launch={{ state: 'TEASER', launchAt: new Date(Date.now() + 9 * 86_400_000 + 5_000_000).toISOString(), serverNow: new Date().toISOString(), saleOpen: false, price: null, skewMs: 0 }} />}
-                />
-              )}
+              <Route path="/offer" element={<OfferPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/legal/:doc" element={<LegalPage />} />
@@ -115,8 +106,6 @@ export default function App() {
           </Suspense>
         </ToastProvider>
       </SessionProvider>
-      <ThemeSwitcher />
-      </ThemeProvider>
     </MotionConfig>
   )
 }
