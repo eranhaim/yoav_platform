@@ -1,0 +1,30 @@
+import { useEffect, type ReactNode } from 'react'
+import { Navigate, useLocation } from 'react-router'
+import { useSession } from '../lib/session'
+import { ScreenLoading } from '../ui/bits'
+
+/** A full page load, to a screen of the other bundle (the back office). */
+export function HardRedirect({ to }: { to?: string }) {
+  useEffect(() => {
+    window.location.replace(to ?? window.location.href)
+  }, [to])
+  return <ScreenLoading />
+}
+
+export function RequireUser({ children }: { children: ReactNode }) {
+  const { me } = useSession()
+  const location = useLocation()
+  if (me === undefined) return <ScreenLoading />
+  if (!me) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
+  return children
+}
+
+/** Active members (or staff). Others go to the subscribe page. */
+export function RequireMember({ children }: { children: ReactNode }) {
+  const { me } = useSession()
+  const location = useLocation()
+  if (me === undefined) return <ScreenLoading />
+  if (!me) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
+  if (!me.hasAccess) return <Navigate to="/app/subscribe" replace />
+  return children
+}

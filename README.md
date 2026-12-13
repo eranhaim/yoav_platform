@@ -7,7 +7,7 @@ weekly live Zoom classes, community rooms, paid 1:1 mentoring requests, and an a
 |---|---|
 | `server/` | Node 26, Express 5, TypeScript, Prisma 6 + PostgreSQL, Zod 4 |
 | `server/src/worker.ts` | Video transcoding (ffmpeg → HLS 1080/720/480), subscription expiry, event reminders, e-mail outbox |
-| `client/` | React 19, React Router, Vite, motion, hls.js, plain CSS design tokens |
+| `client/` | React 19, React Router, Vite, three.js (course intro), hls.js, plain CSS design tokens. Two bundles: the member app (`src/app`) and the back office (`src/admin`) |
 | Storage | Vultr Object Storage (S3), private bucket, presigned URLs |
 
 ## Local development

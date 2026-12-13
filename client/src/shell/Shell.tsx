@@ -1,0 +1,201 @@
+import { useEffect, useRef, useState } from 'react'
+import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { useApi } from '../lib/useApi'
+import { useSession } from '../lib/session'
+import { Brand } from '../ui/bits'
+import { Go } from '../ui/Go'
+import { Icon, type IconName } from '../ui/Icon'
+import './shell.css'
+
+const NAV: { to: string; label: string; end?: boolean }[] = [
+  { to: '/app', label: 'בית', end: true },
+  { to: '/app/tracks', label: 'קורסים' },
+  { to: '/app/events', label: 'שיעורים חיים' },
+  { to: '/app/community', label: 'קהילה' },
+  { to: '/app/mentoring', label: 'ליווי אישי' },
+]
+
+const TABS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
+  { to: '/app', label: 'בית', icon: 'home', end: true },
+  { to: '/app/tracks', label: 'קורסים', icon: 'grid' },
+  { to: '/app/events', label: 'חיים', icon: 'live' },
+  { to: '/app/community', label: 'קהילה', icon: 'chat' },
+  { to: '/app/account', label: 'חשבון', icon: 'user' },
+]
+
+function SearchBox() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [params] = useSearchParams()
+  const onSearch = location.pathname === '/app/search'
+  const [open, setOpen] = useState(onSearch)
+  const [q, setQ] = useState(onSearch ? (params.get('q') ?? '') : '')
+  const input = useRef<HTMLInputElement>(null)
+  const back = useRef('/app')
+
+  useEffect(() => {
+    if (!onSearch) {
+      back.current = location.pathname + location.search
+      setQ('')
+      setOpen(false)
+    }
+  }, [onSearch, location.pathname, location.search])
+
+  function change(value: string) {
+    setQ(value)
+    if (value.trim()) navigate(`/app/search?q=${encodeURIComponent(value)}`, { replace: onSearch })
+    else if (onSearch) navigate(back.current, { replace: true })
+  }
+
+  return (
+    <div className={`nsearch${open ? ' is-open' : ''}`} role="search">
+      <button
+        type="button"
+        className="nsearch__btn"
+        aria-label="חיפוש"
+        onClick={() => {
+          setOpen(true)
+          requestAnimationFrame(() => input.current?.focus())
+        }}
+      >
+        <Icon name="search" size={21} />
+      </button>
+      <input
+        ref={input}
+        className="nsearch__input"
+        type="search"
+        placeholder="קורס או שיעור"
+        aria-label="חיפוש קורס או שיעור"
+        value={q}
+        tabIndex={open ? 0 : -1}
+        onChange={(e) => change(e.target.value)}
+        onBlur={() => !q && setOpen(false)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            change('')
+            setOpen(false)
+          }
+        }}
+      />
+    </div>
+  )
+}
+
+function Profile() {
+  const { me, logout } = useSession()
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    window.addEventListener('pointerdown', away)
+    window.addEventListener('keydown', esc)
+    return () => {
+      window.removeEventListener('pointerdown', away)
+      window.removeEventListener('keydown', esc)
+    }
+  }, [open])
+  if (!me) return null
+  return (
+    <div className="nprofile" ref={box}>
+      <button type="button" className="nprofile__btn" aria-haspopup="menu" aria-expanded={open} aria-label="החשבון שלי" onClick={() => setOpen((o) => !o)}>
+        <span className="avatar">{me.fullName.trim().slice(0, 1) || '?'}</span>
+        <Icon name="chevronDown" size={14} className="nprofile__caret" />
+      </button>
+      {open && (
+        <div className="nprofile__menu" role="menu">
+          <div className="nprofile__who">
+            <strong>{me.fullName}</strong>
+            <span className="num">{me.email}</span>
+          </div>
+          <a role="menuitem" href="/app/account">
+            <Icon name="user" size={18} /> החשבון שלי
+          </a>
+          <a role="menuitem" href="/app/notifications">
+            <Icon name="bell" size={18} /> התראות
+          </a>
+          <a role="menuitem" href="/app/mentoring">
+            <Icon name="compass" size={18} /> ליווי אישי
+          </a>
+          {me.canAdmin && (
+            <a role="menuitem" href="/admin">
+              <Icon name="shield" size={18} /> ניהול
+            </a>
+          )}
+          <button
+            role="menuitem"
+            type="button"
+            onClick={() => {
+              void logout().then(() => navigate('/'))
+            }}
+          >
+            <Icon name="logout" size={18} /> יציאה
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function Shell() {
+  const location = useLocation()
+  const [solid, setSolid] = useState(false)
+  const unreadApi = useApi<{ count: number }>('/notifications/unread-count')
+  const unread = unreadApi.data?.count ?? 0
+  const reloadUnread = unreadApi.reload
+
+  // The notifications page reports when it marks items as read.
+  useEffect(() => {
+    window.addEventListener('mx:notifications-changed', reloadUnread)
+    return () => window.removeEventListener('mx:notifications-changed', reloadUnread)
+  }, [reloadUnread])
+
+  useEffect(() => {
+    const onScroll = () => setSolid(window.scrollY > 12)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+  useEffect(() => {
+    if (location.pathname !== '/app/search') window.scrollTo({ top: 0 })
+  }, [location.pathname])
+
+  return (
+    <div className="shell">
+      <a href="#main" className="skip">
+        דילוג לתוכן
+      </a>
+      <header className={`nav${solid ? ' is-solid' : ''}`}>
+        <Brand to="/app" />
+        <nav className="nav__links" aria-label="ניווט ראשי">
+          {NAV.map((n) => (
+            <Go key={n.to} to={n.to} nav end={n.end} className="nav__link">
+              {n.label}
+            </Go>
+          ))}
+        </nav>
+        <div className="nav__end">
+          <SearchBox />
+          <a href="/app/notifications" className="nav__icon" aria-label={unread ? `התראות, ${unread} חדשות` : 'התראות'}>
+            <Icon name="bell" size={21} />
+            {unread > 0 && <span className="nav__dot num">{unread > 9 ? '9+' : unread}</span>}
+          </a>
+          <Profile />
+        </div>
+      </header>
+
+      <Outlet />
+
+      <nav className="tabs" aria-label="ניווט ראשי">
+        {TABS.map((t) => (
+          <Go key={t.to} to={t.to} nav end={t.end} className="tabs__link">
+            <Icon name={t.icon} size={22} />
+            <span>{t.label}</span>
+          </Go>
+        ))}
+      </nav>
+    </div>
+  )
+}

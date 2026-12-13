@@ -1,0 +1,186 @@
+/* The growth simulator on the landing page. */
+.sim {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  gap: clamp(18px, 3vw, 40px);
+  width: min(1080px, 100%);
+  margin-block-start: 22px;
+  text-align: start;
+}
+.sim__controls {
+  display: grid;
+  align-content: start;
+  gap: 22px;
+  padding: 24px;
+  background: var(--surface);
+}
+.sim-slider {
+  display: grid;
+  gap: 10px;
+}
+.sim-slider__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.92rem;
+  color: var(--text-2);
+}
+.sim-slider__head output {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #fff;
+}
+.sim-slider input {
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  margin: 8px 0;
+  background: linear-gradient(to left, var(--accent) var(--pct), #4d4d4d var(--pct));
+  cursor: pointer;
+}
+[dir='ltr'] .sim-slider input {
+  background: linear-gradient(to right, var(--accent) var(--pct), #4d4d4d var(--pct));
+}
+.sim-slider input::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  border: 0;
+}
+.sim-slider input::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  border: 0;
+}
+.sim__board {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.sim__figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0;
+}
+.sim__figures > div {
+  display: grid;
+  align-content: space-between;
+  gap: 8px;
+  padding: 16px;
+  background: var(--surface);
+}
+.sim__figures dt {
+  font-size: 0.84rem;
+  color: var(--text-2);
+}
+.sim__figures dt i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-inline-end: 8px;
+  border-radius: 50%;
+  background: #8c8c8c;
+}
+.sim__fig--inv dt i {
+  background: var(--accent);
+}
+.sim__figures dd {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.4vw, 1.9rem);
+  font-weight: 800;
+  line-height: 1.1;
+}
+.sim__fig--inv dd {
+  color: var(--accent);
+}
+.sim__chart {
+  padding: 12px 8px 8px;
+  background: #101010;
+}
+.sim__chart svg {
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.sim__grid {
+  stroke: rgba(255, 255, 255, 0.07);
+}
+.sim__axis {
+  stroke: rgba(255, 255, 255, 0.3);
+}
+.sim__tick {
+  fill: rgba(255, 255, 255, 0.5);
+  font-size: 12px;
+}
+.sim__area {
+  fill: rgba(247, 147, 26, 0.14);
+}
+.sim__inv {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.sim__cash {
+  fill: none;
+  stroke: #8c8c8c;
+  stroke-width: 2.5;
+}
+.sim__dep {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.45);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 6;
+}
+.sim__hover line {
+  stroke: rgba(255, 255, 255, 0.4);
+}
+.sim__hover-inv {
+  fill: var(--accent);
+  stroke: #101010;
+  stroke-width: 2;
+}
+.sim__hover-cash {
+  fill: #8c8c8c;
+  stroke: #101010;
+  stroke-width: 2;
+}
+.sim__legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 8px 2px;
+  font-size: 0.82rem;
+  color: var(--text-3);
+}
+.sim__gap {
+  font-size: 1.05rem;
+  color: var(--text-2);
+}
+.sim__gap strong {
+  color: #fff;
+  font-weight: 800;
+}
+.sim__disclaimer {
+  grid-column: 1 / -1;
+  font-size: 0.82rem;
+  color: var(--text-3);
+}
+@media (max-width: 880px) {
+  .sim {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sim__figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sim__figures > div {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+}

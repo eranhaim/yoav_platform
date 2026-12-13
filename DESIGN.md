@@ -1,103 +1,74 @@
-# DESIGN.md: "Ledger Noir"
+# DESIGN.md: "Cinema"
 
-The design system of הבריחה מהמטריקס. Read this before you change any screen.
+The design system of הבריחה מהמטריקס. Read this before you change a screen.
 
-## 1. Identity
+## 1. Idea
 
-A private learning club for crypto, trading and investing, in Hebrew (RTL), mobile-first.
-It must feel like a private bank's research desk after hours, not like a "get rich" funnel and not like a generic SaaS template.
+A streaming service for financial education. The member opens the site and sees rows of courses, picks one,
+and watches. The reference is Netflix for the catalogue and the player, and Udemy for the course page.
 
-The story is the brand name: **a dark room, a door, daylight.**
+Rules that make it look built, not generated:
 
-- The dark sections are the room: warm black, quiet, ruled like a ledger.
-- The brass is the light at the edge of the door. Use it rarely.
-- The ivory `.paper` sections are the daylight outside: clarity, numbers you can check.
-- The mark is an open door with light spilling onto the floor (`BrandMark` in `components/Shell.tsx`).
+- **Flat.** No glass, no blur, no glow, no gradient text, no gradient buttons.
+- **Sharp.** Corner radius is 2–4 px. Only avatars, round icon buttons and switches are round.
+- **One accent.** Bitcoin orange `#f7931a`. Everything else is black, grey and white.
+- **One typeface.** Heebo (variable). Headings 700–900, body 400, labels 500–600.
+- **Content first.** Course art fills the screen. Chrome stays thin and dark.
 
-## 2. Direction, and why
-
-We looked at three directions:
-
-| Direction | Idea | Result |
-|---|---|---|
-| **A. Ledger Noir** | Warm black, ivory ink, one flat brass accent, editorial serif, hairline rules | **Chosen.** It keeps the dark-room teaser, it is calm and expensive, and it gives the "escape" a visual story (dark → daylight). |
-| B. Private bank daylight | All-ivory pages, navy ink | Breaks continuity with the dark teaser at launch. It is used only as the `.paper` sections. |
-| C. Terminal | Green on black, monospace, tickers | Reads as trading signals and as the "Matrix" cliché. The spec forbids signals. |
-
-## 3. Colour (tokens in `client/src/index.css`)
+## 2. Tokens (`client/src/styles/base.css`)
 
 | Token | Value | Use |
 |---|---|---|
-| `--bg` | `#0c0b09` | Page background (warm black, never blue-black) |
-| `--bg-2`, `--bg-3` | `#121110`, `#1a1916` | Raised panels, inputs |
-| `--text` | `#efe9dc` | Ivory ink. `--text-2/3/4` are 70/50/32% |
-| `--line`, `--line-2` | ivory 9% / 17% | Hairline rules. Structure comes from rules, not boxes |
-| `--gold` | `#c9a66b` | The only accent. Flat. Primary buttons, eyebrows, a few active states |
-| `--gold-light`, `--gold-deep` | `#e3cb98`, `#9c7a43` | Hover; brass on ivory |
-| `--paper`, `--ink` | `#efe9dc`, `#16140f` | The daylight sections (`.paper` flips all tokens) |
-| `--ok`, `--warn`, `--danger`, `--info` | `#5fbf93`, `#d9b25f`, `#e07a68`, `#8fa6d9` | Status only. Never decoration |
+| `--bg` | `#141414` | Page |
+| `--bg-2` | `#181818` | Menus, dialogs |
+| `--surface` / `-2` / `-3` | `#1f1f1f` / `#2a2a2a` / `#363636` | Cards, hover, pressed |
+| `--line` / `--line-2` | white 10% / 18% | Hairlines |
+| `--text` / `-2` / `-3` | white 100% / 74% / 52% | Text levels |
+| `--accent` / `--accent-2` / `--accent-ink` | `#f7931a` / `#ffb347` / `#1a0f00` | Accent, its hover, text on it |
+| `--ok` / `--danger` | `#46d369` / `#ff5a52` | Status |
+| `--r-sm` / `--r` / `--r-lg` | 2 / 3 / 4 px | Corners |
+| `--nav-h` / `--tab-h` | 68 / 62 px | Top bar, mobile tab bar |
+| `--pad` | `clamp(16px, 4vw, 56px)` | Page side padding |
 
-Rules: no gradients on buttons or text, no glow, no purple or blue tints, no glass blur on content. A soft radial "lamp" (`.ambient`) at the top of the page is the only atmosphere.
+## 3. Components
 
-## 4. Type
+- **Buttons** (`.btn`): `--play` white (the main action on dark art), `--accent` orange (join, pay, send),
+  `--ghost` grey (second action), `--line` outline (quiet action), `--danger`. Sizes `--sm`, `--lg`, `--block`.
+- **Round button** (`.round`): icon-only actions on cards and in the player.
+- **Forms** (`ui/bits.tsx`, `ui/kit.tsx`): `TextField`, `PasswordField`, `TextArea`, `SelectField`, `Check`.
+  Inputs are 52 px high with a grey border that turns white on focus.
+- **Feedback**: `Notice` (one status line with a coloured edge), `Badge` / `StatusBadge`, `Empty`, `LoadError`,
+  `Modal` (native `<dialog>`), toasts (`useToast`).
+- **Chips** (`.chip`): filters and tabs. Selected = white fill.
+- **Cover** (`ui/Cover.tsx`): generated 16:9 course art. The slug picks the palette and the motif; a `poster` image replaces it.
+- **Row** (`browse/Row.tsx`): a horizontal shelf with arrows, scroll snap and the hover card.
+- **Icons** (`ui/Icon.tsx`): 24 px grid, stroke 1.8, square caps, miter joins.
 
-| Role | Font | Notes |
+## 4. Screens
+
+| Area | Folder | Notes |
 |---|---|---|
-| Display, headings, big numbers | Frank Ruhl Libre (variable), weight 330–400 | Large and light. `letter-spacing: -0.02em…-0.03em`. Use `font-variant-numeric: lining-nums` for prices |
-| UI and body | IBM Plex Sans Hebrew 300–600 | Body 1rem/1.75–1.85. Max line length about 34em |
-| Figures, indexes, tabular data | IBM Plex Mono (Latin only) via `.num` | Digits, ₪ amounts, "01 / 03". Never Hebrew text in mono (it falls back to a bad font) |
+| Public | `src/public` | Teaser (no price or content before the reveal), landing, login, register, subscribe, checkout return, cancel, legal placeholders |
+| Catalogue | `src/browse` | Home with billboard and rows, all courses, course page, search, instructor |
+| Watch | `src/watch`, `src/intro` | Coin intro (three.js, 3.5 s, can be skipped), player, lesson page |
+| Live | `src/live` | Weekly classes with countdown and join |
+| Community | `src/community` | Feed, post, member page, chat rooms |
+| Member | `src/member` | Account, notifications, mentoring |
+| Back office | `src/admin` | A separate bundle with its own stylesheet (`admin/index.css`). Same tokens by value; the accent token there is still named `--gold` |
 
-- Hebrew has no capitals and no italics. Never use `text-transform: uppercase`, wide `letter-spacing` or `font-style: italic` on Hebrew. `.serif-em` is upright brass serif.
-- Headings use `text-wrap: balance`.
-- Scale: hero 2.9–5.7rem; section title (`.of-title`) 2.2–3.9rem; card/row title 1.4–1.8rem.
+The member app and the back office never share a document: a move between them is a full page load (`src/routing.ts`).
 
-## 5. Shape and space
+## 5. Layout and motion
 
-- Corners: `--r-sm 2px`, `--r 3px`, `--r-lg 4px`, `--r-xl 6px`. No pills (`999px`) and no circles, except tiny status dots and video controls.
-- Shadows only on floating layers (menus, modals). Nothing "lifts" on hover.
-- Spacing is generous: section gaps 96–176px on desktop, 56–96px on mobile.
-- Layout is editorial and asymmetric: a heading column (5fr) beside a content column (7fr), sticky headings, staggered track covers. Avoid rows of identical cards.
+- RTL first. Use logical properties (`inline-start`, `inline-end`); never `left` / `right`, except where a rule is direction-specific on purpose.
+- Mobile first. Check every screen at 390 px and at 1440 px. No horizontal scroll.
+- Motion is short and has a reason: `rise` (content enters), `fade-in`, the hover card scale, the coin intro.
+  `prefers-reduced-motion` turns all of it off, and the intro falls back to a still frame.
+- Numbers that must not flip in RTL use `.num`.
 
-## 6. Components
+## 6. Content rules
 
-- **Buttons:** `.btn` (outline, 48px, 2px corners). `.btn--gold` is a flat brass block; on hover the colour lightens and the arrow moves 4px. `.link-line` is a text link with a rule underneath.
-- **Lists, not cards:** ruled rows (`.of-row`), statement lines with dotted leaders (`.of-bill`), accordions with a hairline per item (`.of-faq`).
-- **Eyebrow:** brass, small, a 22px rule before it.
-- **Tabs and nav:** text with a 2px brass underline on the active item.
-- **Inputs:** 2px corners, `--bg-3` background, brass border on focus.
-- **Progress:** 2px brass line.
-- **Badges:** outline, square dot.
-
-## 7. Imagery
-
-No stock photos, no 3D, no generic icons in circles, no fake screenshots.
-
-- **Track covers** come from `components/TrackArt.tsx`: generated, deterministic hairline drawings for each track slug: crypto (a lattice of blocks with a lit chain), trading (candles with an average line), investing (a compound curve over growing bars), any other slug (concentric rings).
-- **The door** (`components/DoorArt.tsx`): the hero picture of the offer page and the side panel of login/register. The door opens on load; behind it, a ruled ivory "outside" with a rising line.
-- **The simulator** (`pages/public/GrowthSimulator.tsx`): the signature interaction. Monthly deposit, years, assumed return and inflation; it shows deposits, cash in the bank and the invested sum in today's money. It always shows the "educational illustration only" disclaimer.
-
-## 8. Motion
-
-Purposeful and quiet. Ease `cubic-bezier(0.22, 1, 0.36, 1)`.
-
-- Content rises 14px and fades in (0.7s), staggered 0.05–0.14s. No blur, no scale, no bounce.
-- Signature moments only: the door opens (1.6s), lines draw themselves, the ticker moves slowly (70s).
-- `MotionConfig reducedMotion="user"` plus `prefers-reduced-motion` blocks turn movement off.
-
-## 9. Responsive
-
-Check every change at 1440, 1024, 768 and 390px.
-
-- Mobile: one column, the bottom tab bar (full-width, hairline top, brass rule on the active tab), 48px touch targets.
-- Desktop: the split sections and sticky headings start at 1000px.
-- RTL: use logical properties (`inset-inline-start`, `padding-inline-end`, `border-block-end`). Charts run left to right (time), inside `dir="ltr"`.
-
-## 10. Content rules (from the spec)
-
-- Do not invent instructors, credentials, testimonials, member counts, returns or class dates.
-- No investment advice, no signals. Every number on a public page is either true (price, 3 tracks) or an illustration the visitor controls, with a disclaimer.
-- Before the reveal, the teaser shows no price, content or product screens.
-
-## 11. Anti-patterns (do not do)
-
-Purple or blue gradients · gold gradient text · glow and shimmer · glassmorphism cards · rounded cards everywhere · hover lift · outlined giant numerals · icons in circles · emoji · Hebrew letter-spacing or italics · "AI startup" hero blobs · fake stats or testimonials.
+- No invented instructor names, testimonials, statistics or results.
+- Educational content only: no investment advice and no signals. Keep the disclaimers.
+- Before the reveal, public screens show no price, no course content and no product screens.
+- Legal documents come from the business. Until then `/legal/*` shows a placeholder.
