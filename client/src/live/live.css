@@ -38,6 +38,8 @@
 }
 .count {
   display: flex;
+  /* Same order as the teaser clock: days on the left, seconds on the right. */
+  direction: ltr;
   gap: 10px;
 }
 .count__unit {

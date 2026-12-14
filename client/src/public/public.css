@@ -164,6 +164,8 @@
 }
 .tclock {
   display: flex;
+  /* A clock reads left to right in Hebrew too: days first on the left, seconds last on the right. */
+  direction: ltr;
   gap: clamp(8px, 1.6vw, 18px);
   animation: rise 1.2s 0.15s var(--ease) both;
 }
