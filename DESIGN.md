@@ -41,7 +41,7 @@ Rules that make it look built, not generated:
   `Modal` (native `<dialog>`), toasts (`useToast`).
 - **Chips** (`.chip`): filters and tabs. Selected = white fill.
 - **Cover** (`ui/Cover.tsx`): 16:9 course art. The pictures in `src/assets/art` are 3D renders: eight sets (coins, candles, stacks, blocks, dial, surface, macro, bullion) in three metals (gold, cool, rose), each in two sizes. The slug picks the set and the metal; a `poster` image replaces it. The subject is on the left, so the title sits on the right.
-  - To change or add a picture: edit `src/dev/art.ts`, open `/dev/art?name=coins&v=gold` in the dev server, then export with `window.renderArtFile(name, metal, samples)`. `src/three/studio.ts` holds the shared studio light and the coin model. No illustration and no flat vector art for covers.
+  - To change or add a picture: edit `src/dev/art.ts`, open `/dev/art?name=coins&v=gold` in the dev server, then export with `window.renderArtFile(name, metal, samples)`. `src/three/studio.ts` holds the shared studio light. The coin is a solid model built with Sculta (`src/dev/coin/build.mjs` writes `coin.sculta`; `sculta eval --scene --no-strict --out coin.glb coin.sculta` builds `coin.glb`); `src/dev/coin/coin.ts` adds the metals and the lettering. No illustration and no flat vector art for covers.
 - **Row** (`browse/Row.tsx`): a horizontal shelf with arrows, scroll snap and the hover card.
 - **Icons** (`ui/Icon.tsx`): 24 px grid, stroke 1.8, square caps, miter joins.
 

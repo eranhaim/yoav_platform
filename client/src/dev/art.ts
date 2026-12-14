@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { createCoin, GOLD, PLATINUM, reededBand, studioEnvironment } from '../three/studio'
+import { GOLD, PLATINUM, reededBand, studioEnvironment } from '../three/studio'
+import { loadCoin } from './coin/coin'
 
 // Development only: the course artwork. Each picture is a small 3D set (metal on a dark studio floor),
 // rendered many times through a moving lens so that it gets real depth of field and soft shadows.
@@ -209,7 +210,7 @@ export async function renderArt(name: string, variant: Variant, width = 1280, he
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
 
   const scene = new THREE.Scene()
-  scene.environment = studioEnvironment(renderer, { rim: look.rim, fill: 2.4, ambient: 0x1d1b18 })
+  scene.environment = studioEnvironment(renderer, { rim: look.rim, fill: 2.4, ambient: 0x1d1b18, front: 1.5 })
   scene.fog = new THREE.Fog(0x000000, 9, 24)
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x0d0d0f, roughness: 0.45, metalness: 0, envMapIntensity: 0.28 }))
   floor.rotation.x = -Math.PI / 2
@@ -223,7 +224,7 @@ export async function renderArt(name: string, variant: Variant, width = 1280, he
   scene.add(key, key.target)
 
   let seed = 11
-  const coin = createCoin(look.metal)
+  const coin = await loadCoin(look.metal)
   const kit: Kit = {
     scene,
     main: new THREE.MeshStandardMaterial({ color: look.metal, metalness: 1, roughness: 0.18 }),
