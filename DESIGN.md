@@ -40,7 +40,8 @@ Rules that make it look built, not generated:
 - **Feedback**: `Notice` (one status line with a coloured edge), `Badge` / `StatusBadge`, `Empty`, `LoadError`,
   `Modal` (native `<dialog>`), toasts (`useToast`).
 - **Chips** (`.chip`): filters and tabs. Selected = white fill.
-- **Cover** (`ui/Cover.tsx`): generated 16:9 course art. The slug picks the palette and the motif; a `poster` image replaces it.
+- **Cover** (`ui/Cover.tsx`): 16:9 course art. The pictures in `src/assets/art` are 3D renders: eight sets (coins, candles, stacks, blocks, dial, surface, macro, bullion) in three metals (gold, cool, rose), each in two sizes. The slug picks the set and the metal; a `poster` image replaces it. The subject is on the left, so the title sits on the right.
+  - To change or add a picture: edit `src/dev/art.ts`, open `/dev/art?name=coins&v=gold` in the dev server, then export with `window.renderArtFile(name, metal, samples)`. `src/three/studio.ts` holds the shared studio light and the coin model. No illustration and no flat vector art for covers.
 - **Row** (`browse/Row.tsx`): a horizontal shelf with arrows, scroll snap and the hover card.
 - **Icons** (`ui/Icon.tsx`): 24 px grid, stroke 1.8, square caps, miter joins.
 
@@ -50,7 +51,7 @@ Rules that make it look built, not generated:
 |---|---|---|
 | Public | `src/public` | Teaser (no price or content before the reveal), landing, login, register, subscribe, checkout return, cancel, legal placeholders |
 | Catalogue | `src/browse` | Home with billboard and rows, all courses, course page, search, instructor |
-| Watch | `src/watch`, `src/intro` | Coin intro (three.js, 3.5 s, can be skipped), player, lesson page |
+| Watch | `src/watch`, `src/intro` | Opening sting (three.js, 3.6 s, can be skipped): the Bitcoin sign is drawn in gold ribbon, a ring closes, the camera pushes into lines of light. The sound is synthesized in `intro/sound.ts`. Then the player and the lesson page |
 | Live | `src/live` | Weekly classes with countdown and join |
 | Community | `src/community` | Feed, post, member page, chat rooms |
 | Member | `src/member` | Account, notifications, mentoring |
@@ -62,7 +63,7 @@ The member app and the back office never share a document: a move between them i
 
 - RTL first. Use logical properties (`inline-start`, `inline-end`); never `left` / `right`, except where a rule is direction-specific on purpose.
 - Mobile first. Check every screen at 390 px and at 1440 px. No horizontal scroll.
-- Motion is short and has a reason: `rise` (content enters), `fade-in`, the hover card scale, the coin intro.
+- Motion is short and has a reason: `rise` (content enters), `fade-in`, the hover card scale, the opening sting.
   `prefers-reduced-motion` turns all of it off, and the intro falls back to a still frame.
 - Numbers that must not flip in RTL use `.num`.
 

@@ -53,7 +53,7 @@ function Billboard({ f }: { f: Feature }) {
   return (
     <section className="hero" aria-label={f.title}>
       <div className="hero__art" aria-hidden="true">
-        <Cover slug={f.slug} />
+        <Cover slug={f.slug} hero />
       </div>
       <div className="hero__shade" aria-hidden="true" />
       <div className="hero__body">

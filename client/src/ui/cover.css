@@ -2,10 +2,9 @@
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  background: var(--surface);
+  background: #0a0a0a;
   container-type: inline-size;
 }
-.cover > svg,
 .cover > img {
   position: absolute;
   inset: 0;
@@ -13,14 +12,35 @@
   height: 100%;
   object-fit: cover;
 }
+/* the title sits on the right (the start side in Hebrew); the subject of every picture is on the left */
+.cover--titled::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to left, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.3) 45%, transparent 70%),
+    linear-gradient(to top, rgba(0, 0, 0, 0.6), transparent 50%);
+}
+.cover__mark {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 4cqw;
+  inset-inline-start: 4cqw;
+  display: flex;
+}
+.cover__mark svg {
+  width: clamp(12px, 6.5cqw, 30px);
+  height: auto;
+}
 .cover__title {
   position: absolute;
-  inset-inline: 6cqw 44cqw;
-  inset-block-end: 8cqw;
-  font-weight: 800;
-  font-size: clamp(0.9rem, 7.6cqw, 5rem);
-  line-height: 1.06;
-  letter-spacing: -0.01em;
+  z-index: 1;
+  inset-inline: 5cqw 40cqw;
+  inset-block-end: 6cqw;
+  font-weight: 900;
+  font-size: clamp(0.9rem, 8.4cqw, 5.4rem);
+  line-height: 1.02;
+  letter-spacing: -0.015em;
   text-wrap: balance;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
 }

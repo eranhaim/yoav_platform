@@ -19,5 +19,5 @@ export default function HomePage({ force }: { force?: LaunchState }) {
   }, [force])
   if (failed) return <ScreenMessage title="אין חיבור לשרת">נסו לרענן את העמוד.</ScreenMessage>
   if (!launch) return <ScreenLoading />
-  return launch.state === 'TEASER' ? <Teaser launch={launch} preview={!!force} /> : <Landing launch={launch} />
+  return launch.state === 'TEASER' ? <Teaser launch={launch} preview={!!force} /> : <Landing launch={launch} preview={!!force} />
 }

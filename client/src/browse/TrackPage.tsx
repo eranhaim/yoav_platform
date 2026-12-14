@@ -84,7 +84,7 @@ export default function TrackPage() {
     <main id="main" className="track">
       <section className="hero hero--track">
         <div className="hero__art" aria-hidden="true">
-          <Cover slug={track.slug} />
+          <Cover slug={track.slug} hero />
         </div>
         <div className="hero__shade" aria-hidden="true" />
         <div className="hero__body">

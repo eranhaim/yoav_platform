@@ -32,6 +32,8 @@ const PlayPage = lazy(() => import('../watch/PlayPage'))
 const WatchPage = lazy(() => import('../watch/WatchPage'))
 const IntroPreview = lazy(() => import('../intro/IntroPreview'))
 const PlayerPreview = lazy(() => import('../watch/PlayerPreview'))
+// the art studio stays out of the production build
+const ArtStudio = import.meta.env.DEV ? lazy(() => import('../dev/ArtStudio')) : () => null
 
 function Fallback() {
   const { pathname } = useLocation()
@@ -56,7 +58,9 @@ export default function App() {
           <Route path="/billing/test-checkout/:checkoutId" element={<RequireUser><TestCheckoutPage /></RequireUser>} />
           {import.meta.env.DEV && <Route path="/dev/intro" element={<IntroPreview />} />}
           {import.meta.env.DEV && <Route path="/dev/player" element={<PlayerPreview />} />}
+          {import.meta.env.DEV && <Route path="/dev/art" element={<ArtStudio />} />}
           {import.meta.env.DEV && <Route path="/dev/teaser" element={<HomePage force="TEASER" />} />}
+          {import.meta.env.DEV && <Route path="/dev/landing" element={<HomePage force="SALE_OPEN" />} />}
 
           <Route
             path="/app"

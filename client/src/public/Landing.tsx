@@ -70,17 +70,18 @@ function faq(price: string | null) {
   ]
 }
 
-export default function Landing({ launch: initial }: { launch: Launch }) {
+/** preview: a development view that keeps the given state (no live updates). */
+export default function Landing({ launch: initial, preview = false }: { launch: Launch; preview?: boolean }) {
   const live = useLaunch()
-  const launch = live ?? initial
+  const launch = preview ? initial : (live ?? initial)
   const { me } = useSession()
   useEffect(() => {
     document.title = 'הבריחה מהמטריקס · מועדון למידה'
   }, [])
   // The admin moved back to the teaser: reload so the teaser shows.
   useEffect(() => {
-    if (live?.state === 'TEASER') window.location.reload()
-  }, [live?.state])
+    if (!preview && live?.state === 'TEASER') window.location.reload()
+  }, [live?.state, preview])
 
   const cta = ctaFor(launch, me)
   const price = launch.price ? formatPrice(launch.price.agorot, launch.price.currency) : null

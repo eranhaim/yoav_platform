@@ -544,6 +544,9 @@
   .hero__art .cover {
     transform-origin: 20% 30%;
   }
+  .hero__art .cover img {
+    object-position: 24% 50%;
+  }
   .hero__body {
     justify-items: center;
   }

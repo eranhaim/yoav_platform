@@ -1,5 +1,5 @@
 // The sound of the opening sting, synthesized in the browser (no audio file):
-// a low hit when the coin appears, a bright coin ring when it lands, a rush on the dive.
+// two low hits as the sign is drawn, a coin ring on the second, a rush when the picture breaks into light.
 
 const KEY = 'mx:intro-sound'
 
@@ -48,20 +48,37 @@ export function playIntroSound(): () => void {
     o.stop(t0 + at + dur + 0.05)
   }
 
-  // low hit
-  tone(74, 0, 1.3, 0.9, 'sine', 38)
-  tone(148, 0, 0.5, 0.25, 'triangle', 70)
-  // coin ring at the landing: a few bright, slightly detuned partials
+  // two low hits: the second is higher, and a coin rings with it
+  tone(62, 0, 1.1, 0.95, 'sine', 36)
+  tone(124, 0, 0.35, 0.22, 'triangle', 62)
+  tone(82, 0.42, 1.6, 0.95, 'sine', 41)
+  tone(164, 0.42, 0.4, 0.24, 'triangle', 82)
   for (const [f, v] of [
-    [2093, 0.2],
-    [3136, 0.14],
-    [4186, 0.09],
-    [5274, 0.05],
+    [1568, 0.16],
+    [2349, 0.12],
+    [3136, 0.08],
+    [4699, 0.04],
   ] as const) {
-    tone(f, 1.6, 1.5, v)
-    tone(f * 1.004, 1.6, 1.3, v * 0.6)
+    tone(f, 0.43, 1.9, v)
+    tone(f * 1.005, 0.43, 1.6, v * 0.6)
   }
-  tone(98, 1.6, 0.9, 0.55, 'sine', 49)
+  // a quiet chord that swells under the finished sign
+  for (const f of [164.8, 246.9, 329.6]) {
+    const o = ctx.createOscillator()
+    const g = ctx.createGain()
+    const lp = ctx.createBiquadFilter()
+    o.type = 'sawtooth'
+    o.frequency.value = f
+    lp.type = 'lowpass'
+    lp.frequency.setValueAtTime(300, t0 + 0.5)
+    lp.frequency.exponentialRampToValueAtTime(2400, t0 + 2.7)
+    g.gain.setValueAtTime(0.0001, t0 + 0.5)
+    g.gain.exponentialRampToValueAtTime(0.05, t0 + 2.5)
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 3.5)
+    o.connect(lp).connect(g).connect(master)
+    o.start(t0 + 0.5)
+    o.stop(t0 + 3.6)
+  }
 
   // rush on the dive: filtered noise that opens up
   const len = Math.floor(ctx.sampleRate * 1.2)
@@ -73,16 +90,16 @@ export function playIntroSound(): () => void {
   const filter = ctx.createBiquadFilter()
   filter.type = 'bandpass'
   filter.Q.value = 0.8
-  filter.frequency.setValueAtTime(300, t0 + 2.2)
-  filter.frequency.exponentialRampToValueAtTime(5200, t0 + 3.0)
+  filter.frequency.setValueAtTime(300, t0 + 2.0)
+  filter.frequency.exponentialRampToValueAtTime(5200, t0 + 2.8)
   const ng = ctx.createGain()
-  ng.gain.setValueAtTime(0.0001, t0 + 2.2)
-  ng.gain.exponentialRampToValueAtTime(0.5, t0 + 2.9)
-  ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 3.4)
+  ng.gain.setValueAtTime(0.0001, t0 + 2.0)
+  ng.gain.exponentialRampToValueAtTime(0.4, t0 + 2.7)
+  ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 3.3)
   noise.connect(filter).connect(ng).connect(master)
-  noise.start(t0 + 2.2)
-  noise.stop(t0 + 3.45)
-  tone(55, 2.85, 0.9, 0.8, 'sine', 30)
+  noise.start(t0 + 2.0)
+  noise.stop(t0 + 3.35)
+  tone(55, 2.7, 0.9, 0.8, 'sine', 30)
 
   let closed = false
   const stop = () => {
