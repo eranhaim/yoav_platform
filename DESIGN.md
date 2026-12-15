@@ -51,7 +51,7 @@ Rules that make it look built, not generated:
 |---|---|---|
 | Public | `src/public` | Teaser (no price or content before the reveal), landing, login, register, subscribe, checkout return, cancel, legal placeholders |
 | Catalogue | `src/browse` | Home with billboard and rows, all courses, course page, search, instructor |
-| Watch | `src/watch`, `src/intro` | Opening sting (three.js, 3.6 s, can be skipped): the Bitcoin sign is drawn in gold ribbon, a ring closes, the camera pushes into lines of light. The sound is synthesized in `intro/sound.ts`. Then the player and the lesson page |
+| Watch | `src/watch`, `src/intro` | Opening sting (three.js, 3.6 s, can be skipped): the Bitcoin sign (the outline of the real logo, as bevelled gold) is drawn stroke by stroke, a ring closes, the camera pushes into lines of light. The sound is synthesized in `intro/sound.ts`. Then the player and the lesson page |
 | Live | `src/live` | Weekly classes with countdown and join |
 | Community | `src/community` | Feed, post, member page, chat rooms |
 | Member | `src/member` | Account, notifications, mentoring |
