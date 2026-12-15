@@ -105,8 +105,8 @@
   color: #7be495;
 }
 .badge--warn {
-  background: rgba(247, 147, 26, 0.18);
-  color: #ffb866;
+  background: rgba(224, 181, 83, 0.18);
+  color: #f3d688;
 }
 .badge--accent {
   background: var(--accent);

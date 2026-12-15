@@ -118,7 +118,7 @@
 .teaser__rays {
   position: absolute;
   inset: -40%;
-  background: repeating-conic-gradient(from 0deg at 50% 46%, rgba(247, 147, 26, 0.13) 0deg 1.6deg, transparent 1.6deg 9deg, rgba(247, 147, 26, 0.07) 9deg 9.6deg, transparent 9.6deg 17deg);
+  background: repeating-conic-gradient(from 0deg at 50% 46%, rgba(224, 181, 83, 0.13) 0deg 1.6deg, transparent 1.6deg 9deg, rgba(224, 181, 83, 0.07) 9deg 9.6deg, transparent 9.6deg 17deg);
   mask-image: radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, 0.5) 34%, transparent 62%);
   animation: rays-turn 90s linear infinite;
 }

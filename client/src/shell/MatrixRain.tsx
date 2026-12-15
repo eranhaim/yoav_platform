@@ -55,8 +55,8 @@ export function MatrixRain() {
         ctx!.font = `${d.coin ? 700 : 500} ${d.size}px ui-monospace, Consolas, monospace`
         // The head glyph is near-white; the trail behind it fades to green by itself.
         ctx!.shadowBlur = d.size > 14 ? 8 : 0
-        ctx!.shadowColor = d.coin ? 'rgba(247, 147, 26, 0.9)' : 'rgba(0, 255, 120, 0.8)'
-        ctx!.fillStyle = d.coin ? `rgba(255, 176, 60, ${d.alpha})` : `rgba(190, 255, 210, ${d.alpha})`
+        ctx!.shadowColor = d.coin ? 'rgba(224, 181, 83, 0.9)' : 'rgba(0, 255, 120, 0.8)'
+        ctx!.fillStyle = d.coin ? `rgba(243, 214, 136, ${d.alpha})` : `rgba(190, 255, 210, ${d.alpha})`
         ctx!.fillText(glyph, d.x, d.y)
         ctx!.shadowBlur = 0
         ctx!.fillStyle = `rgba(0, 210, 90, ${d.alpha * 0.75})`

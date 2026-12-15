@@ -1,5 +1,5 @@
 /* The back office: design tokens and shared classes. Same look as the member app: dark, flat, sharp corners,
-   IBM Plex Sans Hebrew, one orange accent. RTL first: use logical properties (inline-start/end), never left/right. */
+   IBM Plex Sans Hebrew, one gold accent. RTL first: use logical properties (inline-start/end), never left/right. */
 
 :root {
   --bg: #141414;
@@ -11,7 +11,7 @@
   --glass: #141414;
   --line: rgba(255, 255, 255, 0.1);
   --line-2: rgba(255, 255, 255, 0.18);
-  --line-strong: rgba(247, 147, 26, 0.7);
+  --line-strong: rgba(224, 181, 83, 0.7);
   --hair: rgba(255, 255, 255, 0.08);
 
   --text: #ffffff;
@@ -19,13 +19,13 @@
   --text-3: rgba(255, 255, 255, 0.52);
   --text-4: rgba(255, 255, 255, 0.34);
 
-  /* The accent keeps its old token name (--gold) so the back-office styles need no rename. It is Bitcoin orange. */
-  --gold: #f7931a;
-  --gold-light: #ffb347;
+  /* The accent keeps its old token name (--gold) so the back-office styles need no rename. It is gold. */
+  --gold: #e0b553;
+  --gold-light: #f3d688;
   --gold-deep: #c26f0c;
-  --gold-grad: linear-gradient(0deg, #f7931a, #f7931a);
-  --gold-glow: 0 0 0 1px rgba(247, 147, 26, 0.7);
-  --on-gold: #1a0f00;
+  --gold-grad: linear-gradient(0deg, #e0b553, #e0b553);
+  --gold-glow: 0 0 0 1px rgba(224, 181, 83, 0.7);
+  --on-gold: #1c1404;
 
   --paper: #1f1f1f;
   --paper-2: #262626;
@@ -35,7 +35,7 @@
   --ink-line: rgba(255, 255, 255, 0.14);
 
   --ok: #46d369;
-  --warn: #ffb347;
+  --warn: #f3d688;
   --danger: #ff5a52;
   --info: #7ab8ff;
 

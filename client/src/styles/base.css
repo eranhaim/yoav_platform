@@ -1,4 +1,4 @@
-/* The design system of the new app: a dark cinema with one warm accent (Bitcoin orange). */
+/* The design system of the new app: a dark cinema with one warm accent (gold). */
 
 :root {
   --bg: #141414;
@@ -11,9 +11,11 @@
   --text: #ffffff;
   --text-2: rgba(255, 255, 255, 0.74);
   --text-3: rgba(255, 255, 255, 0.52);
-  --accent: #f7931a;
-  --accent-2: #ffb347;
-  --accent-ink: #1a0f00;
+  --accent: #e0b553;
+  --accent-2: #f3d688;
+  --accent-ink: #1c1404;
+  --gold-grad: linear-gradient(180deg, #f3d688 0%, #e0b553 45%, #b8892e 100%);
+  --gold-grad-hi: linear-gradient(180deg, #f8e3a6 0%, #ebc469 45%, #c99a3a 100%);
   --ok: #46d369;
   --danger: #ff5a52;
   --r-sm: 2px;
@@ -170,11 +172,12 @@ select {
   background: rgba(109, 109, 110, 0.4);
 }
 .btn--accent {
-  background: var(--accent);
+  background: var(--gold-grad);
   color: var(--accent-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 .btn--accent:hover {
-  background: var(--accent-2);
+  background: var(--gold-grad-hi);
 }
 .btn--line {
   border: 1px solid var(--line-2);

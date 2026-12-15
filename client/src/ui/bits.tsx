@@ -6,9 +6,9 @@ import { Icon } from './Icon'
 export function CoinMark({ size = 30 }: { size?: number }) {
   return (
     <svg viewBox="0 0 40 40" width={size} height={size} aria-hidden="true">
-      <circle cx="20" cy="20" r="19" fill="#f7931a" />
+      <circle cx="20" cy="20" r="19" fill="#e0b553" />
       <path d="M15 30V11h10v19Z" fill="#141414" />
-      <rect x="21.200" y="20" width="1.800" height="1.800" fill="#f7931a" />
+      <rect x="21.200" y="20" width="1.800" height="1.800" fill="#e0b553" />
     </svg>
   )
 }

@@ -72,7 +72,7 @@ function initials(name: string): string {
 }
 
 // Flat colours, picked by the name, so each member keeps one colour everywhere.
-const AVATAR_COLORS = ['#f7931a', '#e50914', '#2f7df6', '#18a558', '#8a4fff', '#e0528c', '#00a3a3', '#c2410c']
+const AVATAR_COLORS = ['#e0b553', '#e50914', '#2f7df6', '#18a558', '#8a4fff', '#e0528c', '#00a3a3', '#c2410c']
 
 export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
   let h = 0
