@@ -14,7 +14,6 @@ const NAV: { to: string; label: string; end?: boolean }[] = [
   { to: '/app/tracks', label: 'קורסים' },
   { to: '/app/events', label: 'שיעורים חיים' },
   { to: '/app/community', label: 'קהילה' },
-  { to: '/app/mentoring', label: 'ליווי אישי' },
 ]
 
 const TABS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
@@ -126,9 +125,6 @@ function Profile() {
           </a>
           <a role="menuitem" href="/app/notifications">
             <Icon name="bell" size={18} /> התראות
-          </a>
-          <a role="menuitem" href="/app/mentoring">
-            <Icon name="compass" size={18} /> ליווי אישי
           </a>
           {me.canAdmin && (
             <a role="menuitem" href="/admin">

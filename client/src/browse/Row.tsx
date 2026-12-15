@@ -82,7 +82,7 @@ export function CourseCard({ track, to }: { track: TrackListItem; to?: string })
   const facts = [isShort(track) ? 'קורס קצר' : 'קורס', minutesLabel(track.totalDurationSec) || courseMeta(track), track.category?.title].filter(Boolean)
   return (
     <article className="card">
-      <Link to={href} className="card__media" aria-label={track.title}>
+      <Link to={href} className="card__media" aria-label={track.title} data-tilt="7">
         <Cover slug={track.slug} src={track.coverUrl} title={track.title} />
         {track.status !== 'PUBLISHED' ? <span className="tag card__flag">טיוטה</span> : isNew(track) && <span className="card__new">חדש</span>}
         {track.started && track.progressPct > 0 && (

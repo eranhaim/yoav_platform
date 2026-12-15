@@ -55,3 +55,26 @@ export async function saveAttribution(owner: { leadId: string } | { userId: stri
     await prisma.referralAttribution.createMany({ data: [{ ...owner, code: ref }], skipDuplicates: true })
   }
 }
+
+/** Where a person heard about the club (the last join question). */
+export const HEARD_FROM = ['instagram', 'tiktok', 'youtube', 'facebook', 'friend', 'google', 'podcast', 'other'] as const
+
+/** The answers of the join questions, asked before the plan page. */
+export const onboardingSchema = z.object({
+  interests: z.array(z.string().trim().min(1).max(60)).max(12).default([]),
+  experience: z.enum(['NEW', 'SOME', 'ADVANCED']).optional(),
+  heardFrom: z.enum(HEARD_FROM).optional(),
+})
+export type Onboarding = z.infer<typeof onboardingSchema>
+
+/** Keeps only interests that are real category slugs. */
+export async function onboardingData(o: Onboarding) {
+  const known = o.interests.length
+    ? (await prisma.category.findMany({ where: { slug: { in: o.interests } }, select: { slug: true } })).map((c) => c.slug)
+    : []
+  return {
+    interests: [...new Set(known)],
+    ...(o.experience ? { experience: o.experience } : {}),
+    ...(o.heardFrom ? { heardFrom: o.heardFrom } : {}),
+  }
+}

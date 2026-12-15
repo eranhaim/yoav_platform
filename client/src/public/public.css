@@ -403,7 +403,8 @@
 }
 .faq details {
   background: #2d2d2d;
-  border-radius: 0;
+  border-radius: var(--r);
+  overflow: hidden;
   transition: background 0.2s;
 }
 .faq details:hover {

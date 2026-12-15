@@ -2,18 +2,6 @@
   min-height: 100dvh;
   padding-block-end: 80px;
 }
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  flex: none;
-}
-.brand__name {
-  font-weight: 900;
-  font-size: 1.28rem;
-  letter-spacing: -0.02em;
-  color: var(--accent);
-}
 
 .nav {
   position: fixed;
@@ -237,9 +225,6 @@
   .nav__links {
     display: none;
   }
-  .brand__name {
-    font-size: 1.05rem;
-  }
   .nprofile__caret {
     display: none;
   }
@@ -269,11 +254,6 @@
   }
   .tabs__link.is-active svg {
     color: var(--accent);
-  }
-}
-@media (max-width: 420px) {
-  .nav .brand__name {
-    display: none;
   }
 }
 

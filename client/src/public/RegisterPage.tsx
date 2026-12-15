@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { api, errorMessage, fieldErrors } from '../lib/api'
 import { useLaunch } from '../lib/launch'
 import { getAttribution } from '../lib/metrics'
+import { readOnboarding } from '../lib/onboarding'
 import { useSession, type Me } from '../lib/session'
 import { isAdminPath } from '../routing'
 import { Check, PasswordField, ScreenLoading, Spinner, TextField } from '../ui/bits'
@@ -22,7 +23,7 @@ export default function RegisterPage() {
   const launch = useLaunch()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const next = safeNext(params.get('next'), '/app/subscribe')
+  const next = safeNext(params.get('next'), '/subscribe')
 
   const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '' })
   const [acceptTerms, setAcceptTerms] = useState(false)
@@ -69,6 +70,7 @@ export default function RegisterPage() {
           acceptTerms: true,
           marketingOptIn: marketing,
           attribution: getAttribution(),
+          onboarding: readOnboarding() ?? undefined,
         },
       })
       setMe(out.user)

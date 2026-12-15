@@ -13,11 +13,14 @@ export function CoinMark({ size = 30 }: { size?: number }) {
   )
 }
 
+/** The logo: the name as a wordmark in brushed gold. */
 export function Brand({ to = '/', compact = false }: { to?: string; compact?: boolean }) {
   return (
-    <Link to={to} className="brand" aria-label="הבריחה מהמטריקס">
-      <CoinMark size={compact ? 28 : 32} />
-      <span className="brand__name">הבריחה מהמטריקס</span>
+    <Link to={to} className={`brand${compact ? ' brand--compact' : ''}`} aria-label="הבריחה מהמטריקס, לדף הבית">
+      <span className="wm" aria-hidden="true">
+        <span>הבריחה</span>
+        <span>מהמטריקס</span>
+      </span>
     </Link>
   )
 }

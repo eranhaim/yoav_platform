@@ -170,7 +170,18 @@
   .plans__who {
     font-size: 0.8rem;
   }
-  .plans__top .brand__name {
-    display: none;
-  }
+}
+.plans__steps {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 8px;
+}
+.plans__steps a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  transition: color 0.2s;
+}
+.plans__steps a:hover {
+  color: #fff;
 }

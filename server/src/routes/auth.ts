@@ -8,7 +8,7 @@ import { endSession, startSession } from '../auth/session.ts'
 import { launchSettings } from '../billing/service.ts'
 import { isUniqueViolation, prisma } from '../db.ts'
 import { formRateLimit, loginRateLimit, parseBody } from '../http.ts'
-import { attributionSchema, normalizeEmail, phoneSchema, saveAttribution } from '../leads.ts'
+import { attributionSchema, normalizeEmail, onboardingData, onboardingSchema, phoneSchema, saveAttribution } from '../leads.ts'
 
 export const router = Router()
 
@@ -41,6 +41,7 @@ const registerSchema = z.object({
   acceptTerms: z.literal(true, 'יש לאשר את התקנון ומדיניות הפרטיות'),
   marketingOptIn: z.boolean().default(false),
   attribution: attributionSchema.optional(),
+  onboarding: onboardingSchema.optional(),
 })
 
 router.post('/auth/register', formRateLimit(6, 30), async (req, res, next) => {
@@ -61,6 +62,7 @@ router.post('/auth/register', formRateLimit(6, 30), async (req, res, next) => {
         phone: body.phone ?? null,
         passwordHash: await hashPassword(body.password),
         marketingOptIn: body.marketingOptIn,
+        ...(body.onboarding ? await onboardingData(body.onboarding) : {}),
         firstLoginAt: new Date(),
         lastLoginAt: new Date(),
         consents: {

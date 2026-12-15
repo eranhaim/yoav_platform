@@ -8,7 +8,7 @@ import { startSession } from '../auth/session.ts'
 import { currentSubscription } from '../billing/service.ts'
 import { prisma } from '../db.ts'
 import { formRateLimit, HttpError, pageOf, parseBody } from '../http.ts'
-import { phoneSchema } from '../leads.ts'
+import { onboardingData, onboardingSchema, phoneSchema } from '../leads.ts'
 import { TERMS_VERSION } from './auth.ts'
 
 // The member's own account: profile, preferences, subscription and billing history, password,
@@ -23,6 +23,9 @@ const profileSelect = {
   phone: true,
   goals: true,
   primaryTrackId: true,
+  interests: true,
+  experience: true,
+  heardFrom: true,
   notifyEventReminders: true,
   notifyComeback: true,
   marketingOptIn: true,
@@ -125,6 +128,15 @@ router.patch('/me/account', requireUser, formRateLimit(30, 10), async (req, res)
 const passwordSchema = z.object({
   currentPassword: z.string().min(1, 'נא להזין את הסיסמה הנוכחית').max(200),
   newPassword: z.string().min(8, 'לפחות 8 תווים').max(200),
+})
+
+/** The join questions, answered by a person who already has an account. */
+router.post('/me/onboarding', requireUser, formRateLimit(20, 10), async (req, res) => {
+  const body = parseBody(onboardingSchema, req, res)
+  if (!body) return
+  const data = await onboardingData(body)
+  await prisma.user.update({ where: { id: viewerOf(res).id }, data })
+  res.json({ ok: true })
 })
 
 router.post('/me/password', requireUser, formRateLimit(5, 15), async (req, res) => {

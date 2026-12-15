@@ -122,6 +122,9 @@ model User {
   passwordHash         String
   goals                String[]  @default([])
   primaryTrackId       String?
+  interests            String[]  @default([]) // category slugs, from the join questions
+  experience           String? // join questions: NEW | SOME | ADVANCED
+  heardFrom            String? // join questions: where the person heard about the club
   notifyEventReminders Boolean   @default(true)
   notifyComeback       Boolean   @default(false)
   marketingOptIn       Boolean   @default(false)

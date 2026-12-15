@@ -1,0 +1,551 @@
+/* "/join": the three questions before the plan page, and the starting path. */
+
+.join {
+  position: relative;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  overflow-x: clip;
+  isolation: isolate;
+}
+
+/* Two slow lights behind the page: gold and a little green, like the club's colours. */
+.join__bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.join__bg i {
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  opacity: 0.55;
+  animation: join-drift 26s ease-in-out infinite alternate;
+}
+.join__bg i:first-child {
+  inset-block-start: -38vmax;
+  inset-inline-end: -22vmax;
+  background: radial-gradient(closest-side, rgba(224, 181, 83, 0.26), transparent);
+}
+.join__bg i:last-child {
+  inset-block-end: -42vmax;
+  inset-inline-start: -26vmax;
+  background: radial-gradient(closest-side, rgba(0, 200, 110, 0.12), transparent);
+  animation-duration: 32s;
+  animation-direction: alternate-reverse;
+}
+@keyframes join-drift {
+  to {
+    transform: translate3d(-8vmax, 6vmax, 0) scale(1.12);
+  }
+}
+
+.join__top {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(16px, 4vw, 48px);
+  padding: 16px var(--pad);
+  background: linear-gradient(to bottom, rgba(20, 20, 20, 0.92), rgba(20, 20, 20, 0));
+}
+.join__close {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  color: var(--text-2);
+  transition: background 0.2s, color 0.2s, transform 0.3s var(--ease);
+}
+.join__close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  transform: rotate(90deg);
+}
+
+/* Progress: three segments that fill with gold. */
+.jprog {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 420px;
+  justify-self: center;
+  width: 100%;
+}
+.jprog span {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.jprog i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gold-grad);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.7s var(--ease);
+}
+.jprog .is-done i {
+  transform: scaleX(1);
+}
+.jprog .is-now i {
+  transform: scaleX(0.35);
+  box-shadow: 0 0 12px rgba(224, 181, 83, 0.6);
+}
+
+.join__main {
+  width: min(980px, 100%);
+  margin-inline: auto;
+  padding: clamp(12px, 4vh, 48px) var(--pad) 40px;
+}
+.join__step {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+/* A new question comes in from the side it is going to (right to left in Hebrew). */
+.join__step--fwd {
+  animation: join-in-fwd 0.6s var(--ease) backwards;
+}
+.join__step--back {
+  animation: join-in-back 0.6s var(--ease) backwards;
+}
+@keyframes join-in-fwd {
+  from {
+    opacity: 0;
+    transform: translateX(-48px);
+  }
+}
+@keyframes join-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+.join__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-3);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.join__count--gold {
+  color: var(--accent);
+}
+.join__q {
+  margin-block: 10px 10px;
+  font-size: clamp(1.9rem, 4.6vw, 3.1rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.join__hint {
+  max-width: 52ch;
+  color: var(--text-2);
+  font-size: 1.05rem;
+}
+
+/* Question 1: area tiles (several may be chosen). */
+.jtiles {
+  width: 100%;
+  margin-block-start: clamp(24px, 4vh, 40px);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px;
+}
+.jtile {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-height: 132px;
+  padding: 18px;
+  border-radius: var(--r-lg);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.025));
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    var(--shadow-1);
+  text-align: start;
+  animation: join-pop 0.55s var(--ease) backwards;
+  animation-delay: var(--d, 0s);
+  transition:
+    transform 0.35s var(--ease),
+    box-shadow 0.35s var(--ease),
+    background 0.35s;
+}
+.jtile:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    inset 0 0 0 1px var(--line-2),
+    var(--shadow-2);
+}
+.jtile[aria-pressed='true'] {
+  background: linear-gradient(160deg, rgba(224, 181, 83, 0.2), rgba(224, 181, 83, 0.05));
+  box-shadow:
+    inset 0 0 0 1.5px var(--accent),
+    0 18px 40px -16px rgba(224, 181, 83, 0.55);
+}
+.jtile--ghost {
+  background: rgba(255, 255, 255, 0.05);
+  animation: join-pop 0.55s var(--ease) backwards, join-shimmer 1.4s ease-in-out infinite alternate;
+}
+.jtile__icon {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  margin-block-end: 8px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--accent);
+  transition: background 0.35s, color 0.35s, transform 0.5s var(--ease);
+}
+.jtile[aria-pressed='true'] .jtile__icon {
+  background: var(--gold-grad);
+  color: var(--accent-ink);
+  transform: rotate(-8deg) scale(1.06);
+}
+.jtile__name {
+  font-weight: 700;
+  font-size: 1.08rem;
+}
+.jtile__count {
+  color: var(--text-3);
+  font-size: 0.85rem;
+}
+.jtile__check {
+  position: absolute;
+  inset-block-start: 14px;
+  inset-inline-end: 14px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  transform: scale(0);
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.jtile[aria-pressed='true'] .jtile__check {
+  transform: scale(1);
+}
+@keyframes join-pop {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+@keyframes join-shimmer {
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* Question 2: three large choices. */
+.jopts {
+  width: min(640px, 100%);
+  margin-block-start: clamp(24px, 4vh, 40px);
+  display: grid;
+  gap: 12px;
+}
+.jopt {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    var(--shadow-1);
+  text-align: start;
+  animation: join-pop 0.55s var(--ease) backwards;
+  animation-delay: var(--d, 0s);
+  transition:
+    transform 0.35s var(--ease),
+    box-shadow 0.35s var(--ease),
+    background 0.35s;
+}
+.jopt:hover {
+  transform: translateX(-4px);
+  background: rgba(255, 255, 255, 0.075);
+}
+.jopt[aria-checked='true'] {
+  background: linear-gradient(100deg, rgba(224, 181, 83, 0.06), rgba(224, 181, 83, 0.18));
+  box-shadow:
+    inset 0 0 0 1.5px var(--accent),
+    0 18px 40px -16px rgba(224, 181, 83, 0.5);
+}
+.jopt__icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--accent);
+}
+.jopt__text {
+  display: grid;
+  gap: 2px;
+}
+.jopt__text strong {
+  font-size: 1.14rem;
+}
+.jopt__text span {
+  color: var(--text-2);
+}
+.jopt__radio {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--line-2);
+  transition: box-shadow 0.3s var(--ease);
+}
+.jopt[aria-checked='true'] .jopt__radio {
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    inset 0 0 0 7px var(--bg),
+    inset 0 0 0 12px var(--accent);
+}
+
+/* Question 3: source chips. */
+.jsrc {
+  width: min(720px, 100%);
+  margin-block-start: clamp(24px, 4vh, 40px);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+}
+.jsrc__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 0 16px;
+  border-radius: var(--r);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-weight: 600;
+  animation: join-pop 0.5s var(--ease) backwards;
+  animation-delay: var(--d, 0s);
+  transition:
+    transform 0.3s var(--ease),
+    box-shadow 0.3s,
+    background 0.3s,
+    color 0.3s;
+}
+.jsrc__btn svg {
+  color: var(--accent);
+  transition: color 0.3s;
+}
+.jsrc__btn:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.08);
+}
+.jsrc__btn[aria-checked='true'] {
+  background: var(--gold-grad);
+  color: var(--accent-ink);
+  box-shadow: var(--glow);
+}
+.jsrc__btn[aria-checked='true'] svg {
+  color: var(--accent-ink);
+}
+
+/* Back and continue. */
+.join__bar {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px var(--pad) calc(16px + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, rgba(20, 20, 20, 0.96) 55%, rgba(20, 20, 20, 0));
+}
+.join__bar .btn {
+  min-width: 140px;
+}
+
+/* The starting path. */
+.jres {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+}
+.jres .join__q {
+  max-width: 22ch;
+}
+.jres__facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 26px;
+  margin-block: 6px 30px;
+  color: var(--text-2);
+}
+.jres__facts strong {
+  color: var(--accent);
+  font-size: 1.1rem;
+}
+.jpath {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  perspective: 1200px;
+}
+.jpath__card {
+  position: relative;
+  display: grid;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    var(--shadow-2);
+  overflow: hidden;
+  text-align: start;
+  animation: join-flip 0.9s var(--ease) backwards;
+  animation-delay: calc(0.15s + var(--d, 0s) * 2);
+}
+@keyframes join-flip {
+  from {
+    opacity: 0;
+    transform: perspective(1200px) translateY(40px) rotateX(28deg) rotateY(-10deg);
+  }
+}
+.jpath__media {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+}
+.jpath__media img,
+.jpath__media .cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.jpath__media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, var(--surface), transparent 55%);
+}
+.jpath__n {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 12px;
+  inset-inline-start: 12px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  box-shadow: inset 0 0 0 1px rgba(224, 181, 83, 0.6);
+  color: var(--accent);
+  font-weight: 700;
+}
+.jpath__body {
+  display: grid;
+  gap: 4px;
+  padding: 2px 18px 18px;
+}
+.jpath__cat {
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.jpath__body strong {
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+.jpath__by {
+  color: var(--text-3);
+  font-size: 0.88rem;
+}
+.jres__cta {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin-block-start: 34px;
+}
+
+@media (max-width: 880px) {
+  .jpath {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .join__top {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+  .join__top .jprog {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    max-width: none;
+  }
+  .jtiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .jtile {
+    min-height: 120px;
+    padding: 14px;
+  }
+  .jsrc {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .jpath {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .jpath__card {
+    grid-template-columns: 120px minmax(0, 1fr);
+    align-items: center;
+  }
+  .jpath__media {
+    aspect-ratio: auto;
+    height: 100%;
+    min-height: 92px;
+  }
+  .jpath__media::after {
+    background: linear-gradient(to left, var(--surface), transparent 60%);
+  }
+  .jpath__body {
+    padding: 12px 14px;
+  }
+  .jres__cta,
+  .jres__cta .btn {
+    width: 100%;
+  }
+  .join__bar .btn {
+    min-width: 0;
+    flex: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .join *,
+  .join__step {
+    animation: none !important;
+  }
+}
+@media (max-width: 560px) {
+  .join__top .jprog:empty {
+    display: none;
+  }
+}

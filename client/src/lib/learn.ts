@@ -136,3 +136,9 @@ export type SearchData = {
 
 /** Watched share from which a lesson shows as "נצפה". */
 export const WATCHED_PCT = 85
+
+/** The public catalog (GET /api/catalog): what a visitor may see before joining. */
+export type CatalogTrack = Pick<TrackListItem, 'id' | 'slug' | 'title' | 'subtitle' | 'coverUrl' | 'category' | 'createdAt' | 'lessonCount' | 'totalDurationSec'> & {
+  instructors: InstructorRef[]
+}
+export type PublicCatalog = { categories: Category[]; tracks: CatalogTrack[] }

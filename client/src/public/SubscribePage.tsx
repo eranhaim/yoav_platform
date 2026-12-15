@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router'
 import { api, errorMessage } from '../lib/api'
 import { formatDate, formatPrice } from '../lib/format'
 import { useLaunch, type Launch } from '../lib/launch'
+import { hasOnboarding, sendOnboarding } from '../lib/onboarding'
 import { useSession, type Me } from '../lib/session'
 import { Brand, ScreenLoading, Spinner } from '../ui/bits'
 import { Icon, type IconName } from '../ui/Icon'
@@ -48,7 +49,6 @@ const INCLUDED: { icon: IconName; text: string }[] = [
   { icon: 'live', text: 'שיעור זום חי בכל שבוע' },
   { icon: 'chat', text: 'הקהילה: הלובי וחדר לכל נושא' },
   { icon: 'video', text: 'צפייה בטלפון, בטאבלט ובמחשב' },
-  { icon: 'compass', text: 'אפשרות לבקש ליווי אישי (בתשלום נפרד)' },
 ]
 
 function plansFor(launch: Launch): Plan[] {
@@ -70,16 +70,20 @@ export default function SubscribePage() {
 
   if (me?.hasAccess) return <Navigate to="/app" replace />
   if (me === undefined || !launch) return <ScreenLoading />
+  // The questions come first (once per browser); they take a few seconds and every one can be skipped.
+  if (!hasOnboarding()) return <Navigate to="/join" replace />
 
   const plans = plansFor(launch)
   const plan = plans.find((p) => p.id === picked) ?? plans[0]
   const note = me ? subscriptionNote(me.subscription) : null
   const back = encodeURIComponent('/subscribe')
+  const answered = hasOnboarding()
 
   async function checkout() {
     setError('')
     setBusy(true)
     try {
+      await sendOnboarding()
       const out = await api<{ redirectUrl: string }>('/checkout', { method: 'POST' })
       window.location.assign(out.redirectUrl)
     } catch (err) {
@@ -113,14 +117,19 @@ export default function SubscribePage() {
 
       <main id="main" className="plans__main">
         <ol className="steps-line plans__steps" aria-label="שלבי ההצטרפות">
+          <li className={answered ? 'is-done' : undefined}>
+            <Link to="/join">
+              <b>{answered ? <Icon name="check" size={13} /> : 1}</b> התאמה אישית
+            </Link>
+          </li>
           <li aria-current="step">
-            <b>1</b> בחירת מנוי
+            <b>2</b> בחירת מנוי
           </li>
           <li className={me ? 'is-done' : undefined}>
-            <b>{me ? <Icon name="check" size={13} /> : 2}</b> חשבון
+            <b>{me ? <Icon name="check" size={13} /> : 3}</b> חשבון
           </li>
           <li>
-            <b>3</b> תשלום
+            <b>4</b> תשלום
           </li>
         </ol>
         <h1 className="plans__title">בחרו את המנוי שלכם</h1>

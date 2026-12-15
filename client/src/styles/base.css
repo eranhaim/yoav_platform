@@ -18,9 +18,16 @@
   --gold-grad-hi: linear-gradient(180deg, #f8e3a6 0%, #ebc469 45%, #c99a3a 100%);
   --ok: #46d369;
   --danger: #ff5a52;
-  --r-sm: 2px;
-  --r: 3px;
-  --r-lg: 4px;
+  --r-sm: 8px;
+  --r: 12px;
+  --r-lg: 18px;
+  --r-xl: 26px;
+  /* Shadows: soft depth for cards on the dark page. --lift is for a card under the pointer. */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.45), 0 6px 16px -6px rgba(0, 0, 0, 0.45);
+  --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.4), 0 18px 40px -14px rgba(0, 0, 0, 0.7);
+  --shadow-3: 0 6px 14px -6px rgba(0, 0, 0, 0.55), 0 40px 80px -24px rgba(0, 0, 0, 0.85);
+  --lift: 0 10px 24px -8px rgba(0, 0, 0, 0.6), 0 30px 60px -20px rgba(0, 0, 0, 0.75);
+  --glow: 0 10px 34px -10px rgba(224, 181, 83, 0.55);
   --nav-h: 68px;
   --tab-h: 62px;
   --pad: clamp(16px, 4vw, 56px);
@@ -140,12 +147,12 @@ select {
   gap: 10px;
   min-height: 44px;
   padding: 0 22px;
-  border-radius: var(--r-sm);
+  border-radius: var(--r);
   font-weight: 600;
   font-size: 1rem;
   line-height: 1;
   white-space: nowrap;
-  transition: background 0.18s, color 0.18s, transform 0.12s, opacity 0.18s;
+  transition: background 0.18s, color 0.18s, transform 0.18s var(--ease), opacity 0.18s, box-shadow 0.25s;
 }
 .btn svg {
   flex: none;
@@ -174,10 +181,15 @@ select {
 .btn--accent {
   background: var(--gold-grad);
   color: var(--accent-ink);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), var(--glow);
 }
 .btn--accent:hover {
   background: var(--gold-grad-hi);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 16px 40px -12px rgba(224, 181, 83, 0.75);
+  transform: translateY(-1px);
+}
+.btn--accent:active {
+  transform: translateY(0) scale(0.98);
 }
 .btn--line {
   border: 1px solid var(--line-2);
@@ -314,7 +326,7 @@ select {
 }
 .bar {
   height: 3px;
-  border-radius: 0;
+  border-radius: 999px;
   background: rgba(255, 255, 255, 0.3);
   overflow: hidden;
 }
@@ -328,7 +340,7 @@ select {
   align-items: center;
   gap: 6px;
   padding: 3px 9px;
-  border-radius: 2px;
+  border-radius: 6px;
   background: rgba(255, 255, 255, 0.14);
   font-size: 0.78rem;
   font-weight: 600;
@@ -351,7 +363,7 @@ select {
   align-items: center;
   min-height: 34px;
   padding: 0 14px;
-  border-radius: 0;
+  border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.45);
   font-size: 0.9rem;
   font-weight: 600;
@@ -399,5 +411,112 @@ select {
 @keyframes fade-in {
   from {
     opacity: 0;
+  }
+}
+
+/* ---------- Motion (see src/ui/motion.ts) ---------- */
+/* Scroll reveal: only when the script runs, so the content never stays hidden. --d staggers a group. */
+.moving .reveal {
+  opacity: 0;
+  transform: translateY(26px) scale(0.985);
+  transition:
+    opacity 0.7s var(--ease) var(--d, 0s),
+    transform 0.9s var(--ease) var(--d, 0s);
+}
+.moving .reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+/* 3D tilt toward the pointer, with a soft light that follows it. */
+[data-tilt] {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 0.6s var(--ease), box-shadow 0.35s var(--ease);
+  will-change: transform;
+}
+[data-tilt].is-tilting {
+  transition: transform 0.12s linear, box-shadow 0.35s var(--ease);
+}
+[data-tilt]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, 0.12), transparent 45%);
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+[data-tilt].is-tilting::after {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-tilt] {
+    transform: none !important;
+  }
+}
+
+/* ---------- The wordmark (Brand in src/ui/bits.tsx) ---------- */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  line-height: 1;
+  border-radius: var(--r-sm);
+}
+.wm {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.34em;
+  font-size: 1.34rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  /* Brushed gold: a light band that moves across the letters on hover. */
+  background: linear-gradient(105deg, #b8892e 0%, #e0b553 22%, #f6dc95 38%, #fff4d6 46%, #f3d688 54%, #e0b553 70%, #a87a26 100%);
+  background-size: 240% 100%;
+  background-position: 0% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 0 18px rgba(224, 181, 83, 0.18));
+  transition: background-position 1.1s var(--ease);
+}
+/* A fine rule under the second word, like an engraved line. */
+.wm > span:last-child {
+  position: relative;
+}
+.wm > span:last-child::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0.05em;
+  inset-block-end: -0.28em;
+  height: 1.5px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgba(224, 181, 83, 0.85) 30%, rgba(224, 181, 83, 0.85) 70%, transparent);
+  transform: scaleX(0.35);
+  transition: transform 0.6s var(--ease);
+}
+.brand:hover .wm,
+.brand:focus-visible .wm {
+  background-position: 100% 0;
+}
+.brand:hover .wm > span:last-child::after {
+  transform: scaleX(1);
+}
+.brand--compact .wm {
+  font-size: 1.08rem;
+}
+@media (max-width: 880px) {
+  .wm {
+    font-size: 1.12rem;
+    letter-spacing: 0.04em;
+  }
+}
+@media (max-width: 380px) {
+  .wm {
+    font-size: 1rem;
+    letter-spacing: 0.02em;
   }
 }

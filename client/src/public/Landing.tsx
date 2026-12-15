@@ -1,10 +1,10 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
-import { CourseCard, Row } from '../browse/Row'
 import { categoryIcon } from '../browse/Tiles'
-import { formatDate, formatPrice } from '../lib/format'
+import { formatDate, formatDuration, formatPrice } from '../lib/format'
 import { useLaunch, type Launch } from '../lib/launch'
-import type { Category, InstructorRef, TrackListItem } from '../lib/learn'
+import type { CatalogTrack, Category, InstructorRef } from '../lib/learn'
+import { hasOnboarding } from '../lib/onboarding'
 import { useSession, type Me } from '../lib/session'
 import { useApi } from '../lib/useApi'
 import { Brand } from '../ui/bits'
@@ -16,12 +16,9 @@ import '../browse/browse.css'
 import './public.css'
 import './home.css'
 
-// The main page ("/"): a class catalog for visitors. A wall of teachers, shelves of courses
-// by category, what the membership includes, the plan and the questions.
+// The main page ("/") for visitors: a wall of teachers, a category explorer, one featured course,
+// how joining works, what the membership includes (on a laptop and a phone), the plan and the questions.
 
-type CatalogTrack = Pick<TrackListItem, 'id' | 'slug' | 'title' | 'subtitle' | 'coverUrl' | 'category' | 'createdAt' | 'lessonCount' | 'totalDurationSec'> & {
-  instructors: InstructorRef[]
-}
 type Catalog = { categories: Category[]; tracks: CatalogTrack[] }
 
 type Cta = { to: string; label: string } | { soon: string }
@@ -30,7 +27,8 @@ function ctaFor(launch: Launch, me: Me | null | undefined): Cta {
   if (me?.hasAccess) return { to: '/app', label: 'כניסה למועדון' }
   if (launch.state === 'TEASER') return { to: '/waiting', label: `ההרשמה נפתחת ב־${formatDate(launch.launchAt)}` }
   if (!launch.saleOpen) return { soon: launch.state === 'SALE_PAUSED' ? 'ההרשמה מושהית כרגע' : 'ההרשמה תיפתח בקרוב' }
-  return { to: '/subscribe', label: 'להצטרפות למועדון' }
+  // The join questions come first, once per browser.
+  return { to: hasOnboarding() ? '/subscribe' : '/join', label: 'להצטרפות למועדון' }
 }
 
 function CtaButton({ cta, small = false }: { cta: Cta; small?: boolean }) {
@@ -51,11 +49,220 @@ function CtaButton({ cta, small = false }: { cta: Cta; small?: boolean }) {
 }
 
 /** The labels of the small button in the top bar. */
-const SHORT: Record<string, string> = { '/waiting': 'רשימת המתנה', '/subscribe': 'הצטרפות', '/app': 'למועדון' }
+const SHORT: Record<string, string> = { '/waiting': 'רשימת המתנה', '/subscribe': 'הצטרפות', '/join': 'הצטרפות', '/app': 'למועדון' }
 
-/** A card for the catalog: the member card, with the numbers a visitor needs. */
-function toCard(t: CatalogTrack): TrackListItem {
-  return { ...t, description: null, status: 'PUBLISHED', moduleCount: 0, doneCount: 0, progressPct: 0, started: false }
+const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const hoursOf = (list: CatalogTrack[]) => Math.max(1, Math.round(list.reduce((n, t) => n + t.totalDurationSec, 0) / 3600))
+
+/** One course per teacher (the first teacher of each course), in the list's order. */
+function byTeacher(list: CatalogTrack[], max: number) {
+  const seen = new Set<string>()
+  const out: CatalogTrack[] = []
+  for (const t of list) {
+    const id = t.instructors[0]?.id ?? t.id
+    if (seen.has(id)) continue
+    seen.add(id)
+    out.push(t)
+    if (out.length === max) break
+  }
+  return out
+}
+
+/** A tall picture: the teacher's photo, or the course artwork. */
+function Face({ t, w, h }: { t: CatalogTrack; w: number; h: number }) {
+  const who = t.instructors[0]
+  return who?.photoUrl ? <img src={photo(who.photoUrl, w, h)} alt="" loading="lazy" decoding="async" /> : <Cover slug={t.slug} src={t.coverUrl} />
+}
+
+/**
+ * Explore by category: tabs, and a stage with the category's facts and three teacher cards.
+ * The tabs move on by themselves every few seconds until the visitor touches the section.
+ */
+function Explorer({ categories, tracks, to }: { categories: Category[]; tracks: CatalogTrack[]; to: string }) {
+  const list = categories.filter((c) => tracks.some((t) => t.category?.slug === c.slug))
+  const [cur, setCur] = useState(0)
+  const [auto, setAuto] = useState(() => !still())
+  useEffect(() => {
+    if (!auto || list.length < 2) return
+    const id = window.setInterval(() => setCur((i) => (i + 1) % list.length), 6500)
+    return () => window.clearInterval(id)
+  }, [auto, list.length])
+  const c = list[Math.min(cur, list.length - 1)]
+  if (!c) return null
+  const mine = tracks.filter((t) => t.category?.slug === c.slug)
+  const cards = byTeacher([...mine].sort((a, b) => Number(!!b.instructors[0]?.photoUrl) - Number(!!a.instructors[0]?.photoUrl)), 3)
+  const pick = (i: number) => {
+    setCur(i)
+    setAuto(false)
+  }
+  return (
+    <section className="land__band hp-ex" id="courses" onPointerDown={() => setAuto(false)}>
+      <h2 className="land__h2 reveal">כל תחום. מורים שחיים אותו.</h2>
+      <p className="land__sub reveal">בחרו תחום, ותראו מי מלמד בו ומה מחכה לכם בפנים.</p>
+      <div className="hp-ex__tabs reveal" role="tablist" aria-label="קטגוריות">
+        {list.map((x, i) => (
+          <button key={x.slug} type="button" role="tab" aria-selected={i === cur} className="hp-ex__tab" onClick={() => pick(i)}>
+            <Icon name={categoryIcon(x.icon)} size={18} />
+            {x.title}
+            {i === cur && auto && <i className="hp-ex__timer" key={cur} />}
+          </button>
+        ))}
+      </div>
+      <div className="hp-ex__stage reveal" role="tabpanel" aria-label={c.title}>
+        <div className="hp-ex__info" key={`i-${c.slug}`}>
+          <span className="hp-ex__icon">
+            <Icon name={categoryIcon(c.icon)} size={30} />
+          </span>
+          <h3>{c.title}</h3>
+          <p className="hp-ex__count">
+            <strong className="num">{mine.length}</strong> קורסים · <strong className="num">{hoursOf(mine)}</strong> שעות תוכן
+          </p>
+          <ul className="hp-ex__list">
+            {mine.slice(0, 4).map((t, i) => (
+              <li key={t.id} style={{ '--d': `${120 + i * 70}ms` } as CSSProperties}>
+                <Icon name="play" size={14} />
+                {t.title}
+              </li>
+            ))}
+          </ul>
+          <Go to={to} className="btn btn--accent">
+            להתחיל ב{c.title}
+            <Icon name="chevronLeft" size={18} />
+          </Go>
+        </div>
+        <div className="hp-ex__cards" key={`c-${c.slug}`}>
+          {cards.map((t, i) => (
+            <div key={t.id} className="hp-ex__card" style={{ '--i': i } as CSSProperties}>
+              <div className="hp-ex__face" data-tilt="10">
+                <Face t={t} w={420} h={588} />
+                <span className="hp-ex__text">
+                  {t.instructors[0] && <strong>{t.instructors[0].displayName}</strong>}
+                  <span>{t.title}</span>
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/** One featured course, as a wide cinema frame. */
+function Spotlight({ t, to }: { t: CatalogTrack; to: string }) {
+  const who = t.instructors[0]
+  return (
+    <section className="hp-spot reveal" aria-label="קורס נבחר">
+      <div className="hp-spot__media">
+        {who?.photoUrl ? <img src={photo(who.photoUrl, 1600, 900)} alt="" loading="lazy" decoding="async" /> : <Cover slug={t.slug} src={t.coverUrl} hero />}
+      </div>
+      <div className="hp-spot__body">
+        <p className="hp-spot__tag">
+          <Icon name="star" size={16} /> קורס נבחר{t.category ? ` · ${t.category.title}` : ''}
+        </p>
+        <h2 className="hp-spot__title">{t.title}</h2>
+        {who && (
+          <p className="hp-spot__by">
+            עם <strong>{who.displayName}</strong>
+            {who.headline ? ` · ${who.headline}` : ''}
+          </p>
+        )}
+        {t.subtitle && <p className="hp-spot__sub">{t.subtitle}</p>}
+        <p className="hp-spot__facts">
+          <span>
+            <Icon name="video" size={16} /> {t.lessonCount} שיעורים
+          </span>
+          {t.totalDurationSec > 0 && (
+            <span>
+              <Icon name="clock" size={16} /> {formatDuration(t.totalDurationSec)}
+            </span>
+          )}
+        </p>
+        <Go to={to} className="btn btn--play btn--lg">
+          <Icon name="play" size={20} />
+          מתחילים כאן
+        </Go>
+      </div>
+    </section>
+  )
+}
+
+const HOW: { icon: IconName; title: string; text: string }[] = [
+  { icon: 'target', title: 'עונים על 3 שאלות', text: 'בוחרים תחומים ורמה, ומקבלים מסלול התחלה אישי.' },
+  { icon: 'card', title: 'בוחרים מנוי', text: 'תשלום מאובטח, בלי התחייבות. ביטול בכל עת.' },
+  { icon: 'play', title: 'מתחילים ללמוד', text: 'כל הקורסים, שיעור חי בכל שבוע והקהילה. מיד.' },
+]
+
+function HowItWorks() {
+  return (
+    <section className="land__band hp-how" id="how">
+      <h2 className="land__h2 reveal">שלושה צעדים, ואתם בפנים.</h2>
+      <ol className="hp-how__steps reveal">
+        <i className="hp-how__line" aria-hidden="true" />
+        {HOW.map((h, i) => (
+          <li key={h.title} style={{ '--d': `${0.15 + i * 0.18}s` } as CSSProperties}>
+            <span className="hp-how__dot">
+              <Icon name={h.icon} size={26} />
+              <b className="num">{i + 1}</b>
+            </span>
+            <h3>{h.title}</h3>
+            <p>{h.text}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+/** What the membership includes, next to a laptop and a phone that show the club. */
+function Devices({ tracks }: { tracks: CatalogTrack[] }) {
+  const shown = byTeacher(tracks, 4)
+  const main = shown[0]
+  return (
+    <section className="land__band hp-dev" id="included">
+      <div className="hp-dev__text">
+        <h2 className="land__h2 reveal">מנוי אחד. כל המועדון.</h2>
+        <ul className="hp-dev__list">
+          {INCLUDED.map((f, i) => (
+            <li key={f.title} className="reveal" style={{ '--d': `${i * 0.08}s` } as CSSProperties}>
+              <span className="hp-dev__icon">
+                <Icon name={f.icon} size={22} />
+              </span>
+              <span>
+                <strong>{f.title}</strong>
+                <span>{f.text}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="hp-dev__scene reveal" aria-hidden="true">
+        <div className="hp-laptop">
+          <div className="hp-laptop__screen">
+            {main && <Face t={main} w={900} h={560} />}
+            <span className="hp-laptop__play">
+              <Icon name="play" size={26} />
+            </span>
+            <span className="hp-laptop__bar">
+              <i />
+            </span>
+            {main && <span className="hp-laptop__title">{main.title}</span>}
+          </div>
+          <div className="hp-laptop__base" />
+        </div>
+        <div className="hp-phone">
+          <div className="hp-phone__screen">
+            <span className="hp-phone__notch" />
+            {shown.slice(1, 4).map((t) => (
+              <span key={t.id} className="hp-phone__card">
+                <Face t={t} w={300} h={180} />
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
 }
 
 /** The tall teacher cards in the hero. They move slowly, and stop on hover or for reduced motion. */
@@ -107,7 +314,6 @@ function faq(price: string | null) {
     { q: 'מתי מתקיימים השיעורים החיים?', a: 'פעם בשבוע, בזום. המועדים מתפרסמים בלוח השיעורים באזור האישי, וקישור ההצטרפות מופיע שם למנויים פעילים.' },
     { q: 'יש איתותים למסחר?', a: 'לא. חדר המסחר בקהילה מיועד ללמידה ולניתוח בלבד. אין בו המלצות או איתותים לקנייה ולמכירה.' },
     { q: 'זה ייעוץ השקעות?', a: 'לא. התוכן לימודי בלבד. הוא אינו ייעוץ השקעות, אינו שיווק השקעות ואינו תחליף לייעוץ אישי. ההחלטות שלכם הן באחריותכם.' },
-    { q: 'מה זה ליווי אישי?', a: 'ליווי אחד על אחד הוא שירות נפרד בתשלום נוסף, ואינו כלול במנוי. מגישים בקשה מהאזור האישי, והצוות חוזר אליכם עם הצעה.' },
   ]
 }
 
@@ -123,9 +329,11 @@ export default function Landing({ launch: initial, preview = false }: { launch: 
 
   const cta = ctaFor(launch, me)
   const price = launch.price ? formatPrice(launch.price.agorot, launch.price.currency) : null
-  const tracks = catalog.data?.tracks ?? []
+  const tracks = useMemo(() => catalog.data?.tracks ?? [], [catalog.data])
   const categories = catalog.data?.categories ?? []
-  const newest = [...tracks].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 12)
+  const newest = useMemo(() => [...tracks].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [tracks])
+  const featured = newest.find((t) => t.instructors[0]?.photoUrl) ?? newest[0]
+  const next = 'to' in cta ? cta.to : '/'
   const teachers = new Set(tracks.flatMap((t) => t.instructors.map((i) => i.id))).size
 
   return (
@@ -134,8 +342,9 @@ export default function Landing({ launch: initial, preview = false }: { launch: 
         <Brand />
         <nav className="hp-top__nav" aria-label="ניווט ראשי">
           <a href="#courses">קורסים</a>
+          <a href="#how">איך זה עובד</a>
           <a href="#included">מה כלול</a>
-          <Link to="/subscribe">מחירים</Link>
+          <a href="#plan">מחיר</a>
           <a href="#faq">שאלות</a>
         </nav>
         <div className="hp-top__end">
@@ -193,52 +402,10 @@ export default function Landing({ launch: initial, preview = false }: { launch: 
           <TeacherWall tracks={tracks} />
         </section>
 
-        {categories.length > 0 && (
-          <nav className="hp-cats" aria-label="קטגוריות" id="courses">
-            {categories.map((c) => (
-              <a key={c.slug} href={`#cat-${c.slug}`} className="hp-cat">
-                <Icon name={categoryIcon(c.icon)} size={20} />
-                {c.title}
-              </a>
-            ))}
-          </nav>
-        )}
-
-        <div className="hp-rows">
-          {newest.length > 0 && (
-            <Row title="חדש במועדון">
-              {newest.map((t) => (
-                <CourseCard key={t.id} track={toCard(t)} to="/subscribe" />
-              ))}
-            </Row>
-          )}
-          {categories.map((c) => {
-            const list = tracks.filter((t) => t.category?.slug === c.slug)
-            return (
-              <div key={c.slug} id={`cat-${c.slug}`} className="hp-anchor">
-                <Row title={c.title}>
-                  {list.map((t) => (
-                    <CourseCard key={t.id} track={toCard(t)} to="/subscribe" />
-                  ))}
-                </Row>
-              </div>
-            )
-          })}
-        </div>
-
-        <section className="land__band" id="included">
-          <p className="land__eyebrow">מה כלול במנוי</p>
-          <h2 className="land__h2">מנוי אחד. כל המועדון.</h2>
-          <ul className="hp-inc">
-            {INCLUDED.map((f) => (
-              <li key={f.title}>
-                <Icon name={f.icon} size={30} />
-                <h3>{f.title}</h3>
-                <p>{f.text}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
+        {tracks.length > 0 && <Explorer categories={categories} tracks={tracks} to={next} />}
+        {featured && <Spotlight t={featured} to={next} />}
+        <HowItWorks />
+        <Devices tracks={newest} />
 
         <section className="land__band" id="simulator">
           <p className="land__eyebrow">המחשה אינטראקטיבית</p>
@@ -247,7 +414,7 @@ export default function Landing({ launch: initial, preview = false }: { launch: 
           <GrowthSimulator />
         </section>
 
-        <section className="land__band hp-plan">
+        <section className="land__band hp-plan" id="plan">
           <div>
             <p className="land__eyebrow">מנוי המועדון</p>
             <h2 className="land__h2">מחיר אחד. בלי אותיות קטנות.</h2>
@@ -264,8 +431,8 @@ export default function Landing({ launch: initial, preview = false }: { launch: 
               <p className="hp-plan__soon">המחיר יפורסם בהשקה</p>
             )}
             <p className="fine">ביטול בכל עת · בלי התחייבות · בלי דמי הרשמה</p>
-            {'to' in cta && cta.to === '/subscribe' ? (
-              <Go to="/subscribe" className="btn btn--accent btn--lg btn--block">
+            {'to' in cta && (cta.to === '/subscribe' || cta.to === '/join') ? (
+              <Go to={cta.to} className="btn btn--accent btn--lg btn--block">
                 לבחירת מנוי
                 <Icon name="chevronLeft" size={20} />
               </Go>
