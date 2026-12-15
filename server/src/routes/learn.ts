@@ -448,7 +448,7 @@ router.get('/lessons/:id', requireMember, async (req, res) => {
   const ready = lesson.videoStatus === 'READY' && !!lesson.videoPrefix
   const step = (l: (typeof flat)[number] | undefined) => (l ? { id: l.id, title: l.title } : null)
   const instructor = lesson.instructor?.published
-    ? { id: lesson.instructor.id, displayName: lesson.instructor.displayName, headline: lesson.instructor.headline }
+    ? { id: lesson.instructor.id, displayName: lesson.instructor.displayName, headline: lesson.instructor.headline, photoUrl: lesson.instructor.photoUrl }
     : null
 
   res.json({
@@ -461,7 +461,7 @@ router.get('/lessons/:id', requireMember, async (req, res) => {
       status: lesson.status,
       publishAt: lesson.publishAt,
     },
-    track: t ? { id: t.id, slug: t.slug, title: t.title } : null,
+    track: t ? { id: t.id, slug: t.slug, title: t.title, coverUrl: t.coverUrl } : null,
     module: currentModule ? { id: currentModule.id, title: currentModule.title, index: modules.indexOf(currentModule) + 1 } : null,
     instructor: instructor ?? t?.instructors[0] ?? null,
     siblings: (currentModule?.lessons ?? []).map((l) => {

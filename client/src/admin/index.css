@@ -1,5 +1,5 @@
 /* The back office: design tokens and shared classes. Same look as the member app: dark, flat, sharp corners,
-   Heebo, one orange accent. RTL first: use logical properties (inline-start/end), never left/right. */
+   IBM Plex Sans Hebrew, one orange accent. RTL first: use logical properties (inline-start/end), never left/right. */
 
 :root {
   --bg: #141414;
@@ -39,8 +39,8 @@
   --danger: #ff5a52;
   --info: #7ab8ff;
 
-  --font-display: 'Heebo Variable', 'Heebo', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
-  --font-ui: 'Heebo Variable', 'Heebo', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --font-display: 'IBM Plex Sans Hebrew', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --font-ui: 'IBM Plex Sans Hebrew', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
 
   --r-sm: 2px;

@@ -5,6 +5,8 @@ import { useSession } from '../lib/session'
 import { Brand } from '../ui/bits'
 import { Go } from '../ui/Go'
 import { Icon, type IconName } from '../ui/Icon'
+import { preloadIntro } from '../intro/preload'
+import { MatrixRain } from './MatrixRain'
 import './shell.css'
 
 const NAV: { to: string; label: string; end?: boolean }[] = [
@@ -158,12 +160,14 @@ export function Shell() {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+  useEffect(preloadIntro, [])
   useEffect(() => {
     if (location.pathname !== '/app/search') window.scrollTo({ top: 0 })
   }, [location.pathname])
 
   return (
     <div className="shell">
+      <MatrixRain />
       <a href="#main" className="skip">
         דילוג לתוכן
       </a>

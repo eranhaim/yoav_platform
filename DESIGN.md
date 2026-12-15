@@ -12,7 +12,7 @@ Rules that make it look built, not generated:
 - **Flat.** No glass, no blur, no glow, no gradient text, no gradient buttons.
 - **Sharp.** Corner radius is 2–4 px. Only avatars, round icon buttons and switches are round.
 - **One accent.** Bitcoin orange `#f7931a`. Everything else is black, grey and white.
-- **One typeface.** Heebo (variable). Headings 700–900, body 400, labels 500–600.
+- **One typeface.** IBM Plex Sans Hebrew (free, OFL), in place of Heebo. Headings 600–700, body 400, labels 500–600. Leumi uses Simpler Pro (paid Fontef licence); swap it in only with a bought web licence.
 - **Content first.** Course art fills the screen. Chrome stays thin and dark.
 
 ## 2. Tokens (`client/src/styles/base.css`)

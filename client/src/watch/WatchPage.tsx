@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { CoinIntro } from '../intro/CoinIntro'
 import { api, errorMessage } from '../lib/api'
@@ -6,7 +6,7 @@ import { WATCHED_PCT, type LessonData } from '../lib/learn'
 import { minutesLabel } from '../lib/time'
 import { useApi } from '../lib/useApi'
 import { Brand, ScreenMessage, Spinner } from '../ui/bits'
-import { Cover } from '../ui/Cover'
+import { Cover, photo } from '../ui/Cover'
 import { Icon } from '../ui/Icon'
 import { Player, type PlayerReport } from './Player'
 import './watch.css'
@@ -19,7 +19,6 @@ function fileSize(bytes: number): string {
 function Lesson({ data, autoPlay }: { data: LessonData; autoPlay: boolean }) {
   const navigate = useNavigate()
   const { lesson, track, module, video, next, prev, siblings, assets, instructor } = data
-  const details = useRef<HTMLDivElement>(null)
   const [completedAt, setCompletedAt] = useState(data.progress.completedAt)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
@@ -52,82 +51,99 @@ function Lesson({ data, autoPlay }: { data: LessonData; autoPlay: boolean }) {
   const goNext = next ? { title: next.title, go: () => navigate(`/app/lessons/${next.id}`) } : null
   const subtitle = [track?.title, module?.title].filter(Boolean).join(' · ')
   const ready = video.status === 'READY' && !!video.src
+  const doneCount = siblings.filter((s) => (s.id === lesson.id ? !!completedAt : !!s.completedAt) || s.watchedPct >= WATCHED_PCT).length
 
   return (
     <div className="watch">
-      <div className="watch__stage">
-        {ready ? (
-          <Player
-            key={lesson.id}
-            src={video.src!}
-            poster={video.poster}
-            title={lesson.title}
-            subtitle={subtitle}
-            start={data.progress.watchedPct >= WATCHED_PCT ? 0 : data.progress.positionSec}
-            watchedPct={data.progress.watchedPct}
-            autoPlay={autoPlay}
-            onBack={() => navigate(backTo)}
-            onReport={report}
-            next={goNext}
-            extra={
-              <button type="button" className="player__btn" aria-label="פרטי השיעור ורשימת השיעורים" title="פרטי השיעור" onClick={() => details.current?.scrollIntoView({ behavior: 'smooth' })}>
-                <Icon name="list" size={26} />
-              </button>
-            }
-          />
-        ) : (
-          <div className="watch__novideo">
-            <Cover slug={track?.slug ?? lesson.id} />
-            <div className="watch__novideo-body">
-              <Link to={backTo} className="player__btn" aria-label="חזרה">
-                <Icon name="arrowRight" size={28} />
-              </Link>
-              <h1>{lesson.title}</h1>
-              <p>
-                {video.status === 'PROCESSING' || video.status === 'QUEUED'
-                  ? 'הווידאו בעיבוד. הוא יהיה זמין כאן בעוד כמה דקות.'
-                  : video.status === 'FAILED'
-                    ? 'הייתה תקלה בעיבוד הווידאו. הצוות מטפל בזה.'
-                    : 'הווידאו של השיעור עוד לא עלה. החומרים הכתובים מחכים למטה.'}
+      <div className="watch__layout">
+        <div className="watch__primary">
+          <div className="watch__stage">
+            {ready ? (
+              <Player
+                key={lesson.id}
+                src={video.src!}
+                poster={video.poster}
+                title={lesson.title}
+                subtitle={subtitle}
+                start={data.progress.watchedPct >= WATCHED_PCT ? 0 : data.progress.positionSec}
+                watchedPct={data.progress.watchedPct}
+                autoPlay={autoPlay}
+                onBack={() => navigate(backTo)}
+                onReport={report}
+                next={goNext}
+              />
+            ) : (
+              <div className="watch__novideo">
+                <Cover slug={track?.slug ?? lesson.id} src={track?.coverUrl} hero />
+                <div className="watch__novideo-body">
+                  <span className="watch__novideo-icon" aria-hidden="true">
+                    <Icon name={video.status === 'FAILED' ? 'alert' : 'clock'} size={26} />
+                  </span>
+                  <p>
+                    {video.status === 'PROCESSING' || video.status === 'QUEUED'
+                      ? 'הווידאו בעיבוד. הוא יהיה זמין כאן בעוד כמה דקות.'
+                      : video.status === 'FAILED'
+                        ? 'הייתה תקלה בעיבוד הווידאו. הצוות מטפל בזה.'
+                        : 'הווידאו של השיעור עוד לא עלה. החומרים הכתובים מחכים למטה.'}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="watch__head">
+            <div className="watch__info">
+              <p className="watch__crumbs">
+                {track && <Link to={backTo}>{track.title}</Link>}
+                {module && <span>{module.title}</span>}
+                {data.position && (
+                  <span>
+                    שיעור {data.position.index + 1} מתוך {data.position.total}
+                  </span>
+                )}
               </p>
+              <h1 className="watch__title">{lesson.title}</h1>
+            </div>
+            <div className="watch__actions">
+              <nav className="watch__steps" aria-label="מעבר בין שיעורים">
+                {prev ? (
+                  <Link to={`/app/lessons/${prev.id}`} className="wstep" title={prev.title}>
+                    <Icon name="chevronRight" size={18} />
+                    הקודם
+                  </Link>
+                ) : (
+                  <span className="wstep is-off" aria-hidden="true">
+                    <Icon name="chevronRight" size={18} />
+                    הקודם
+                  </span>
+                )}
+                {next ? (
+                  <Link to={`/app/lessons/${next.id}`} className="wstep wstep--next" title={next.title}>
+                    הבא
+                    <Icon name="chevronLeft" size={18} />
+                  </Link>
+                ) : (
+                  <span className="wstep wstep--next is-off" aria-hidden="true">
+                    הבא
+                    <Icon name="chevronLeft" size={18} />
+                  </span>
+                )}
+              </nav>
+              <button type="button" className={`wdone${completedAt ? ' is-done' : ''}`} onClick={() => void toggleDone()} disabled={busy} aria-pressed={!!completedAt}>
+                {busy ? <Spinner small /> : <Icon name="check" size={18} />}
+                {completedAt ? 'הושלם' : 'סימון כהושלם'}
+              </button>
             </div>
           </div>
-        )}
-      </div>
+          {note && <p className="form-error">{note}</p>}
 
-      <div className="watch__details" ref={details}>
-        <div className="watch__main">
-          <p className="watch__crumbs">
-            {track && <Link to={backTo}>{track.title}</Link>}
-            {module && <span>{module.title}</span>}
-            {data.position && (
-              <span className="num">
-                {data.position.index + 1}/{data.position.total}
-              </span>
-            )}
-          </p>
-          <h1 className="watch__title">{lesson.title}</h1>
-          <div className="watch__actions">
-            <button type="button" className={`btn ${completedAt ? 'btn--line' : 'btn--accent'}`} onClick={() => void toggleDone()} disabled={busy}>
-              {busy ? <Spinner small /> : <Icon name="check" size={18} />}
-              {completedAt ? 'סומן כהושלם' : 'סימון כהושלם'}
-            </button>
-            {next && (
-              <Link to={`/app/lessons/${next.id}`} className="btn btn--play">
-                <Icon name="next" size={18} />
-                השיעור הבא
-              </Link>
-            )}
-            {prev && (
-              <Link to={`/app/lessons/${prev.id}`} className="btn btn--line">
-                השיעור הקודם
-              </Link>
-            )}
-            {note && <span className="form-error">{note}</span>}
-          </div>
           {instructor && (
             <Link to={`/app/instructors/${instructor.id}`} className="watch__teacher">
-              <span className="avatar">{instructor.displayName.slice(0, 1)}</span>
+              {instructor.photoUrl ? (
+                <img className="avatar" src={photo(instructor.photoUrl, 96, 96)} alt="" />
+              ) : (
+                <span className="avatar">{instructor.displayName.slice(0, 1)}</span>
+              )}
               <span>
                 <strong>{instructor.displayName}</strong>
                 {instructor.headline && <small>{instructor.headline}</small>}
@@ -159,26 +175,46 @@ function Lesson({ data, autoPlay }: { data: LessonData; autoPlay: boolean }) {
           )}
         </div>
 
-        {siblings.length > 0 && (
-          <aside className="watch__side" aria-label="השיעורים בפרק">
-            <h2>{module?.title ?? 'השיעורים בפרק'}</h2>
-            <ol>
-              {siblings.map((s, i) => {
-                const done = !!s.completedAt || s.watchedPct >= WATCHED_PCT
-                const current = s.id === lesson.id
-                return (
-                  <li key={s.id}>
-                    <Link to={`/app/lessons/${s.id}`} className={`sib${current ? ' is-current' : ''}`} aria-current={current ? 'page' : undefined}>
-                      <span className="sib__n num">{current ? <Icon name="play" size={14} /> : done ? <Icon name="check" size={15} /> : i + 1}</span>
-                      <span className="sib__title">{s.title}</span>
-                      <span className="sib__time num">{minutesLabel(s.durationSec)}</span>
-                    </Link>
-                  </li>
-                )
-              })}
-            </ol>
-          </aside>
-        )}
+        <aside className="watch__side" aria-label="שיעורי הקורס">
+          {track && (
+            <Link to={backTo} className="wcourse">
+              <Cover slug={track.slug} src={track.coverUrl} />
+              <span className="wcourse__text">
+                <strong>{track.title}</strong>
+                {instructor && <small>עם {instructor.displayName}</small>}
+              </span>
+            </Link>
+          )}
+          {siblings.length > 0 && (
+            <div className="wlist">
+              <h2 className="wlist__head">
+                <span>{module?.title ?? 'השיעורים בפרק'}</span>
+                <span className="num">{doneCount}/{siblings.length}</span>
+              </h2>
+              <div className="wlist__bar" aria-hidden="true">
+                <span style={{ width: `${(doneCount / siblings.length) * 100}%` }} />
+              </div>
+              <ol>
+                {siblings.map((s, i) => {
+                  const done = s.id === lesson.id ? !!completedAt || s.watchedPct >= WATCHED_PCT : !!s.completedAt || s.watchedPct >= WATCHED_PCT
+                  const current = s.id === lesson.id
+                  return (
+                    <li key={s.id}>
+                      <Link to={`/app/lessons/${s.id}`} className={`sib${current ? ' is-current' : ''}${done ? ' is-done' : ''}`} aria-current={current ? 'page' : undefined}>
+                        <span className="sib__n num">{current ? <Icon name="play" size={14} /> : done ? <Icon name="check" size={15} /> : i + 1}</span>
+                        <span className="sib__title">
+                          {current && <small>צופה עכשיו</small>}
+                          {s.title}
+                        </span>
+                        <span className="sib__time num">{minutesLabel(s.durationSec)}</span>
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ol>
+            </div>
+          )}
+        </aside>
       </div>
     </div>
   )

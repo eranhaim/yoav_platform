@@ -1,0 +1,108 @@
+import { useEffect, useRef } from 'react'
+
+// Green "digital rain" behind the whole app. Digits fall in columns at two depths; now and then a column
+// carries a gold ₿. It runs at about 30 frames a second, stops when the tab is hidden, and draws one still
+// frame for people who ask for reduced motion.
+
+const DIGITS = '0123456789'
+const BG = 'rgb(20, 20, 20)'
+
+type Drop = { x: number; y: number; speed: number; size: number; alpha: number; coin: boolean }
+
+export function MatrixRain() {
+  const ref = useRef<HTMLCanvasElement>(null)
+
+  useEffect(() => {
+    const canvas = ref.current
+    const ctx = canvas?.getContext('2d', { alpha: false })
+    if (!canvas || !ctx) return
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let drops: Drop[] = []
+    let w = 0
+    let h = 0
+    let raf = 0
+    let last = 0
+
+    function setup() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+      w = window.innerWidth
+      h = window.innerHeight
+      canvas!.width = Math.round(w * dpr)
+      canvas!.height = Math.round(h * dpr)
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx!.fillStyle = BG
+      ctx!.fillRect(0, 0, w, h)
+      drops = []
+      // Far layer: small, dim, slow. Near layer: larger, brighter, faster, fewer.
+      for (const [size, gap, alpha, speed] of [
+        [12, 16, 0.5, 0.55],
+        [18, 34, 0.95, 0.95],
+      ] as const) {
+        for (let x = gap / 2; x < w; x += gap) {
+          drops.push({ x, y: Math.random() * -h * 1.2, speed: speed * (0.6 + Math.random() * 0.8), size, alpha, coin: false })
+        }
+      }
+    }
+
+    function frame(t: number) {
+      raf = requestAnimationFrame(frame)
+      if (t - last < 33) return
+      last = t
+      ctx!.fillStyle = 'rgba(20, 20, 20, 0.085)'
+      ctx!.fillRect(0, 0, w, h)
+      for (const d of drops) {
+        const glyph = d.coin ? '₿' : DIGITS[(Math.random() * 10) | 0]
+        ctx!.font = `${d.coin ? 700 : 500} ${d.size}px ui-monospace, Consolas, monospace`
+        // The head glyph is near-white; the trail behind it fades to green by itself.
+        ctx!.shadowBlur = d.size > 14 ? 8 : 0
+        ctx!.shadowColor = d.coin ? 'rgba(247, 147, 26, 0.9)' : 'rgba(0, 255, 120, 0.8)'
+        ctx!.fillStyle = d.coin ? `rgba(255, 176, 60, ${d.alpha})` : `rgba(190, 255, 210, ${d.alpha})`
+        ctx!.fillText(glyph, d.x, d.y)
+        ctx!.shadowBlur = 0
+        ctx!.fillStyle = `rgba(0, 210, 90, ${d.alpha * 0.75})`
+        ctx!.fillText(DIGITS[(Math.random() * 10) | 0], d.x, d.y - d.size)
+        d.y += d.size * d.speed
+        if (d.y > h + d.size * 2 && Math.random() > 0.96) {
+          d.y = -Math.random() * h * 0.3
+          d.coin = Math.random() < 0.025
+        }
+      }
+    }
+
+    function run() {
+      cancelAnimationFrame(raf)
+      if (still || document.hidden) return
+      raf = requestAnimationFrame(frame)
+    }
+
+    setup()
+    if (still) {
+      // One calm frame: scattered digits, no motion.
+      for (let i = 0; i < 160; i++) frame(i * 40)
+      cancelAnimationFrame(raf)
+    }
+    run()
+    let timer = 0
+    const onResize = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        setup()
+        run()
+      }, 150)
+    }
+    window.addEventListener('resize', onResize)
+    document.addEventListener('visibilitychange', run)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.clearTimeout(timer)
+      window.removeEventListener('resize', onResize)
+      document.removeEventListener('visibilitychange', run)
+    }
+  }, [])
+
+  return (
+    <div className="mrain" aria-hidden="true">
+      <canvas ref={ref} />
+    </div>
+  )
+}

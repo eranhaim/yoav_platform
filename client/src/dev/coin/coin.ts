@@ -23,7 +23,7 @@ function fieldTextures(relief: THREE.BufferGeometry) {
     return [c, c.getContext('2d')!] as const
   }
   const arcText = (g: CanvasRenderingContext2D, text: string, r: number, size: number, top: boolean) => {
-    g.font = `700 ${size * k}px "Heebo Variable", Arial, sans-serif`
+    g.font = `700 ${size * k}px "IBM Plex Sans Hebrew", Arial, sans-serif`
     g.textAlign = 'center'
     g.textBaseline = 'middle'
     const step = (size * 0.9) / r

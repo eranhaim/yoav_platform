@@ -84,6 +84,7 @@ export default function App() {
             <Route path="community/post/:id" element={<PostPage />} />
             <Route path="community/:slug" element={<RoomPage />} />
             <Route path="members/:id" element={<MemberPage />} />
+            <Route path="lessons/:id" element={<WatchPage />} />
           </Route>
           {/* Account and notifications stay open to people without access (for example after a failed renewal). */}
           <Route
@@ -98,7 +99,6 @@ export default function App() {
             <Route path="notifications" element={<NotificationsPage />} />
           </Route>
           <Route path="/app/play/:slug" element={<RequireMember><PlayPage /></RequireMember>} />
-          <Route path="/app/lessons/:id" element={<RequireMember><WatchPage /></RequireMember>} />
 
           <Route path="*" element={<Fallback />} />
         </Routes>

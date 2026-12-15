@@ -109,7 +109,7 @@ export type TrackData = {
 
 export type LessonData = {
   lesson: { id: string; title: string; description: string | null; helperText: string | null; durationSec: number | null; status: ContentStatus; publishAt: string | null }
-  track: { id: string; slug: string; title: string } | null
+  track: { id: string; slug: string; title: string; coverUrl: string | null } | null
   module: { id: string; title: string; index: number } | null
   instructor: InstructorRef | null
   siblings: { id: string; title: string; durationSec: number | null; hasVideo: boolean; watchedPct: number; completedAt: string | null }[]
