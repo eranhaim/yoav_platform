@@ -33,7 +33,7 @@ export function endSession(res: Response): void {
 }
 
 /** The session's user id and fingerprint, or null when there is no valid session. */
-export async function readSession(req: Request): Promise<{ userId: string; fingerprint: string } | null> {
+export async function readSession(req: Pick<Request, 'cookies'>): Promise<{ userId: string; fingerprint: string } | null> {
   const token: unknown = req.cookies?.[COOKIE]
   if (typeof token !== 'string') return null
   try {

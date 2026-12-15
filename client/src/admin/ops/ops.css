@@ -901,3 +901,23 @@
     transition: none;
   }
 }
+
+/* Blue check and creator card (member page) */
+.ops-creator {
+  display: grid;
+  gap: 0;
+  padding-block: 6px;
+}
+.ops-creator__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-block: 12px;
+}
+.ops-creator__row + .ops-creator__row {
+  border-block-start: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+}
+.ops-creator__title {
+  font-weight: 700;
+}

@@ -17,6 +17,7 @@ import {
 } from '../../lib/format'
 import { hasRole, useSession } from '../../lib/session'
 import { useApi } from '../../lib/useApi'
+import { BlueCheck, CreatorCard } from './CreatorCard'
 import { Avatar, ConfirmModal, Ltr, type Confirm } from './shared'
 import { BILLING_EVENT_LABEL, billingNote, CANCELLATION_STATUS, CHANNEL_LABEL, CONSENT_LABEL } from './util'
 import './ops.css'
@@ -37,6 +38,8 @@ type Detail = {
     firstLoginAt: string | null
     lastLoginAt: string | null
     disabledAt: string | null
+    verifiedAt: string | null
+    instructorProfile: { id: string; displayName: string; headline: string | null; published: boolean } | null
     createdAt: string
   }
   isSelf: boolean
@@ -166,6 +169,8 @@ export default function MemberPage() {
             <div className="stack grow ops-member-head__text">
               <div className="row row--wrap ops-tight">
                 <h1 className="h2">{user.fullName}</h1>
+                {(user.verifiedAt || user.instructorProfile) && <BlueCheck size={22} />}
+                {user.instructorProfile && <Badge tone="gold">יוצר/ת</Badge>}
                 {data.isSelf && <Badge tone="info">זה החשבון שלך</Badge>}
                 {user.disabledAt && <Badge tone="danger">חסום מ-{formatShortDate(user.disabledAt)}</Badge>}
               </div>
@@ -198,6 +203,12 @@ export default function MemberPage() {
             )}
           </section>
         </Rise>
+
+        {isAdmin && (
+          <Rise>
+            <CreatorCard userId={user.id} verified={!!user.verifiedAt} creator={user.instructorProfile} onChange={reload} />
+          </Rise>
+        )}
 
         <Rise>
           <div className="ops-mini-stats">

@@ -6,6 +6,7 @@ import { canEditTrack, canPublish, hasRole, instructorTrackIds, type Viewer } fr
 import { audit } from '../../audit.ts'
 import { requireRole, viewerOf } from '../../auth/guards.ts'
 import { isUniqueViolation, prisma } from '../../db.ts'
+import { messageModerated } from '../../realtime.ts'
 import { forbidden, HttpError, notFound, pageOf, param, parseBody, parseQuery } from '../../http.ts'
 import { activeMemberIds, notify, notifyMany } from '../../notify.ts'
 import { deleteObjects, headObject, listObjects, signedUploadUrl, storageEnabled } from '../../storage.ts'
@@ -1017,7 +1018,10 @@ async function setHidden(kind: Moderated, id: string, hidden: boolean, viewerId:
   const data = hidden ? { hiddenAt: new Date(), hiddenById: viewerId } : { hiddenAt: null, hiddenById: null }
   if (kind === 'post') await prisma.post.update({ where: { id }, data })
   else if (kind === 'comment') await prisma.comment.update({ where: { id }, data })
-  else await prisma.message.update({ where: { id }, data })
+  else {
+    await prisma.message.update({ where: { id }, data })
+    void messageModerated(id, hidden).catch(() => undefined)
+  }
 }
 
 router.post('/reports/:id/resolve', moderators, async (req, res) => {

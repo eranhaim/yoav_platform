@@ -6,6 +6,7 @@ import { requireMember, viewerOf } from '../auth/guards.ts'
 import { prisma } from '../db.ts'
 import { forbidden, formRateLimit, HttpError, notFound, pageOf, param, parseBody, parseQuery } from '../http.ts'
 import { notify, notifyMany } from '../notify.ts'
+import { publish } from '../realtime.ts'
 
 // Community (spec 04): a general lobby plus one room per track.
 // Rooms are live chats (free messages, polled by the client). Posts are a separate feed: they show on
@@ -24,7 +25,7 @@ const CHAT_SYNC_MAX = 300
 const CHAT_SYNC_SKEW_MS = 5000
 
 /** Rooms of draft tracks stay closed to members; staff and the track's instructors see them. */
-function roomWhere(viewer: Viewer): Prisma.RoomWhereInput {
+export function roomWhere(viewer: Viewer): Prisma.RoomWhereInput {
   if (viewer.isStaff) return {}
   const own = instructorTrackIds(viewer)
   return {
@@ -32,7 +33,7 @@ function roomWhere(viewer: Viewer): Prisma.RoomWhereInput {
   }
 }
 
-async function findRoom(viewer: Viewer, slug: string) {
+export async function findRoom(viewer: Viewer, slug: string) {
   const room = await prisma.room.findFirst({
     where: { AND: [{ slug }, roomWhere(viewer)] },
     select: { id: true, slug: true, title: true, description: true, trackId: true },
@@ -41,15 +42,23 @@ async function findRoom(viewer: Viewer, slug: string) {
   return room
 }
 
-const authorSelect = { select: { id: true, fullName: true, roles: { select: { role: true } } } } as const
+export const authorSelect = {
+  select: { id: true, fullName: true, verifiedAt: true, roles: { select: { role: true } }, instructorProfile: { select: { id: true } } },
+} as const
 
-type AuthorRow = { id: string; fullName: string; roles: { role: string }[] }
+type AuthorRow = { id: string; fullName: string; verifiedAt: Date | null; roles: { role: string }[]; instructorProfile: { id: string } | null }
 
-/** Name plus a badge for the team: never e-mail or phone. */
-function authorOut(a: AuthorRow) {
+/** Name, a badge for the team or a creator, and the blue check: never e-mail or phone. */
+export function authorOut(a: AuthorRow) {
   const roles = a.roles.map((r) => r.role)
-  const badge = roles.some((r) => r === 'ADMIN' || r === 'CONTENT' || r === 'SUPPORT') ? 'TEAM' : roles.includes('INSTRUCTOR') ? 'INSTRUCTOR' : null
-  return { id: a.id, fullName: a.fullName, badge }
+  const badge = roles.some((r) => r === 'ADMIN' || r === 'CONTENT' || r === 'SUPPORT')
+    ? 'TEAM'
+    : a.instructorProfile
+      ? 'CREATOR'
+      : roles.includes('INSTRUCTOR')
+        ? 'INSTRUCTOR'
+        : null
+  return { id: a.id, fullName: a.fullName, badge, verified: !!a.verifiedAt }
 }
 
 const postSelect = {
@@ -128,7 +137,7 @@ router.get('/rooms', requireMember, async (_req, res) => {
 
 // ---------- Chat messages ----------
 
-const messageSelect = {
+export const messageSelect = {
   id: true,
   body: true,
   createdAt: true,
@@ -138,9 +147,9 @@ const messageSelect = {
   author: authorSelect,
 } satisfies Prisma.MessageSelect
 
-type MessageRow = Prisma.MessageGetPayload<{ select: typeof messageSelect }>
+export type MessageRow = Prisma.MessageGetPayload<{ select: typeof messageSelect }>
 
-function messageOut(m: MessageRow, viewer: Viewer) {
+export function messageOut(m: MessageRow, viewer: Viewer) {
   return {
     id: m.id,
     body: m.body,
@@ -211,6 +220,30 @@ router.get('/rooms/:slug/messages', requireMember, async (req, res) => {
   })
 })
 
+/** The people of a room: everyone who wrote there lately, the team and the blue checks first. */
+router.get('/rooms/:slug/people', requireMember, async (req, res) => {
+  const viewer = viewerOf(res)
+  const room = await findRoom(viewer, param(req, 'slug'))
+  const rows = await prisma.message.groupBy({
+    by: ['authorId'],
+    where: { roomId: room.id, ...visibleMessage(viewer) },
+    _count: { _all: true },
+    _max: { createdAt: true },
+    orderBy: { _max: { createdAt: 'desc' } },
+    take: 200,
+  })
+  const users = await prisma.user.findMany({ where: { id: { in: rows.map((r) => r.authorId) }, disabledAt: null }, ...authorSelect })
+  const byId = new Map(users.map((u) => [u.id, u]))
+  const rank = (p: { badge: string | null; verified: boolean }) => (p.badge === 'TEAM' ? 0 : p.badge === 'CREATOR' ? 1 : p.verified ? 2 : 3)
+  const people = rows
+    .flatMap((r) => {
+      const u = byId.get(r.authorId)
+      return u ? [{ ...authorOut(u), messages: r._count._all, lastAt: r._max.createdAt }] : []
+    })
+    .sort((a, b) => rank(a) - rank(b))
+  res.json({ people })
+})
+
 const messageSchema = z.object({
   body: z.string().trim().min(1, 'נא לכתוב הודעה').max(2000, 'עד 2000 תווים'),
 })
@@ -225,16 +258,19 @@ router.post('/rooms/:slug/messages', requireMember, formRateLimit(30, 1), async 
     select: messageSelect,
   })
   res.status(201).json({ message: messageOut(message, viewer) })
+  // Everyone else in the room gets it at once over the live socket.
+  publish(room.id, (v) => ({ t: 'msg', room: room.slug, message: messageOut(message, v) }))
 })
 
 router.delete('/messages/:id', requireMember, async (req, res) => {
   const viewer = viewerOf(res)
-  const message = await prisma.message.findUnique({ where: { id: param(req, 'id') }, select: { id: true, authorId: true, deletedAt: true } })
+  const message = await prisma.message.findUnique({ where: { id: param(req, 'id') }, select: { id: true, authorId: true, deletedAt: true, roomId: true } })
   if (!message || message.deletedAt) throw notFound('ההודעה')
   if (message.authorId !== viewer.id) throw forbidden()
   // Soft delete: open chats see it go on their next poll. The text is cleared.
   await prisma.message.update({ where: { id: message.id }, data: { deletedAt: new Date(), body: '' } })
   res.json({ ok: true })
+  publish(message.roomId, (_v, room) => ({ t: 'gone', room, ids: [message.id] }))
 })
 
 // ---------- Posts feed (community page and member pages) ----------
@@ -283,7 +319,7 @@ router.get('/members/:id', requireMember, async (req, res) => {
   const { page } = pageOf(req, FEED_PAGE)
   const member = await prisma.user.findFirst({
     where: { id: param(req, 'id'), disabledAt: null },
-    select: { id: true, fullName: true, createdAt: true, roles: { select: { role: true } } },
+    select: { id: true, fullName: true, createdAt: true, verifiedAt: true, roles: { select: { role: true } }, instructorProfile: { select: { id: true } } },
   })
   if (!member) throw notFound('החבר')
   const where: Prisma.PostWhereInput = { AND: [{ authorId: member.id }, visiblePosts(viewer)] }

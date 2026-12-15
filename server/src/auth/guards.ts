@@ -9,9 +9,9 @@ import { passwordFingerprint, readSession } from './session.ts'
 
 const STAFF: Role[] = ['ADMIN', 'SUPPORT', 'CONTENT']
 
-export async function loadViewer(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const session = await readSession(req)
-  if (!session) return next()
+/** The viewer for a session (a valid user that is not disabled), or null. Also used by the live chat socket. */
+export async function viewerForSession(session: { userId: string; fingerprint: string } | null): Promise<Viewer | null> {
+  if (!session) return null
   const user = await prisma.user.findUnique({
     where: { id: session.userId },
     include: {
@@ -22,23 +22,28 @@ export async function loadViewer(req: Request, res: Response, next: NextFunction
         take: 1,
         select: { id: true, status: true, currentPeriodEnd: true, accessEndsAt: true },
       },
+      instructorProfile: { select: { id: true } },
     },
   })
-  if (!user || user.disabledAt || passwordFingerprint(user.passwordHash) !== session.fingerprint) return next()
+  if (!user || user.disabledAt || passwordFingerprint(user.passwordHash) !== session.fingerprint) return null
   const subscription = user.subscriptions[0] ?? null
   const isStaff = user.roles.some((r) => STAFF.includes(r.role))
-  const viewer: Viewer = {
+  return {
     id: user.id,
     email: user.email,
     fullName: user.fullName,
     roles: user.roles,
     isStaff,
-    // Staff and track instructors are part of the team, so they need no subscription.
-    hasAccess: isStaff || user.roles.some((r) => r.role === 'INSTRUCTOR') || subscriptionGivesAccess(subscription),
+    // Staff, track instructors and creators are part of the team, so they need no subscription.
+    hasAccess: isStaff || !!user.instructorProfile || user.roles.some((r) => r.role === 'INSTRUCTOR') || subscriptionGivesAccess(subscription),
     subscription,
     firstLoginAt: user.firstLoginAt,
   }
-  res.locals.viewer = viewer
+}
+
+export async function loadViewer(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const viewer = await viewerForSession(await readSession(req))
+  if (viewer) res.locals.viewer = viewer
   next()
 }
 

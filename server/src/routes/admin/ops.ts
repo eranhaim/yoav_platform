@@ -463,6 +463,72 @@ async function setDisabled(req: Request, res: Parameters<typeof viewerOf>[0], di
 router.post('/members/:id/disable', requireRole('ADMIN', 'SUPPORT'), (req, res) => setDisabled(req, res, true))
 router.post('/members/:id/enable', requireRole('ADMIN', 'SUPPORT'), (req, res) => setDisabled(req, res, false))
 
+// The blue check: shown next to the name in the community. Creators get it with the profile.
+router.post('/members/:id/verified', requireRole('ADMIN'), async (req, res) => {
+  const id = param(req, 'id')
+  const body = parseBody(z.object({ verified: z.boolean() }), req, res)
+  if (!body) return
+  await loadUserOr404(id)
+  const user = await prisma.user.update({ where: { id }, data: { verifiedAt: body.verified ? new Date() : null }, select: { id: true, verifiedAt: true } })
+  await audit(req, res, body.verified ? 'member.verify' : 'member.unverify', 'User', id)
+  res.json({ user })
+})
+
+/** Makes a member a creator: links an instructor profile (a free one, or a new one) and gives the blue check. */
+router.post('/members/:id/creator', requireRole('ADMIN'), async (req, res) => {
+  const id = param(req, 'id')
+  const body = parseBody(
+    z.object({
+      profileId: z.string().trim().max(40).optional(),
+      displayName: z.string().trim().min(2).max(80).optional(),
+      headline: z.string().trim().max(140).optional(),
+    }),
+    req,
+    res,
+  )
+  if (!body) return
+  const user = await prisma.user.findUnique({ where: { id }, select: { id: true, fullName: true, instructorProfile: { select: { id: true } } } })
+  if (!user) throw notFound('המשתמש')
+  if (user.instructorProfile) throw new HttpError(409, 'המשתמש כבר יוצר')
+  let profileId: string
+  if (body.profileId) {
+    const p = await prisma.instructorProfile.findUnique({ where: { id: body.profileId }, select: { id: true, userId: true } })
+    if (!p) throw notFound('הפרופיל')
+    if (p.userId) throw new HttpError(409, 'הפרופיל כבר שייך למשתמש אחר')
+    await prisma.instructorProfile.update({ where: { id: p.id }, data: { userId: id } })
+    profileId = p.id
+  } else {
+    const p = await prisma.instructorProfile.create({
+      data: { userId: id, displayName: body.displayName ?? user.fullName, headline: body.headline ?? null, published: true },
+      select: { id: true },
+    })
+    profileId = p.id
+  }
+  await prisma.user.update({ where: { id }, data: { verifiedAt: new Date() } })
+  await audit(req, res, 'member.creator', 'User', id, { profileId })
+  res.json({ ok: true, profileId })
+})
+
+/** Unlinks the creator profile. The profile and its courses stay. */
+router.delete('/members/:id/creator', requireRole('ADMIN'), async (req, res) => {
+  const id = param(req, 'id')
+  const out = await prisma.instructorProfile.updateMany({ where: { userId: id }, data: { userId: null } })
+  if (!out.count) throw notFound('פרופיל היוצר')
+  await audit(req, res, 'member.uncreator', 'User', id)
+  res.json({ ok: true })
+})
+
+/** Free instructor profiles, to link to a member. */
+router.get('/creator-profiles', requireRole('ADMIN'), async (_req, res) => {
+  const profiles = await prisma.instructorProfile.findMany({
+    where: { userId: null },
+    orderBy: { displayName: 'asc' },
+    take: 300,
+    select: { id: true, displayName: true, headline: true, demo: true },
+  })
+  res.json({ profiles })
+})
+
 // ---------------------------------------------------------------------------------------------
 // Billing queues
 

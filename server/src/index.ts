@@ -5,6 +5,7 @@ import { loadViewer, requireAdminArea } from './auth/guards.ts'
 import { prisma } from './db.ts'
 import { env } from './env.ts'
 import { errorHandler, originGuard } from './http.ts'
+import { attachRealtime } from './realtime.ts'
 import { router as accountRouter } from './routes/account.ts'
 import { router as adminContentRouter } from './routes/admin/content.ts'
 import { router as adminOpsRouter } from './routes/admin/ops.ts'
@@ -47,6 +48,7 @@ app.use('/api', (_req, res) => {
 })
 app.use(errorHandler)
 
-app.listen(env.PORT, () => {
+const server = app.listen(env.PORT, () => {
   console.log(`API listening on :${env.PORT}`)
 })
+attachRealtime(server)

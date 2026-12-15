@@ -297,7 +297,7 @@
   inset: 0;
   background: radial-gradient(ellipse 62% 70% at 50% 45%, rgba(20, 20, 20, 0.82), rgba(20, 20, 20, 0.25) 70%, transparent);
 }
-.shell > :not(.mrain, .nav, .tabs, .skip) {
+.shell > :not(.mrain, .nav, .tabs, .skip, .chat) {
   position: relative;
   z-index: 1;
 }
