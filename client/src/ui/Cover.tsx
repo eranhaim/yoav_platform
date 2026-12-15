@@ -15,6 +15,11 @@ const KNOWN: Record<string, [set: string, metal: string]> = {
   investing: ['stacks', 'rose'],
 }
 
+/** A picture address at the size the page needs (the stock-photo host crops around the face). */
+export function photo(url: string, w: number, h: number): string {
+  return url.includes('images.unsplash.com') ? `${url}?auto=format&fit=crop&crop=faces&w=${w}&h=${h}&q=70` : url
+}
+
 function hash(s: string): number {
   let h = 2166136261
   for (let i = 0; i < s.length; i++) {
@@ -27,12 +32,14 @@ function hash(s: string): number {
 /**
  * seed: a second key (a lesson id). It keeps the metal of the course but changes the set and the crop.
  * hero: load the large file (for a picture that fills the screen).
+ * src: the course's own picture. It replaces the artwork, and the title is not drawn on it.
  */
 export function Cover({
   slug,
   seed,
   title,
   poster,
+  src,
   hero = false,
   className = '',
 }: {
@@ -40,6 +47,7 @@ export function Cover({
   seed?: string
   title?: string
   poster?: string | null
+  src?: string | null
   hero?: boolean
   className?: string
 }) {
@@ -50,9 +58,11 @@ export function Cover({
   const set = seed ? SETS[(sub >>> 5) % SETS.length] : (known?.[0] ?? SETS[(base >>> 5) % SETS.length])
   const crop = seed ? { objectPosition: `${sub % 101}% ${(sub >>> 8) % 101}%`, transform: 'scale(1.18)' } : undefined
 
+  const own = poster || (src ? photo(src, hero ? 1600 : 640, hero ? 900 : 360) : null)
+  if (own) title = undefined
   return (
-    <div className={`cover ${title ? 'cover--titled' : ''} ${className}`}>
-      <img src={poster || file(set, metal, !hero)} alt="" loading={hero ? 'eager' : 'lazy'} decoding="async" style={poster ? undefined : crop} />
+    <div className={`cover ${title ? 'cover--titled' : ''} ${src ? 'cover--photo' : ''} ${className}`}>
+      <img src={own || file(set, metal, !hero)} alt="" loading={hero ? 'eager' : 'lazy'} decoding="async" style={own ? undefined : crop} />
       {title && (
         <>
           <span className="cover__mark" aria-hidden="true">

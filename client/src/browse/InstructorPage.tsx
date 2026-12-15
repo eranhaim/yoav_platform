@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import type { InstructorData, TrackListItem } from '../lib/learn'
 import { useApi } from '../lib/useApi'
 import { ScreenLoading, ScreenMessage } from '../ui/bits'
+import { photo } from '../ui/Cover'
 import { CourseCard, EventCard } from './Row'
 import './browse.css'
 import './track.css'
@@ -30,7 +31,11 @@ export default function InstructorPage() {
   return (
     <main id="main" className="gridpage">
       <header className="teacher">
-        <span className="avatar teacher__avatar">{instructor.displayName.slice(0, 1)}</span>
+        {instructor.photoUrl ? (
+          <img className="avatar teacher__avatar" src={photo(instructor.photoUrl, 240, 240)} alt="" />
+        ) : (
+          <span className="avatar teacher__avatar">{instructor.displayName.slice(0, 1)}</span>
+        )}
         <div>
           <h1 className="gridpage__title">{instructor.displayName}</h1>
           {instructor.headline && <p className="teacher__headline">{instructor.headline}</p>}

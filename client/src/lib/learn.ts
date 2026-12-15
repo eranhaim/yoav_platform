@@ -4,7 +4,9 @@ export type ContentStatus = 'DRAFT' | 'SCHEDULED' | 'PUBLISHED' | 'ARCHIVED'
 export type VideoStatus = 'NONE' | 'QUEUED' | 'PROCESSING' | 'READY' | 'FAILED'
 export type EventStatus = 'SCHEDULED' | 'CHANGED' | 'CANCELLED' | 'ENDED' | 'RECORDING_AVAILABLE'
 
-export type InstructorRef = { id: string; displayName: string; headline: string | null }
+export type InstructorRef = { id: string; displayName: string; headline: string | null; photoUrl?: string | null }
+export type CategoryRef = { slug: string; title: string }
+export type Category = CategoryRef & { icon: string; count: number }
 
 export type LiveEvent = {
   id: string
@@ -66,6 +68,9 @@ export type TrackListItem = {
   subtitle: string | null
   description: string | null
   status: ContentStatus
+  coverUrl: string | null
+  category: CategoryRef | null
+  createdAt: string
   instructors: InstructorRef[]
   moduleCount: number
   lessonCount: number
@@ -74,6 +79,12 @@ export type TrackListItem = {
   progressPct: number
   started: boolean
 }
+export type TracksData = { categories: Category[]; tracks: TrackListItem[] }
+
+/** A course counts as new for three weeks. */
+export const isNew = (t: Pick<TrackListItem, 'createdAt'>) => Date.now() - new Date(t.createdAt).getTime() < 21 * 86_400_000
+/** A course with up to four lessons is a short course. */
+export const isShort = (t: Pick<TrackListItem, 'lessonCount'>) => t.lessonCount <= 4
 
 export type TrackLesson = {
   id: string
@@ -88,7 +99,7 @@ export type TrackLesson = {
 }
 
 export type TrackData = {
-  track: { id: string; slug: string; title: string; subtitle: string | null; description: string | null; status: ContentStatus }
+  track: { id: string; slug: string; title: string; subtitle: string | null; description: string | null; status: ContentStatus; coverUrl: string | null; category: CategoryRef | null }
   instructors: InstructorRef[]
   summary: { moduleCount: number; lessonCount: number; doneCount: number; totalDurationSec: number; progressPct: number; startedAt: boolean }
   resumeLessonId: string | null
@@ -113,7 +124,7 @@ export type LessonData = {
 export type EventsData = { events: LiveEvent[]; page: number; hasMore: boolean; serverNow: string }
 
 export type InstructorData = {
-  instructor: { id: string; displayName: string; headline: string | null; bio: string | null; published: boolean }
+  instructor: { id: string; displayName: string; headline: string | null; bio: string | null; photoUrl: string | null; published: boolean }
   tracks: { slug: string; title: string; subtitle: string | null; status: ContentStatus; lessonCount: number; totalDurationSec: number; progressPct: number }[]
   events: LiveEvent[]
 }

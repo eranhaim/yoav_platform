@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import type { LiveEvent, TrackListItem } from '../lib/learn'
+import { isNew, isShort, type LiveEvent, type TrackListItem } from '../lib/learn'
 import { formatTime } from '../lib/format'
 import { minutesLabel } from '../lib/time'
 import { Progress } from '../ui/bits'
@@ -74,45 +74,31 @@ export function courseMeta(t: Pick<TrackListItem, 'lessonCount' | 'totalDuration
   return [t.lessonCount === 1 ? 'שיעור אחד' : `${t.lessonCount} שיעורים`, minutesLabel(t.totalDurationSec)].filter(Boolean).join(' · ')
 }
 
-/** A course tile. On desktop it grows on hover and shows the actions and the facts. */
-export function CourseCard({ track, rank }: { track: TrackListItem; rank?: number }) {
+/** A course card: the picture, then the kind, the length and the category, the name and the instructor. */
+export function CourseCard({ track }: { track: TrackListItem }) {
   const href = `/app/tracks/${track.slug}`
   const names = track.instructors.map((i) => i.displayName).join(', ')
+  const facts = [isShort(track) ? 'קורס קצר' : 'קורס', minutesLabel(track.totalDurationSec) || courseMeta(track), track.category?.title].filter(Boolean)
   return (
-    <article className={`card${rank ? ' card--rank' : ''}`}>
-      {rank && (
-        <span className="card__rank num" aria-hidden="true">
-          {rank}
-        </span>
-      )}
-      <div className="card__box">
-        <Link to={href} className="card__media" aria-label={track.title}>
-          <Cover slug={track.slug} title={track.title} />
-          {track.status !== 'PUBLISHED' && <span className="tag card__flag">טיוטה</span>}
-          {track.started && track.progressPct > 0 && (
-            <span className="card__progress">
-              <Progress value={track.progressPct} label="התקדמות בקורס" />
-            </span>
-          )}
-        </Link>
-        <div className="card__panel">
-          <div className="card__actions">
-            <Link to={`/app/play/${track.slug}`} className="round round--solid" aria-label={`ניגון: ${track.title}`}>
-              <Icon name="play" size={18} />
-            </Link>
-            <Link to={href} className="round" aria-label={`פרטים: ${track.title}`} style={{ marginInlineStart: 'auto' }}>
-              <Icon name="chevronDown" size={20} />
-            </Link>
-          </div>
-          <h3 className="card__name">{track.title}</h3>
-          <p className="card__meta">
-            {track.started && track.progressPct > 0 && <span className="card__pct num">{Math.round(track.progressPct)}%</span>}
-            <span>{courseMeta(track)}</span>
-          </p>
-          {names && <p className="card__by">{names}</p>}
-          {track.subtitle && <p className="card__sub">{track.subtitle}</p>}
-        </div>
-      </div>
+    <article className="card">
+      <Link to={href} className="card__media" aria-label={track.title}>
+        <Cover slug={track.slug} src={track.coverUrl} title={track.title} />
+        {track.status !== 'PUBLISHED' ? <span className="tag card__flag">טיוטה</span> : isNew(track) && <span className="card__new">חדש</span>}
+        {track.started && track.progressPct > 0 && (
+          <span className="card__progress">
+            <Progress value={track.progressPct} label="התקדמות בקורס" />
+          </span>
+        )}
+      </Link>
+      <p className="card__meta">
+        {facts.map((f) => (
+          <span key={f}>{f}</span>
+        ))}
+      </p>
+      <h3 className="card__name">
+        <Link to={href}>{track.title}</Link>
+      </h3>
+      {names && <p className="card__by">עם {names}</p>}
     </article>
   )
 }
@@ -125,6 +111,7 @@ export function LessonCard({
   durationSec,
   watchedPct,
   intro,
+  cover,
 }: {
   id: string
   title: string
@@ -133,11 +120,12 @@ export function LessonCard({
   durationSec: number | null
   watchedPct?: number
   intro?: boolean
+  cover?: string | null
 }) {
   return (
     <Link to={`/app/lessons/${id}`} state={intro ? { intro: true } : undefined} className="lcard">
       <span className="lcard__media">
-        <Cover slug={trackSlug} seed={id} />
+        <Cover slug={trackSlug} seed={id} src={cover} />
         <span className="lcard__play">
           <Icon name="play" size={20} />
         </span>

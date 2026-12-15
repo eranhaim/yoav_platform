@@ -1,33 +1,69 @@
-import { useEffect, useMemo, useState } from 'react'
-import type { TrackListItem } from '../lib/learn'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router'
+import { isShort, type TrackListItem, type TracksData } from '../lib/learn'
 import { useApi } from '../lib/useApi'
 import { ScreenLoading, ScreenMessage } from '../ui/bits'
+import { Icon } from '../ui/Icon'
 import { CourseCard } from './Row'
+import { Tiles } from './Tiles'
 import './browse.css'
 
-type Filter = 'all' | 'going' | 'new' | 'done' | `by:${string}`
+type Test = (t: TrackListItem) => boolean
+const HOUR = 3600
+/** The filter groups. Inside a group the choices add up (or); between groups they narrow (and). */
+const GROUPS: { id: string; label: string; options: { id: string; label: string; test: Test }[] }[] = [
+  {
+    id: 'format',
+    label: 'פורמט',
+    options: [
+      { id: 'full', label: 'קורס מלא', test: (t) => !isShort(t) },
+      { id: 'short', label: 'קורס קצר', test: isShort },
+    ],
+  },
+  {
+    id: 'mine',
+    label: 'התוכן שלי',
+    options: [
+      { id: 'going', label: 'בצפייה', test: (t) => t.started && t.progressPct < 100 },
+      { id: 'new', label: 'עוד לא התחלתי', test: (t) => !t.started },
+      { id: 'done', label: 'סיימתי', test: (t) => t.progressPct >= 100 },
+    ],
+  },
+  {
+    id: 'length',
+    label: 'משך',
+    options: [
+      { id: 'h1', label: 'עד שעה', test: (t) => t.totalDurationSec < HOUR },
+      { id: 'h2', label: 'שעה עד שעתיים', test: (t) => t.totalDurationSec >= HOUR && t.totalDurationSec < 2 * HOUR },
+      { id: 'h3', label: 'יותר משעתיים', test: (t) => t.totalDurationSec >= 2 * HOUR },
+    ],
+  },
+]
 
-/** Every course, as a grid, with quick filters. */
+/** The categories page: a strip of category tiles, filters at the side, and the courses as a grid. */
 export default function TracksPage() {
-  const { data, error, loading, reload } = useApi<{ tracks: TrackListItem[] }>('/tracks')
-  const [filter, setFilter] = useState<Filter>('all')
-  useEffect(() => {
-    document.title = 'קורסים · הבריחה מהמטריקס'
-  }, [])
+  const { data, error, loading, reload } = useApi<TracksData>('/tracks')
+  const [params] = useSearchParams()
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const [open, setOpen] = useState<Set<string>>(new Set())
+  const strip = useRef<HTMLDivElement>(null)
 
+  const categories = useMemo(() => data?.categories ?? [], [data])
   const tracks = useMemo(() => data?.tracks ?? [], [data])
-  const teachers = useMemo(() => {
-    const m = new Map<string, string>()
-    for (const t of tracks) for (const i of t.instructors) m.set(i.id, i.displayName)
-    return [...m.entries()]
-  }, [tracks])
+  const current = categories.find((c) => c.slug === params.get('c'))?.slug ?? ''
+  useEffect(() => {
+    const name = categories.find((c) => c.slug === current)?.title
+    document.title = `${name ?? 'קטגוריות'} · הבריחה מהמטריקס`
+  }, [categories, current])
+
   const shown = useMemo(() => {
-    if (filter === 'going') return tracks.filter((t) => t.started && t.progressPct < 100)
-    if (filter === 'new') return tracks.filter((t) => !t.started)
-    if (filter === 'done') return tracks.filter((t) => t.progressPct >= 100)
-    if (filter.startsWith('by:')) return tracks.filter((t) => t.instructors.some((i) => i.id === filter.slice(3)))
-    return tracks
-  }, [tracks, filter])
+    let list = current ? tracks.filter((t) => t.category?.slug === current) : tracks
+    for (const g of GROUPS) {
+      const on = g.options.filter((o) => picked.has(`${g.id}:${o.id}`))
+      if (on.length) list = list.filter((t) => on.some((o) => o.test(t)))
+    }
+    return list
+  }, [tracks, current, picked])
 
   if (loading && !data) return <ScreenLoading />
   if (error)
@@ -37,33 +73,71 @@ export default function TracksPage() {
       </ScreenMessage>
     )
 
-  const chip = (id: Filter, label: string) => (
-    <button key={id} type="button" className="chip" aria-pressed={filter === id} onClick={() => setFilter(id)}>
-      {label}
-    </button>
-  )
+  const flip = (set: Set<string>, key: string) => {
+    const next = new Set(set)
+    if (!next.delete(key)) next.add(key)
+    return next
+  }
+  const page = (dir: 1 | -1) => {
+    const el = strip.current
+    if (el) el.scrollBy({ left: (getComputedStyle(el).direction === 'rtl' ? -1 : 1) * dir * el.clientWidth * 0.7, behavior: 'smooth' })
+  }
 
   return (
-    <main id="main" className="gridpage">
-      <div className="gridpage__head">
-        <h1 className="gridpage__title">קורסים</h1>
-        <div className="chips" role="group" aria-label="סינון">
-          {chip('all', 'הכול')}
-          {tracks.some((t) => t.started && t.progressPct < 100) && chip('going', 'בצפייה')}
-          {tracks.some((t) => t.started) && chip('new', 'עוד לא התחלתי')}
-          {tracks.some((t) => t.progressPct >= 100) && chip('done', 'סיימתי')}
-          {teachers.map(([id, name]) => chip(`by:${id}`, name))}
+    <main id="main" className="cats">
+      <div className="cats__head">
+        <h1 className="cats__title">קטגוריות</h1>
+        <div className="cats__arrows">
+          <button type="button" className="cats__arrow" aria-label="הקודם" onClick={() => page(-1)}>
+            <Icon name="chevronRight" size={16} />
+          </button>
+          <button type="button" className="cats__arrow" aria-label="הבא" onClick={() => page(1)}>
+            <Icon name="chevronLeft" size={16} />
+          </button>
         </div>
       </div>
-      {shown.length ? (
-        <div className="grid">
-          {shown.map((t) => (
-            <CourseCard key={t.slug} track={t} />
+      <Tiles categories={categories} current={current} ref={strip} />
+
+      <div className="cats__body">
+        <aside className="filters" aria-label="סינון">
+          <div className="filters__head">
+            <h2 className="filters__title">סינון</h2>
+            {picked.size > 0 && (
+              <button type="button" className="filters__clear" onClick={() => setPicked(new Set())}>
+                ניקוי
+              </button>
+            )}
+          </div>
+          {GROUPS.map((g) => (
+            <div key={g.id} className="filter">
+              <button type="button" className="filter__head" aria-expanded={open.has(g.id)} onClick={() => setOpen((s) => flip(s, g.id))}>
+                {g.label}
+                <Icon name="chevronDown" size={18} />
+              </button>
+              {open.has(g.id) && (
+                <div className="filter__list">
+                  {g.options.map((o) => (
+                    <label key={o.id} className="filter__opt">
+                      <input type="checkbox" checked={picked.has(`${g.id}:${o.id}`)} onChange={() => setPicked((s) => flip(s, `${g.id}:${o.id}`))} />
+                      {o.label}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
           ))}
-        </div>
-      ) : (
-        <p className="muted">{tracks.length ? 'אין קורסים בסינון הזה.' : 'הקורסים הראשונים ייפתחו כאן בקרוב.'}</p>
-      )}
+        </aside>
+
+        {shown.length ? (
+          <div className="grid">
+            {shown.map((t) => (
+              <CourseCard key={t.slug} track={t} />
+            ))}
+          </div>
+        ) : (
+          <p className="muted">{tracks.length ? 'אין קורסים בסינון הזה.' : 'הקורסים הראשונים ייפתחו כאן בקרוב.'}</p>
+        )}
+      </div>
     </main>
   )
 }

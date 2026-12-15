@@ -209,6 +209,14 @@ const trackCreateSchema = z.object({
   description: optText(4000),
 })
 
+const coverUrlSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((v) => v === '' || /^https:\/\/[^\s"'<>]+$/.test(v), 'קישור https מלא')
+  .transform((v) => v || null)
+  .nullable()
+
 const slugTaken = () => new HttpError(409, 'הכתובת הזו כבר בשימוש', { slug: 'הכתובת הזו כבר בשימוש' })
 
 /** Checks first, so a duplicate never reaches the database (Prisma logs every failed query). */
@@ -271,10 +279,12 @@ router.get('/tracks/:id', async (req, res) => {
     select: { id: true, displayName: true },
     take: 50,
   })
+  const categories = await prisma.category.findMany({ orderBy: [{ order: 'asc' }, { createdAt: 'asc' }], take: 60, select: { id: true, title: true } })
   res.json({
     track,
     modules,
     instructors,
+    categories,
     canEdit: canEditTrack(v, track.id),
     canPublish: canPublish(v),
     canChangeSlug: contentTeam(v),
@@ -287,12 +297,22 @@ const trackPatchSchema = z.object({
   subtitle: optText(160),
   description: optText(4000),
   status: z.enum(BLOCK_STATUSES).optional(),
+  coverUrl: coverUrlSchema.optional(),
+  categoryId: z
+    .string()
+    .max(40)
+    .transform((v) => v || null)
+    .nullable()
+    .optional(),
 })
 
 router.patch('/tracks/:id', async (req, res) => {
   const { v, track } = await trackFor(res, param(req, 'id'), 'edit')
   const body = parseBody(trackPatchSchema, req, res)
   if (!body) return
+  if (body.categoryId && !(await prisma.category.findUnique({ where: { id: body.categoryId }, select: { id: true } }))) {
+    throw new HttpError(400, 'הקטגוריה לא נמצאה', { categoryId: 'הקטגוריה לא נמצאה' })
+  }
   if (body.slug !== undefined && body.slug !== track.slug && !contentTeam(v)) throw forbidden()
   if (body.status !== undefined && body.status !== track.status && !canPublish(v)) throw forbidden()
   if (body.slug !== undefined && body.slug !== track.slug) await assertSlugFree(body.slug, track.id)

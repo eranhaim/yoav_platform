@@ -11,7 +11,7 @@ import { CourseCard, Row } from './Row'
 import './browse.css'
 import './track.css'
 
-function Episode({ lesson, n, slug }: { lesson: TrackLesson; n: number; slug: string }) {
+function Episode({ lesson, n, slug, cover }: { lesson: TrackLesson; n: number; slug: string; cover: string | null }) {
   const done = !!lesson.completedAt || lesson.watchedPct >= WATCHED_PCT
   const pct = lesson.durationSec ? (lesson.positionSec / lesson.durationSec) * 100 : lesson.watchedPct
   return (
@@ -19,7 +19,7 @@ function Episode({ lesson, n, slug }: { lesson: TrackLesson; n: number; slug: st
       <Link to={`/app/lessons/${lesson.id}`} className="ep">
         <span className="ep__n num">{n}</span>
         <span className="ep__thumb">
-          <Cover slug={slug} seed={lesson.id} />
+          <Cover slug={slug} seed={lesson.id} src={cover} />
           <span className="ep__play">
             <Icon name="play" size={18} />
           </span>
@@ -84,7 +84,7 @@ export default function TrackPage() {
     <main id="main" className="track">
       <section className="hero hero--track">
         <div className="hero__art" aria-hidden="true">
-          <Cover slug={track.slug} hero />
+          <Cover slug={track.slug} src={track.coverUrl} hero />
         </div>
         <div className="hero__shade" aria-hidden="true" />
         <div className="hero__body">
@@ -155,7 +155,7 @@ export default function TrackPage() {
               {shown.lessons.length ? (
                 <ol className="eps">
                   {shown.lessons.map((l, i) => (
-                    <Episode key={l.id} lesson={l} n={before + i + 1} slug={track.slug} />
+                    <Episode key={l.id} lesson={l} n={before + i + 1} slug={track.slug} cover={track.coverUrl} />
                   ))}
                 </ol>
               ) : (

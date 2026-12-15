@@ -204,6 +204,7 @@
 }
 .teacher__avatar {
   flex: none;
+  object-fit: cover;
   width: clamp(84px, 12vw, 132px);
   height: clamp(84px, 12vw, 132px);
   border-radius: 50%;

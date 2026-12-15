@@ -104,7 +104,7 @@ function pct(part: number, total: number): number {
   return total ? Math.round((part / total) * 100) : 0
 }
 
-const publishedInstructorSelect = { id: true, displayName: true, headline: true } as const
+const publishedInstructorSelect = { id: true, displayName: true, headline: true, photoUrl: true } as const
 
 /** Tracks with their visible modules and lessons, in order. */
 async function trackOutlines(scope: DraftScope, now: Date, where: Prisma.TrackWhereInput = {}) {
@@ -119,6 +119,9 @@ async function trackOutlines(scope: DraftScope, now: Date, where: Prisma.TrackWh
       subtitle: true,
       description: true,
       status: true,
+      coverUrl: true,
+      createdAt: true,
+      category: { select: { slug: true, title: true } },
       instructors: { where: { published: true }, select: publishedInstructorSelect, take: 8 },
       modules: {
         where: moduleWhere(scope),
@@ -308,9 +311,16 @@ router.get('/today', requireMember, async (_req, res) => {
 router.get('/tracks', requireMember, async (_req, res) => {
   const viewer = viewerOf(res)
   const now = new Date()
-  const outlines = await trackOutlines(draftScope(viewer), now)
+  const [outlines, categories] = await Promise.all([
+    trackOutlines(draftScope(viewer), now),
+    prisma.category.findMany({ orderBy: [{ order: 'asc' }, { createdAt: 'asc' }], take: 60, select: { slug: true, title: true, icon: true } }),
+  ])
   const progress = await progressMap(viewer.id, outlines.flatMap(outlineLessonIds))
+  const perCategory = new Map<string, number>()
+  for (const t of outlines) if (t.category) perCategory.set(t.category.slug, (perCategory.get(t.category.slug) ?? 0) + 1)
   res.json({
+    // only the categories that have a course the viewer can see
+    categories: categories.filter((c) => perCategory.has(c.slug)).map((c) => ({ ...c, count: perCategory.get(c.slug) })),
     tracks: outlines.map((t) => {
       const { moduleCount, lessonCount, doneCount, totalDurationSec, progressPct, startedAt } = outlineSummary(t, progress)
       return {
@@ -320,6 +330,9 @@ router.get('/tracks', requireMember, async (_req, res) => {
         subtitle: t.subtitle,
         description: t.description,
         status: t.status,
+        coverUrl: t.coverUrl,
+        category: t.category,
+        createdAt: t.createdAt,
         instructors: t.instructors,
         moduleCount,
         lessonCount,
@@ -359,6 +372,8 @@ router.get('/tracks/:slug', requireMember, async (req, res) => {
       subtitle: t.subtitle,
       description: t.description,
       status: t.status,
+      coverUrl: t.coverUrl,
+      category: t.category,
     },
     instructors: t.instructors,
     summary,
@@ -629,7 +644,7 @@ router.get('/instructors/:id', requireMember, async (req, res) => {
   const scope = draftScope(viewer)
   const profile = await prisma.instructorProfile.findUnique({
     where: { id: param(req, 'id') },
-    select: { id: true, displayName: true, headline: true, bio: true, published: true },
+    select: { id: true, displayName: true, headline: true, bio: true, photoUrl: true, published: true },
   })
   if (!profile || (!profile.published && !viewer.isStaff)) throw notFound('המדריך')
 
@@ -639,10 +654,10 @@ router.get('/instructors/:id', requireMember, async (req, res) => {
   ])
   const progress = await progressMap(viewer.id, tracks.flatMap(outlineLessonIds))
   res.json({
-    instructor: { id: profile.id, displayName: profile.displayName, headline: profile.headline, bio: profile.bio, published: profile.published },
+    instructor: { id: profile.id, displayName: profile.displayName, headline: profile.headline, bio: profile.bio, photoUrl: profile.photoUrl, published: profile.published },
     tracks: tracks.map((t) => {
       const s = outlineSummary(t, progress)
-      return { slug: t.slug, title: t.title, subtitle: t.subtitle, status: t.status, lessonCount: s.lessonCount, totalDurationSec: s.totalDurationSec, progressPct: s.progressPct }
+      return { slug: t.slug, title: t.title, subtitle: t.subtitle, status: t.status, coverUrl: t.coverUrl, lessonCount: s.lessonCount, totalDurationSec: s.totalDurationSec, progressPct: s.progressPct }
     }),
     events: events.map((e) => eventOut(e, viewer)),
   })

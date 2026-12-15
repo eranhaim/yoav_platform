@@ -253,6 +253,8 @@ model InstructorProfile {
   displayName String
   headline    String?
   bio         String?
+  photoUrl    String? // portrait (https)
+  demo        Boolean            @default(false) // made by scripts/demo.ts
   published   Boolean            @default(false) // instructor approved public display
   tracks      Track[]
   lessons     Lesson[]
@@ -261,12 +263,28 @@ model InstructorProfile {
   createdAt   DateTime           @default(now())
 }
 
+/// A subject on the categories page. Courses belong to one category at most.
+model Category {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     String
+  icon      String   @default("grid") // name of an icon in the client icon set
+  order     Int      @default(0)
+  demo      Boolean  @default(false) // made by scripts/demo.ts
+  tracks    Track[]
+  createdAt DateTime @default(now())
+}
+
 model Track {
   id          String              @id @default(cuid())
   slug        String              @unique
   title       String
   subtitle    String?
   description String?
+  coverUrl    String? // picture for the course card (https)
+  categoryId  String?
+  category    Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  demo        Boolean             @default(false) // made by scripts/demo.ts
   status      ContentStatus       @default(DRAFT)
   order       Int                 @default(0)
   modules     Module[]

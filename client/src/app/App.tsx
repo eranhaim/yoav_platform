@@ -8,6 +8,7 @@ import { ToastProvider } from '../ui/kit'
 import { HardRedirect, RequireMember, RequireUser } from './guards'
 
 const HomePage = lazy(() => import('../public/HomePage'))
+const WaitingPage = lazy(() => import('../public/HomePage').then((m) => ({ default: m.WaitingPage })))
 const LoginPage = lazy(() => import('../public/LoginPage'))
 const RegisterPage = lazy(() => import('../public/RegisterPage'))
 const SubscribePage = lazy(() => import('../public/SubscribePage'))
@@ -48,6 +49,8 @@ export default function App() {
       <Suspense fallback={<ScreenLoading />}>
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/waiting" element={<WaitingPage />} />
+          <Route path="/clock" element={<Navigate to="/waiting" replace />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/offer" element={<Navigate to="/" replace />} />
           <Route path="/register" element={<RegisterPage />} />

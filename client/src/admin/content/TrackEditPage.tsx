@@ -23,9 +23,10 @@ type LessonRow = {
   _count: { assets: number }
 }
 type ModuleRow = { id: string; trackId: string; title: string; description: string | null; order: number; status: string; lessons: LessonRow[] }
-type Track = { id: string; slug: string; title: string; subtitle: string | null; description: string | null; status: string }
+type Track = { id: string; slug: string; title: string; subtitle: string | null; description: string | null; status: string; coverUrl: string | null; categoryId: string | null }
 type TrackOut = {
   track: Track
+  categories: { id: string; title: string }[]
   modules: ModuleRow[]
   instructors: { id: string; displayName: string }[]
   canEdit: boolean
@@ -187,7 +188,8 @@ export default function TrackEditPage() {
 
 function TrackForm({ data, onSaved }: { data: TrackOut; onSaved: (t: Partial<Track>) => void }) {
   const { track, canEdit, canPublish, canChangeSlug } = data
-  const initial = { title: track.title, slug: track.slug, subtitle: track.subtitle ?? '', description: track.description ?? '', status: track.status }
+  const fields = (t: Track) => ({ title: t.title, slug: t.slug, subtitle: t.subtitle ?? '', description: t.description ?? '', status: t.status, coverUrl: t.coverUrl ?? '', categoryId: t.categoryId ?? '' })
+  const initial = fields(track)
   const [form, setForm] = useState(initial)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
@@ -205,7 +207,7 @@ function TrackForm({ data, onSaved }: { data: TrackOut; onSaved: (t: Partial<Tra
     try {
       const out = await api<{ track: Track }>(`/admin/tracks/${track.id}`, { method: 'PATCH', body: changes })
       onSaved(out.track)
-      setForm({ title: out.track.title, slug: out.track.slug, subtitle: out.track.subtitle ?? '', description: out.track.description ?? '', status: out.track.status })
+      setForm(fields(out.track))
       toast('המסלול נשמר')
     } catch (err) {
       setErrors(fieldErrors(err))
@@ -232,6 +234,22 @@ function TrackForm({ data, onSaved }: { data: TrackOut; onSaved: (t: Partial<Tra
         />
         <TextField label="משפט פתיחה" value={form.subtitle} onChange={set('subtitle')} error={errors.subtitle} maxLength={160} />
         <TextArea label="תיאור" value={form.description} onChange={set('description')} error={errors.description} rows={5} maxLength={4000} />
+        <Select
+          label="קטגוריה"
+          value={form.categoryId}
+          onChange={set('categoryId')}
+          options={[{ value: '', label: 'בלי קטגוריה' }, ...data.categories.map((c) => ({ value: c.id, label: c.title }))]}
+          error={errors.categoryId}
+        />
+        <TextField
+          label="תמונת שער (קישור)"
+          ltr
+          value={form.coverUrl}
+          onChange={set('coverUrl')}
+          error={errors.coverUrl}
+          maxLength={500}
+          hint="קישור https לתמונה רחבה (16:9). בלי קישור מוצגת תמונת ברירת המחדל."
+        />
         <Select
           label="סטטוס"
           value={form.status}
