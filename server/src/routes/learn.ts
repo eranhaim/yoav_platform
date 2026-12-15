@@ -308,6 +308,42 @@ router.get('/today', requireMember, async (_req, res) => {
 
 // ---------- Tracks ----------
 
+/**
+ * The public catalog for the main page: published courses only, with no lesson names and no progress.
+ * Anyone can read it, so it is cached for a minute.
+ */
+router.get('/catalog', async (_req, res) => {
+  const now = new Date()
+  const scope: DraftScope = { all: false, trackIds: [] }
+  const [outlines, categories] = await Promise.all([
+    trackOutlines(scope, now),
+    prisma.category.findMany({ orderBy: [{ order: 'asc' }, { createdAt: 'asc' }], take: 60, select: { slug: true, title: true, icon: true } }),
+  ])
+  const shown = outlines.filter((t) => t.modules.some((m) => m.lessons.length))
+  const perCategory = new Map<string, number>()
+  for (const t of shown) if (t.category) perCategory.set(t.category.slug, (perCategory.get(t.category.slug) ?? 0) + 1)
+  res.set('Cache-Control', 'public, max-age=60')
+  res.json({
+    categories: categories.filter((c) => perCategory.has(c.slug)).map((c) => ({ ...c, count: perCategory.get(c.slug) })),
+    tracks: shown.map((t) => {
+      const lessons = t.modules.flatMap((m) => m.lessons)
+      return {
+        id: t.id,
+        slug: t.slug,
+        title: t.title,
+        subtitle: t.subtitle,
+        coverUrl: t.coverUrl,
+        category: t.category,
+        createdAt: t.createdAt,
+        instructors: t.instructors,
+        lessonCount: lessons.length,
+        totalDurationSec: lessons.reduce((sum, l) => sum + (l.durationSec ?? 0), 0),
+      }
+    }),
+  })
+})
+
+
 router.get('/tracks', requireMember, async (_req, res) => {
   const viewer = viewerOf(res)
   const now = new Date()

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api, errorMessage, fieldErrors } from '../lib/api'
 import { formatDate, formatPrice, SUBSCRIPTION_STATUS } from '../lib/format'
@@ -10,6 +10,7 @@ import { LoadError, Notice, SelectField, StatusBadge, useToast } from '../ui/kit
 import './member.css'
 
 type Profile = {
+  createdAt?: string
   fullName: string
   email: string
   phone: string | null
@@ -58,10 +59,10 @@ const PREFS: { key: keyof Prefs; title: string; text: string }[] = [
 ]
 
 const TABS: { id: string; label: string; icon: IconName }[] = [
-  { id: 'plan', label: 'מנוי', icon: 'card' },
-  { id: 'profile', label: 'הפרטים שלי', icon: 'user' },
-  { id: 'prefs', label: 'העדפות', icon: 'bell' },
-  { id: 'security', label: 'אבטחה', icon: 'lock' },
+  { id: 'account', label: 'חשבון', icon: 'user' },
+  { id: 'profile', label: 'פרופיל', icon: 'target' },
+  { id: 'membership', label: 'מנוי וחיובים', icon: 'card' },
+  { id: 'notifications', label: 'התראות', icon: 'bell' },
 ]
 
 // ---------- Subscription ----------
@@ -76,7 +77,7 @@ function Plan({ sub, cancellations }: { sub: Subscription | null; cancellations:
         </div>
         <p className="muted">{sub ? 'אפשר לחזור בכל זמן ולהמשיך מאיפה שעצרת.' : 'המנוי פותח את כל המסלולים, המפגשים החיים והקהילה.'}</p>
         <div>
-          <Link to="/app/subscribe" className="btn btn--accent">
+          <Link to="/subscribe" className="btn btn--accent">
             {sub ? 'חידוש המנוי' : 'הצטרפות למועדון'}
           </Link>
         </div>
@@ -127,7 +128,7 @@ function Plan({ sub, cancellations }: { sub: Subscription | null; cancellations:
 
       {sub.status === 'PENDING_PAYMENT' && (
         <div>
-          <Link to="/app/subscribe" className="btn btn--accent">
+          <Link to="/subscribe" className="btn btn--accent">
             השלמת התשלום
           </Link>
         </div>
@@ -188,20 +189,133 @@ function Billing({ rows, cancellations }: { rows: Account['billingHistory']; can
   )
 }
 
-// ---------- Profile ----------
+// ---------- Account details ----------
 
-function ProfileForm({ profile, tracks, onSaved }: { profile: Profile; tracks: Account['tracks']; onSaved: (p: Profile) => void }) {
+/** One setting: the name, the value, and an edit button that opens the field in place. */
+function SettingRow({ label, value, ltr, editor }: { label: string; value: string; ltr?: boolean; editor?: (close: () => void) => ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className={`srow${open ? ' is-open' : ''}`}>
+      <div className="srow__line">
+        <span className="srow__label">{label}</span>
+        <span className="srow__value" dir={ltr ? 'ltr' : undefined}>
+          {value}
+        </span>
+        {editor && (
+          <button type="button" className="srow__edit" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+            {open ? 'סגירה' : 'עריכה'}
+          </button>
+        )}
+      </div>
+      {open && editor && <div className="srow__body">{editor(() => setOpen(false))}</div>}
+    </div>
+  )
+}
+
+/** A one-field form inside a setting row. */
+function FieldEdit({
+  label,
+  field,
+  initial,
+  ltr,
+  hint,
+  onSaved,
+  close,
+}: {
+  label: string
+  field: 'fullName' | 'phone'
+  initial: string
+  ltr?: boolean
+  hint?: string
+  onSaved: (p: Profile) => void
+  close: () => void
+}) {
   const toast = useToast()
   const { refresh } = useSession()
-  const [fullName, setFullName] = useState(profile.fullName)
-  const [phone, setPhone] = useState(profile.phone ?? '')
+  const [value, setValue] = useState(initial)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      const out = await api<{ ok: true; profile: Profile }>('/me/account', { method: 'PATCH', body: { [field]: value.trim() } })
+      onSaved(out.profile)
+      if (field === 'fullName') void refresh()
+      toast('נשמר')
+      close()
+    } catch (err) {
+      setError(fieldErrors(err)[field] ?? errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form className="srow__form" onSubmit={submit} noValidate>
+      <TextField
+        label={label}
+        value={value}
+        ltr={ltr}
+        type={field === 'phone' ? 'tel' : 'text'}
+        inputMode={field === 'phone' ? 'tel' : undefined}
+        autoComplete={field === 'phone' ? 'tel' : 'name'}
+        maxLength={field === 'phone' ? 30 : 80}
+        onChange={(e) => setValue(e.target.value)}
+        error={error}
+        hint={hint}
+        autoFocus
+      />
+      <div className="srow__actions">
+        <button type="submit" className="btn btn--accent btn--sm" disabled={busy || value.trim() === initial}>
+          {busy ? 'שומר…' : 'שמירה'}
+        </button>
+        <button type="button" className="btn btn--ghost btn--sm" onClick={close}>
+          ביטול
+        </button>
+      </div>
+    </form>
+  )
+}
+
+function AccountDetails({ profile, onSaved }: { profile: Profile; onSaved: (p: Profile) => void }) {
+  return (
+    <section className="acct__card" aria-labelledby="acc-details-title">
+      <div className="acct__card-head">
+        <h2 id="acc-details-title">פרטי החשבון</h2>
+      </div>
+      <div className="srows">
+        <SettingRow
+          label="שם מלא"
+          value={profile.fullName}
+          editor={(close) => <FieldEdit label="שם מלא" field="fullName" initial={profile.fullName} onSaved={onSaved} close={close} />}
+        />
+        <SettingRow label="אימייל" value={profile.email} ltr />
+        <SettingRow
+          label="טלפון"
+          value={profile.phone || 'לא הוזן'}
+          ltr={!!profile.phone}
+          editor={(close) => <FieldEdit label="טלפון" field="phone" initial={profile.phone ?? ''} ltr hint="לא חובה" onSaved={onSaved} close={close} />}
+        />
+        <SettingRow label="סיסמה" value="••••••••" ltr editor={(close) => <PasswordForm onDone={close} />} />
+      </div>
+    </section>
+  )
+}
+
+// ---------- Learning profile ----------
+
+function LearningProfile({ profile, tracks, onSaved }: { profile: Profile; tracks: Account['tracks']; onSaved: (p: Profile) => void }) {
+  const toast = useToast()
   const [goals, setGoals] = useState<string[]>(profile.goals)
   const [goalInput, setGoalInput] = useState('')
   const [primaryTrackId, setPrimaryTrackId] = useState(profile.primaryTrackId ?? '')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
 
-  const dirty = fullName.trim() !== profile.fullName || phone.trim() !== (profile.phone ?? '') || primaryTrackId !== (profile.primaryTrackId ?? '') || goals.join('\n') !== profile.goals.join('\n')
+  const dirty = primaryTrackId !== (profile.primaryTrackId ?? '') || goals.join('\n') !== profile.goals.join('\n')
 
   const toggleGoal = (g: string) => setGoals((cur) => (cur.includes(g) ? cur.filter((x) => x !== g) : cur.length >= MAX_GOALS ? cur : [...cur, g]))
 
@@ -222,14 +336,9 @@ function ProfileForm({ profile, tracks, onSaved }: { profile: Profile; tracks: A
     setBusy(true)
     setErrors({})
     try {
-      const out = await api<{ ok: true; profile: Profile }>('/me/account', {
-        method: 'PATCH',
-        body: { fullName: fullName.trim(), phone: phone.trim(), goals, primaryTrackId: primaryTrackId || null },
-      })
+      const out = await api<{ ok: true; profile: Profile }>('/me/account', { method: 'PATCH', body: { goals, primaryTrackId: primaryTrackId || null } })
       onSaved(out.profile)
-      setPhone(out.profile.phone ?? '')
-      if (out.profile.fullName !== profile.fullName) void refresh()
-      toast('הפרטים נשמרו')
+      toast('הפרופיל נשמר')
     } catch (err) {
       setErrors(fieldErrors(err))
       toast(errorMessage(err), 'error')
@@ -243,20 +352,11 @@ function ProfileForm({ profile, tracks, onSaved }: { profile: Profile; tracks: A
   return (
     <form className="acct__card" onSubmit={submit} aria-labelledby="acc-profile-title" noValidate>
       <div className="acct__card-head">
-        <h2 id="acc-profile-title">הפרטים שלי</h2>
+        <h2 id="acc-profile-title">פרופיל הלמידה</h2>
       </div>
-      <div className="acct__two">
-        <TextField label="שם מלא" value={fullName} maxLength={80} autoComplete="name" onChange={(e) => setFullName(e.target.value)} error={errors.fullName} required />
-        <TextField label="טלפון" value={phone} ltr type="tel" inputMode="tel" autoComplete="tel" maxLength={30} onChange={(e) => setPhone(e.target.value)} error={errors.phone} hint="לא חובה" />
-      </div>
-      <div className="field">
-        <span className="field__label">אימייל</span>
-        <span className="acct__readonly" dir="ltr">
-          {profile.email}
-        </span>
-      </div>
+      <p className="muted">לפי הפרופיל הזה נמליץ לך על קורסים ועל שיעורים.</p>
       <SelectField
-        label="המסלול העיקרי שלי"
+        label="הנושא העיקרי שלי"
         options={[{ value: '', label: 'עוד לא בחרתי' }, ...tracks.map((t) => ({ value: t.id, label: t.title }))]}
         value={primaryTrackId}
         onChange={(e) => setPrimaryTrackId(e.target.value)}
@@ -302,8 +402,8 @@ function ProfileForm({ profile, tracks, onSaved }: { profile: Profile; tracks: A
         )}
       </fieldset>
       <div>
-        <button type="submit" className="btn btn--play" disabled={busy || !dirty}>
-          {busy ? 'שומר…' : 'שמירת הפרטים'}
+        <button type="submit" className="btn btn--accent" disabled={busy || !dirty}>
+          {busy ? 'שומר…' : 'שמירת הפרופיל'}
         </button>
       </div>
     </form>
@@ -352,7 +452,7 @@ function Preferences({ profile, onPatch }: { profile: Profile; onPatch: (patch: 
   )
 }
 
-function PasswordForm() {
+function PasswordForm({ onDone }: { onDone?: () => void }) {
   const toast = useToast()
   const [currentPassword, setCurrent] = useState('')
   const [newPassword, setNext] = useState('')
@@ -378,6 +478,7 @@ function PasswordForm() {
       setNext('')
       setConfirm('')
       toast('הסיסמה עודכנה. שאר המכשירים נותקו.')
+      onDone?.()
     } catch (err) {
       setErrors(fieldErrors(err))
       if (!Object.keys(fieldErrors(err)).length) toast(errorMessage(err), 'error')
@@ -387,17 +488,14 @@ function PasswordForm() {
   }
 
   return (
-    <form className="acct__card" onSubmit={submit} aria-labelledby="acc-pass-title" noValidate>
-      <div className="acct__card-head">
-        <h2 id="acc-pass-title">שינוי סיסמה</h2>
-      </div>
+    <form className="srow__form" onSubmit={submit} aria-label="שינוי סיסמה" noValidate>
       <PasswordField label="הסיסמה הנוכחית" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrent(e.target.value)} error={errors.currentPassword} />
       <div className="acct__two">
         <PasswordField label="סיסמה חדשה" autoComplete="new-password" value={newPassword} onChange={(e) => setNext(e.target.value)} error={errors.newPassword} hint="לפחות 8 תווים" />
         <PasswordField label="אימות הסיסמה" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} error={errors.confirm} />
       </div>
       <div>
-        <button type="submit" className="btn btn--play" disabled={busy}>
+        <button type="submit" className="btn btn--accent btn--sm" disabled={busy}>
           {busy ? 'מעדכן…' : 'עדכון הסיסמה'}
         </button>
       </div>
@@ -407,13 +505,49 @@ function PasswordForm() {
 
 // ---------- Page ----------
 
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '?'
+}
+
+/** The member's card at the top: the initials, the name, the e-mail and the membership. */
+function Identity({ data }: { data: Account }) {
+  const { me } = useSession()
+  const sub = data.subscription
+  const staff = !!me?.roles?.length
+  const label = data.hasAccess ? (staff && !sub ? 'צוות המועדון' : 'חבר/ת מועדון') : sub ? (SUBSCRIPTION_STATUS[sub.status] ?? sub.status) : 'ללא מנוי'
+  return (
+    <section className="acct__id" aria-label="הפרופיל שלי">
+      <span className="acct__avatar" aria-hidden="true">
+        {initials(data.profile.fullName)}
+      </span>
+      <div className="acct__who">
+        <h1 className="acct__name">{data.profile.fullName}</h1>
+        <p className="muted">
+          <bdi>{data.profile.email}</bdi>
+        </p>
+        <p className="acct__badges">
+          <span className={`acct__badge${data.hasAccess ? ' is-on' : ''}`}>{label}</span>
+          {data.profile.createdAt && <span className="faint">במועדון מ־{formatDate(data.profile.createdAt)}</span>}
+        </p>
+      </div>
+      {!data.hasAccess && (
+        <Link to="/subscribe" className="btn btn--accent acct__join">
+          לבחירת מנוי
+        </Link>
+      )}
+    </section>
+  )
+}
+
 export default function AccountPage() {
   const navigate = useNavigate()
   const { logout } = useSession()
   const { data, error, loading, reload, setData } = useApi<Account>('/me/account')
   const [leaving, setLeaving] = useState(false)
   const [params, setParams] = useSearchParams()
-  const tab = TABS.some((t) => t.id === params.get('tab')) ? params.get('tab')! : 'plan'
+  const asked = params.get('tab')
+  const tab = TABS.some((t) => t.id === asked) ? asked! : asked === 'plan' ? 'membership' : asked === 'prefs' ? 'notifications' : 'account'
 
   useEffect(() => {
     document.title = 'החשבון שלי · הבריחה מהמטריקס'
@@ -430,19 +564,13 @@ export default function AccountPage() {
 
   return (
     <main id="main" className="page acct">
-      <header className="page__head">
-        <h1 className="page__title">חשבון</h1>
-        {data && (
-          <p className="muted">
-            <bdi>{data.profile.email}</bdi>
-          </p>
-        )}
-      </header>
+      {data ? <Identity data={data} /> : <div className="acct__id shimmer" style={{ minHeight: 120 }} aria-busy="true" />}
 
       <div className="acct__layout">
-        <nav className="acct__nav" aria-label="חלקי החשבון">
+        <nav className="acct__nav" aria-label="הגדרות החשבון">
+          <p className="acct__navtitle">הגדרות</p>
           {TABS.map((t) => (
-            <button key={t.id} type="button" className="acct__tab" aria-current={tab === t.id ? 'page' : undefined} onClick={() => setParams(t.id === 'plan' ? {} : { tab: t.id }, { replace: true })}>
+            <button key={t.id} type="button" className="acct__tab" aria-current={tab === t.id ? 'page' : undefined} onClick={() => setParams(t.id === 'account' ? {} : { tab: t.id }, { replace: true })}>
               <Icon name={t.icon} size={20} />
               {t.label}
             </button>
@@ -458,17 +586,17 @@ export default function AccountPage() {
             <div className="acct__card shimmer" style={{ minHeight: 260 }} aria-busy="true" />
           ) : !data ? (
             <LoadError message={error ?? 'משהו השתבש'} onRetry={reload} />
-          ) : tab === 'plan' ? (
+          ) : tab === 'account' ? (
+            <AccountDetails profile={data.profile} onSaved={saveProfile} />
+          ) : tab === 'profile' ? (
+            <LearningProfile profile={data.profile} tracks={data.tracks} onSaved={saveProfile} />
+          ) : tab === 'membership' ? (
             <>
               <Plan sub={data.subscription} cancellations={data.cancellations} />
               <Billing rows={data.billingHistory} cancellations={data.cancellations} />
             </>
-          ) : tab === 'profile' ? (
-            <ProfileForm profile={data.profile} tracks={data.tracks} onSaved={saveProfile} />
-          ) : tab === 'prefs' ? (
-            <Preferences profile={data.profile} onPatch={patchPrefs} />
           ) : (
-            <PasswordForm />
+            <Preferences profile={data.profile} onPatch={patchPrefs} />
           )}
         </div>
       </div>

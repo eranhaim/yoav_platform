@@ -75,8 +75,9 @@ export function courseMeta(t: Pick<TrackListItem, 'lessonCount' | 'totalDuration
 }
 
 /** A course card: the picture, then the kind, the length and the category, the name and the instructor. */
-export function CourseCard({ track }: { track: TrackListItem }) {
-  const href = `/app/tracks/${track.slug}`
+/** to: where the card leads (a visitor goes to the plans). */
+export function CourseCard({ track, to }: { track: TrackListItem; to?: string }) {
+  const href = to ?? `/app/tracks/${track.slug}`
   const names = track.instructors.map((i) => i.displayName).join(', ')
   const facts = [isShort(track) ? 'קורס קצר' : 'קורס', minutesLabel(track.totalDurationSec) || courseMeta(track), track.category?.title].filter(Boolean)
   return (

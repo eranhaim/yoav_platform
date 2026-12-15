@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useNavigate } from 'react-router'
 import { api, errorMessage } from '../lib/api'
 import { formatDate, formatPrice } from '../lib/format'
 import { useLaunch, type Launch } from '../lib/launch'
 import { useSession, type Me } from '../lib/session'
-import { ScreenLoading, Spinner } from '../ui/bits'
+import { Brand, ScreenLoading, Spinner } from '../ui/bits'
 import { Icon, type IconName } from '../ui/Icon'
 import { Notice } from '../ui/kit'
-import { AuthLayout } from './AuthLayout'
+import './public.css'
+import './plans.css'
+
+// "/subscribe" (and "/app/subscribe"): choose a plan, then pay on the payment provider's page.
+// A visitor makes an account first and comes back here. Today the club has one plan; the page
+// shows every plan the list holds, so a second plan (for example yearly) only adds an entry.
 
 type Note = { tone: 'plain' | 'warn' | 'danger'; icon: IconName; text: string }
 
@@ -29,32 +34,47 @@ function subscriptionNote(sub: Me['subscription']): Note | null {
 }
 
 function closedMessage(launch: Launch): string {
+  if (launch.state === 'TEASER') return `ההרשמה נפתחת ב־${formatDate(launch.launchAt)}. המחיר יפורסם בהשקה.`
   if (launch.state === 'SALE_PAUSED') return 'ההרשמה מושהית זמנית. נעדכן כשהיא תיפתח שוב.'
-  if (launch.state === 'REVEAL') return 'ההרשמה תיפתח בקרוב. נעדכן אותך כשאפשר להצטרף.'
-  return 'המועדון עוד לא נפתח. נעדכן אותך ברגע שזה קורה.'
+  return 'ההרשמה תיפתח בקרוב. נעדכן אותך כשאפשר להצטרף.'
 }
 
-const LINES = ['כל הקורסים בכל המסלולים: קריפטו, מסחר והשקעות', 'שיעור זום חי בכל שבוע', 'הקהילה: הלובי וחדר לכל מסלול', 'אפשרות לבקש ליווי אישי (בתשלום נפרד)']
+type Plan = { id: string; name: string; period: string; note: string; price: string | null }
+
+/** What every plan includes (the rows of the comparison). */
+const INCLUDED: { icon: IconName; text: string }[] = [
+  { icon: 'grid', text: 'כל הקורסים בכל הקטגוריות' },
+  { icon: 'sparkles', text: 'קורסים חדשים בלי תוספת תשלום' },
+  { icon: 'live', text: 'שיעור זום חי בכל שבוע' },
+  { icon: 'chat', text: 'הקהילה: הלובי וחדר לכל נושא' },
+  { icon: 'video', text: 'צפייה בטלפון, בטאבלט ובמחשב' },
+  { icon: 'compass', text: 'אפשרות לבקש ליווי אישי (בתשלום נפרד)' },
+]
+
+function plansFor(launch: Launch): Plan[] {
+  const price = launch.price ? formatPrice(launch.price.agorot, launch.price.currency) : null
+  return [{ id: 'monthly', name: 'מנוי חודשי', period: 'לחודש', note: 'מתחדש מדי חודש · ביטול בכל עת', price }]
+}
 
 export default function SubscribePage() {
   const { me, logout } = useSession()
   const launch = useLaunch()
   const navigate = useNavigate()
+  const [picked, setPicked] = useState('monthly')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    document.title = 'הצטרפות · הבריחה מהמטריקס'
+    document.title = 'בחירת מנוי · הבריחה מהמטריקס'
   }, [])
 
   if (me?.hasAccess) return <Navigate to="/app" replace />
-  if (!me || !launch) return <ScreenLoading />
+  if (me === undefined || !launch) return <ScreenLoading />
 
-  const note = subscriptionNote(me.subscription)
-  const price = launch.price ? formatPrice(launch.price.agorot, launch.price.currency) : null
-  const firstName = me.fullName.split(/\s+/)[0]
-  // Before the reveal the public screens show no price and no content.
-  const hidden = launch.state === 'TEASER'
+  const plans = plansFor(launch)
+  const plan = plans.find((p) => p.id === picked) ?? plans[0]
+  const note = me ? subscriptionNote(me.subscription) : null
+  const back = encodeURIComponent('/subscribe')
 
   async function checkout() {
     setError('')
@@ -74,87 +94,117 @@ export default function SubscribePage() {
   }
 
   return (
-    <AuthLayout blank={hidden}>
-      {!hidden && (
-        <ol className="steps-line" aria-label="שלבי ההצטרפות">
-          <li className="is-done">
-            <b>
-              <Icon name="check" size={13} />
-            </b>{' '}
-            חשבון
-          </li>
+    <div className="plans">
+      <header className="plans__top">
+        <Brand />
+        {me ? (
+          <span className="plans__who">
+            <bdi>{me.email}</bdi> ·{' '}
+            <button type="button" className="linkbtn" onClick={() => void onLogout()}>
+              יציאה
+            </button>
+          </span>
+        ) : (
+          <Link to={`/login?next=${back}`} className="plans__login">
+            כבר יש לך חשבון? <b>כניסה</b>
+          </Link>
+        )}
+      </header>
+
+      <main id="main" className="plans__main">
+        <ol className="steps-line plans__steps" aria-label="שלבי ההצטרפות">
           <li aria-current="step">
-            <b>2</b> תשלום
+            <b>1</b> בחירת מנוי
+          </li>
+          <li className={me ? 'is-done' : undefined}>
+            <b>{me ? <Icon name="check" size={13} /> : 2}</b> חשבון
           </li>
           <li>
-            <b>3</b> צפייה
+            <b>3</b> תשלום
           </li>
         </ol>
-      )}
-      <p className="auth__hello">שלום {firstName}</p>
-      <h1 className="auth__title">מנוי המועדון</h1>
+        <h1 className="plans__title">בחרו את המנוי שלכם</h1>
+        <p className="plans__sub">כל מנוי פותח את כל המועדון. בלי התחייבות, וביטול בכל עת מהאזור האישי.</p>
 
-      {note && (
-        <Notice tone={note.tone} icon={note.icon}>
-          {note.text}
-        </Notice>
-      )}
+        {note && (
+          <Notice tone={note.tone} icon={note.icon}>
+            {note.text}
+          </Notice>
+        )}
 
-      {!hidden && (
-        <div className="plan plan--flat">
-          <p className="plan__price">
-            <strong className="num">{price ?? '—'}</strong> <span>לחודש</span>
-          </p>
-          <p className="fine">מתחדש מדי חודש · ביטול בכל עת · בלי התחייבות</p>
-          <ul className="plan__lines">
-            {LINES.map((line) => (
-              <li key={line}>
-                <Icon name="check" size={18} />
-                <span>{line}</span>
+        <div className="plans__grid" role="radiogroup" aria-label="מנויים">
+          {plans.map((p) => (
+            <label key={p.id} className={`pcard${p.id === plan.id ? ' is-picked' : ''}`}>
+              <input type="radio" name="plan" value={p.id} checked={p.id === plan.id} onChange={() => setPicked(p.id)} />
+              <span className="pcard__head">
+                <span className="pcard__name">{p.name}</span>
+                <span className="pcard__radio" aria-hidden="true" />
+              </span>
+              {p.price ? (
+                <span className="pcard__price">
+                  <strong className="num">{p.price}</strong> {p.period}
+                </span>
+              ) : (
+                <span className="pcard__price pcard__price--soon">המחיר יפורסם בהשקה</span>
+              )}
+              <span className="pcard__note">{p.note}</span>
+              <span className="pcard__tag">הכול כלול</span>
+            </label>
+          ))}
+        </div>
+
+        <section className="plans__inc" aria-labelledby="inc-title">
+          <h2 id="inc-title">מה כלול</h2>
+          <ul>
+            {INCLUDED.map((r) => (
+              <li key={r.text}>
+                <Icon name={r.icon} size={20} />
+                <span>{r.text}</span>
+                <Icon name="check" size={20} className="plans__yes" aria-label="כלול" />
               </li>
             ))}
           </ul>
-        </div>
-      )}
+        </section>
 
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
-      {launch.saleOpen ? (
-        <button className="btn btn--accent btn--lg btn--block" onClick={() => void checkout()} disabled={busy}>
-          {busy ? (
-            <Spinner small label="מעביר לתשלום" />
-          ) : (
-            <>
-              <Icon name="lock" size={18} />
-              מעבר לתשלום מאובטח
-            </>
+        <div className="plans__pay">
+          {error && (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
           )}
-        </button>
-      ) : (
-        <>
-          <Notice tone="warn" icon="clock">
-            {closedMessage(launch)}
-          </Notice>
-          <button className="btn btn--ghost btn--lg btn--block" disabled>
-            ההרשמה סגורה כרגע
-          </button>
-        </>
-      )}
-      <p className="fine" style={{ textAlign: 'center' }}>
-        התשלום מתבצע בעמוד של ספק הסליקה. פרטי הכרטיס לא נשמרים אצלנו.
-      </p>
-
-      <div className="auth__foot">
-        <span>
-          מחובר/ת בתור <bdi>{me.email}</bdi> ·{' '}
-          <button type="button" className="linkbtn" onClick={() => void onLogout()}>
-            יציאה
-          </button>
-        </span>
-      </div>
-    </AuthLayout>
+          {!launch.saleOpen ? (
+            <>
+              <Notice tone="warn" icon="clock">
+                {closedMessage(launch)}
+              </Notice>
+              {launch.state === 'TEASER' && (
+                <Link to="/waiting" className="btn btn--ghost btn--lg btn--block">
+                  לספירה לאחור ולרשימת ההמתנה
+                </Link>
+              )}
+            </>
+          ) : !me ? (
+            <Link to={`/register?next=${back}`} className="btn btn--accent btn--lg btn--block">
+              המשך: יצירת חשבון
+              <Icon name="chevronLeft" size={20} />
+            </Link>
+          ) : (
+            <button className="btn btn--accent btn--lg btn--block" onClick={() => void checkout()} disabled={busy}>
+              {busy ? (
+                <Spinner small label="מעביר לתשלום" />
+              ) : (
+                <>
+                  <Icon name="lock" size={18} />
+                  {plan.price ? `לתשלום מאובטח · ${plan.price} ${plan.period}` : 'מעבר לתשלום מאובטח'}
+                </>
+              )}
+            </button>
+          )}
+          <p className="fine plans__fine">
+            התשלום מתבצע בעמוד מאובטח של ספק הסליקה. פרטי הכרטיס לא נשמרים אצלנו. המנוי מתחדש אוטומטית, ואפשר לבטל בכל עת ב<Link to="/legal/cancellation">מדיניות הביטול</Link>.
+          </p>
+        </div>
+      </main>
+    </div>
   )
 }

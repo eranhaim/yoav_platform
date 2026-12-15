@@ -317,54 +317,8 @@
   color: var(--text-2);
   font-size: 1.08rem;
 }
-.feats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  width: min(1320px, 100%);
-  margin-block-start: 26px;
-  text-align: start;
-}
-.feat {
-  display: grid;
-  gap: 10px;
-  align-content: start;
-  padding: 26px 22px 30px;
-  border-radius: var(--r-lg);
-  background: var(--surface);
-}
-.feat__icon {
-  color: var(--accent);
-}
-.feat__icon svg {
-  width: 34px;
-  height: 34px;
-}
-.feat h3 {
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1.25;
-}
-.feat p,
-.ltrack p,
 .steps p {
   color: var(--text-2);
-}
-.ltracks {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  width: min(1320px, 100%);
-  margin-block-start: 26px;
-  text-align: start;
-}
-.ltrack {
-  display: grid;
-  gap: 14px;
-  align-content: start;
-}
-.ltrack .cover {
-  border-radius: var(--r);
 }
 .steps {
   display: grid;
@@ -508,9 +462,6 @@
 }
 
 @media (max-width: 1000px) {
-  .feats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .land__plan {
     grid-template-columns: 1fr;
   }
@@ -523,8 +474,6 @@
   }
 }
 @media (max-width: 680px) {
-  .feats,
-  .ltracks,
   .steps {
     grid-template-columns: 1fr;
   }

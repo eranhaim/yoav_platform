@@ -1,0 +1,176 @@
+/* The plan picker (SubscribePage). */
+.plans {
+  min-height: 100dvh;
+  background: radial-gradient(70% 50% at 50% 0%, rgba(224, 181, 83, 0.1), transparent 70%), var(--bg);
+}
+.plans__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: var(--nav-h);
+  padding-inline: var(--pad);
+  border-block-end: 1px solid var(--line);
+}
+.plans__login,
+.plans__who {
+  color: var(--text-2);
+  font-size: 0.92rem;
+}
+.plans__login b {
+  color: #fff;
+}
+.plans__main {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  width: min(760px, 100%);
+  margin-inline: auto;
+  padding: clamp(28px, 6vw, 64px) var(--pad) 80px;
+  text-align: center;
+  animation: rise 0.6s var(--ease) both;
+}
+.plans__main > .notice {
+  width: 100%;
+  text-align: start;
+}
+.plans__title {
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.plans__sub {
+  max-width: 48ch;
+  color: var(--text-2);
+  font-size: 1.05rem;
+}
+.plans__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+  width: 100%;
+  margin-block-start: 10px;
+}
+.pcard {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 22px 22px 20px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 2px solid var(--line-2);
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+.pcard:hover {
+  border-color: rgba(224, 181, 83, 0.5);
+}
+.pcard.is-picked {
+  border-color: var(--accent);
+  background: linear-gradient(180deg, rgba(224, 181, 83, 0.1), transparent 60%), var(--surface);
+}
+.pcard input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.pcard:has(input:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.pcard__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pcard__name {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+.pcard__radio {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--line-2);
+}
+.is-picked .pcard__radio {
+  border: 7px solid var(--accent);
+}
+.pcard__price {
+  color: var(--text-2);
+}
+.pcard__price strong {
+  font-size: 2.6rem;
+  font-weight: 900;
+  color: #fff;
+  line-height: 1.1;
+}
+.pcard__price--soon {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: #fff;
+}
+.pcard__note {
+  color: var(--text-3);
+  font-size: 0.88rem;
+}
+.pcard__tag {
+  justify-self: start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(224, 181, 83, 0.14);
+  color: var(--accent-2);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.plans__inc {
+  width: 100%;
+  margin-block-start: 6px;
+  padding: 20px 22px;
+  border-radius: 14px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  text-align: start;
+}
+.plans__inc h2 {
+  font-size: 1rem;
+  font-weight: 800;
+  margin-block-end: 8px;
+}
+.plans__inc li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding-block: 11px;
+  border-block-start: 1px solid var(--line);
+  color: var(--text-2);
+}
+.plans__inc li > svg:first-child {
+  color: var(--text-3);
+}
+.plans__yes {
+  color: var(--accent);
+}
+.plans__pay {
+  display: grid;
+  gap: 12px;
+  width: min(460px, 100%);
+  margin-block-start: 8px;
+}
+.plans__fine {
+  text-align: center;
+}
+.plans__fine a {
+  text-decoration: underline;
+}
+@media (max-width: 520px) {
+  .plans__who {
+    font-size: 0.8rem;
+  }
+  .plans__top .brand__name {
+    display: none;
+  }
+}

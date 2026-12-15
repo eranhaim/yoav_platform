@@ -17,6 +17,7 @@ import { TERMS_VERSION } from './auth.ts'
 export const router = Router()
 
 const profileSelect = {
+  createdAt: true,
   fullName: true,
   email: true,
   phone: true,

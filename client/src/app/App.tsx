@@ -56,13 +56,14 @@ export default function App() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/legal/:doc" element={<LegalPage />} />
           <Route path="/cancel" element={<CancelPage />} />
-          <Route path="/app/subscribe" element={<RequireUser><SubscribePage /></RequireUser>} />
+          <Route path="/subscribe" element={<SubscribePage />} />
+          <Route path="/app/subscribe" element={<SubscribePage />} />
           <Route path="/billing/return" element={<RequireUser><BillingReturnPage /></RequireUser>} />
           <Route path="/billing/test-checkout/:checkoutId" element={<RequireUser><TestCheckoutPage /></RequireUser>} />
           {import.meta.env.DEV && <Route path="/dev/intro" element={<IntroPreview />} />}
           {import.meta.env.DEV && <Route path="/dev/player" element={<PlayerPreview />} />}
           {import.meta.env.DEV && <Route path="/dev/art" element={<ArtStudio />} />}
-          {import.meta.env.DEV && <Route path="/dev/teaser" element={<HomePage force="TEASER" />} />}
+          {import.meta.env.DEV && <Route path="/dev/teaser" element={<WaitingPage force="TEASER" />} />}
           {import.meta.env.DEV && <Route path="/dev/landing" element={<HomePage force="SALE_OPEN" />} />}
 
           <Route

@@ -1,0 +1,320 @@
+/* The main page: a class catalog for visitors (see Landing.tsx). */
+.hp-top {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  height: var(--nav-h);
+  padding-inline: var(--pad);
+  background: rgba(14, 14, 14, 0.86);
+  backdrop-filter: blur(14px);
+  border-block-end: 1px solid var(--line);
+}
+.hp-top__nav {
+  display: flex;
+  gap: 4px;
+  margin-inline-end: auto;
+}
+.hp-top__nav a {
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--text-2);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.hp-top__nav a:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+.hp-top__end {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.hp-top__login {
+  font-weight: 700;
+  color: var(--text-2);
+}
+.hp-top__login:hover {
+  color: #fff;
+}
+
+.hp-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(28px, 5vw, 56px);
+  padding-block: clamp(40px, 7vw, 96px) clamp(32px, 5vw, 64px);
+  overflow: hidden;
+}
+.hp-hero__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 20px;
+  padding-inline: var(--pad);
+  text-align: center;
+  animation: rise 0.9s var(--ease) both;
+}
+.hp-hero__title {
+  font-size: clamp(2.5rem, 6.6vw, 5.4rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.hp-hero__title span {
+  background: var(--gold-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hp-hero__lead {
+  max-width: 54ch;
+  font-size: clamp(1.05rem, 1.7vw, 1.3rem);
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.hp-hero__cta {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.hp-hero__facts {
+  display: flex;
+  gap: 6px 18px;
+  color: var(--text-3);
+  font-size: 0.92rem;
+}
+.hp-hero__facts strong {
+  color: #fff;
+}
+.hp-hero__stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 28px;
+  color: var(--text-2);
+}
+.hp-hero__stats strong {
+  margin-inline-end: 4px;
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+/* The wall of tall teacher cards. It moves sideways in a loop. */
+.hp-wall {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.hp-wall__track {
+  display: flex;
+  gap: 14px;
+  width: max-content;
+  animation: hp-slide linear infinite;
+}
+.hp-wall:hover .hp-wall__track {
+  animation-play-state: paused;
+}
+@keyframes hp-slide {
+  to {
+    transform: translateX(50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-wall__track {
+    animation: none;
+  }
+}
+.hp-wall__card {
+  position: relative;
+  flex: none;
+  width: clamp(150px, 16vw, 230px);
+  aspect-ratio: 5 / 7;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+}
+.hp-wall__card img,
+.hp-wall__card .cover,
+.hp-wall__card .cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hp-wall__card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.1) 48%, transparent 70%);
+}
+.hp-wall__text {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 14px;
+  inset-block-end: 14px;
+  display: grid;
+  gap: 2px;
+  text-align: start;
+}
+.hp-wall__text strong {
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.hp-wall__text span {
+  font-size: 0.82rem;
+  color: var(--text-2);
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Category chips: each one jumps to its shelf. */
+.hp-cats {
+  position: sticky;
+  inset-block-start: var(--nav-h);
+  z-index: 10;
+  display: flex;
+  gap: 8px;
+  padding: 12px var(--pad);
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: rgba(20, 20, 20, 0.92);
+  backdrop-filter: blur(12px);
+  border-block: 1px solid var(--line);
+}
+.hp-cats::-webkit-scrollbar {
+  display: none;
+}
+.hp-cat {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--text-2);
+}
+.hp-cat:hover {
+  color: #fff;
+  border-color: var(--accent);
+}
+.hp-cat svg {
+  color: var(--accent);
+}
+.hp-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding-block: 28px 40px;
+}
+.hp-anchor {
+  scroll-margin-block-start: calc(var(--nav-h) + 70px);
+}
+
+.hp-inc {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  width: min(1200px, 100%);
+  margin-block-start: 22px;
+}
+.hp-inc li {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 26px 22px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  text-align: start;
+}
+.hp-inc svg {
+  color: var(--accent);
+}
+.hp-inc h3 {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+.hp-inc p {
+  color: var(--text-2);
+  font-size: 0.95rem;
+}
+
+.hp-plan {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+  gap: clamp(28px, 6vw, 90px);
+  align-items: center;
+  justify-content: center;
+  justify-items: stretch;
+  text-align: start;
+}
+.hp-plan > div:first-child {
+  display: grid;
+  gap: 14px;
+  justify-self: end;
+  max-width: 560px;
+}
+.hp-plan__box {
+  display: grid;
+  gap: 16px;
+  padding: clamp(24px, 4vw, 36px);
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid rgba(224, 181, 83, 0.35);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+.hp-plan__soon {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+@media (max-width: 1000px) {
+  .hp-inc {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 880px) {
+  .hp-top {
+    gap: 12px;
+  }
+  .hp-top__nav {
+    display: none;
+  }
+  .hp-top .brand {
+    margin-inline-end: auto;
+  }
+  .hp-plan {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hp-plan > div:first-child {
+    justify-self: stretch;
+  }
+}
+@media (max-width: 520px) {
+  .hp-top .brand__name {
+    display: none;
+  }
+  .hp-inc {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.hpage .land__band {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 520px) {
+  .hpage main .btn--lg {
+    width: 100%;
+    white-space: normal;
+  }
+}
