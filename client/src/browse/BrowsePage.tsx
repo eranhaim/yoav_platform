@@ -1,112 +1,93 @@
 import { useEffect, useMemo } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { isNew, type EventsData, type TodayData, type TrackListItem, type TracksData } from '../lib/learn'
-import { eventPhase, minutesLabel, useNow } from '../lib/time'
+import { eventPhase, useNow } from '../lib/time'
 import { useApi } from '../lib/useApi'
-import { Progress, ScreenMessage } from '../ui/bits'
-import { Cover } from '../ui/Cover'
+import { ScreenMessage } from '../ui/bits'
+import { Cover, photo } from '../ui/Cover'
 import { Icon } from '../ui/Icon'
 import { CourseCard, EventCard, LessonCard, Row, courseMeta } from './Row'
-import { Tiles } from './Tiles'
+import { categoryIcon } from './Tiles'
 import './browse.css'
 
-type Feature = {
-  slug: string
-  cover?: string | null
-  title: string
-  text: string | null
-  label: string
-  playTo: string
-  playLabel: string
-  lesson?: { title: string; pct: number; left: string }
-  meta?: string
+// The member home: the categories at the side, and beside them either the featured course
+// with shelves of courses, or (with ?c=<category>) the grid of one category.
+
+/** The featured course: the one the club starts with, else the newest. */
+function pickFeature(today: TodayData | null, tracks: TrackListItem[]): TrackListItem | null {
+  const start = today?.startHere && tracks.find((t) => t.slug === today.startHere!.trackSlug)
+  if (start) return start
+  return [...tracks].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null
 }
 
-function pickFeature(today: TodayData | null, tracks: TrackListItem[]): Feature | null {
-  if (today?.continue) {
-    const c = today.continue
-    const t = tracks.find((x) => x.slug === c.trackSlug)
-    const left = c.durationSec && c.durationSec > c.positionSec ? `נותרו ${minutesLabel(c.durationSec - c.positionSec)}` : ''
-    return {
-      slug: c.trackSlug,
-      cover: t?.coverUrl,
-      title: c.trackTitle,
-      text: t?.subtitle ?? null,
-      label: 'ממשיכים לצפות',
-      playTo: `/app/lessons/${c.lessonId}`,
-      playLabel: 'המשך צפייה',
-      lesson: { title: c.title, pct: c.durationSec ? (c.positionSec / c.durationSec) * 100 : c.watchedPct, left },
-      meta: t ? courseMeta(t) : undefined,
-    }
-  }
-  const first = (today?.startHere && tracks.find((x) => x.slug === today.startHere!.trackSlug)) || tracks[0]
-  if (!first) return null
-  return {
-    slug: first.slug,
-    cover: first.coverUrl,
-    title: first.title,
-    text: first.subtitle ?? first.description,
-    label: 'מתחילים כאן',
-    playTo: `/app/play/${first.slug}`,
-    playLabel: 'ניגון',
-    meta: courseMeta(first),
-  }
-}
-
-function Billboard({ f }: { f: Feature }) {
+function Feature({ t }: { t: TrackListItem }) {
+  const teacher = t.instructors[0]
   return (
-    <section className="hero" aria-label={f.title}>
-      <div className="hero__art" aria-hidden="true">
-        <Cover slug={f.slug} src={f.cover} hero />
-      </div>
-      <div className="hero__shade" aria-hidden="true" />
-      <div className="hero__body">
-        <p className="hero__label">
-          <span className="hero__chip">מ</span>
-          {f.label}
-        </p>
-        <h1 className="hero__title">{f.title}</h1>
-        {f.meta && <p className="hero__meta">{f.meta}</p>}
-        {f.text && <p className="hero__text">{f.text}</p>}
-        {f.lesson && (
-          <div className="hero__lesson">
-            <span className="hero__lesson-title">{f.lesson.title}</span>
-            <Progress value={f.lesson.pct} label="מיקום בשיעור" />
-            {f.lesson.left && <span className="hero__lesson-left">{f.lesson.left}</span>}
-          </div>
+    <section className="feat" aria-label={t.title}>
+      <div className="feat__body">
+        {t.category && <p className="feat__kicker">{t.category.title}</p>}
+        <h1 className="feat__title">{t.title}</h1>
+        {(t.subtitle || t.description) && <p className="feat__text">{t.subtitle ?? t.description}</p>}
+        {teacher && (
+          <p className="feat__by">
+            {teacher.photoUrl && <img src={photo(teacher.photoUrl, 112, 112)} alt="" width={56} height={56} loading="lazy" />}
+            <span>
+              <strong>עם {teacher.displayName}</strong>
+              <span className="feat__meta">{teacher.headline ?? courseMeta(t)}</span>
+            </span>
+          </p>
         )}
-        <div className="hero__actions">
-          <Link to={f.playTo} state={{ intro: true }} className="btn btn--play btn--lg">
-            <Icon name="play" size={22} />
-            {f.playLabel}
+        <div className="feat__actions">
+          <Link to={`/app/play/${t.slug}`} state={{ intro: true }} className="btn btn--play btn--lg">
+            <Icon name="play" size={20} />
+            ניגון
           </Link>
-          <Link to={`/app/tracks/${f.slug}`} className="btn btn--ghost btn--lg">
-            <Icon name="info" size={22} />
-            מידע נוסף
+          <Link to={`/app/tracks/${t.slug}`} className="btn btn--ghost btn--lg">
+            <Icon name="info" size={20} />
+            על הקורס
           </Link>
         </div>
       </div>
+      <Link to={`/app/tracks/${t.slug}`} className="feat__art" tabIndex={-1} aria-hidden="true">
+        <Cover slug={t.slug} src={t.coverUrl} hero />
+      </Link>
     </section>
+  )
+}
+
+function Side({ categories, current }: { categories: TracksData['categories']; current: string }) {
+  return (
+    <aside className="mside" aria-label="קטגוריות">
+      <nav className="mside__list">
+        <Link to="/app" className="mside__item" aria-current={current === '' ? 'page' : undefined}>
+          <Icon name="sparkles" size={18} />
+          חדש ובשבילך
+        </Link>
+        {categories.map((c) => (
+          <Link key={c.slug} to={`/app?c=${c.slug}`} className="mside__item" aria-current={current === c.slug ? 'page' : undefined}>
+            <Icon name={categoryIcon(c.icon)} size={18} />
+            {c.title}
+            <span className="mside__count num">{c.count}</span>
+          </Link>
+        ))}
+      </nav>
+      <Link to="/app/tracks" className="mside__all">
+        כל הקורסים עם סינון <Icon name="chevronLeft" size={14} />
+      </Link>
+    </aside>
   )
 }
 
 function Skeleton() {
   return (
-    <main className="browse" aria-busy="true">
-      <div className="hero hero--skeleton shimmer" />
-      <div className="rows">
-        {[0, 1].map((r) => (
-          <div key={r} className="row">
-            <div className="row__title shimmer" style={{ width: 180, height: 22, borderRadius: 4 }} />
-            <div className="row__scroller">
-              {Array.from({ length: 6 }, (_, i) => (
-                <div key={i} className="card">
-                  <div className="card__box shimmer" style={{ aspectRatio: '16/9' }} />
-                </div>
-              ))}
-            </div>
-          </div>
+    <main className="mhome" aria-busy="true">
+      <div className="mside">
+        {Array.from({ length: 9 }, (_, i) => (
+          <div key={i} className="shimmer" style={{ height: 34, marginBlockEnd: 6 }} />
         ))}
+      </div>
+      <div className="mhome__main">
+        <div className="feat feat--skeleton shimmer" />
       </div>
     </main>
   )
@@ -117,33 +98,24 @@ export default function BrowsePage() {
   const list = useApi<TracksData>('/tracks')
   const events = useApi<EventsData>('/events?scope=upcoming')
   const now = useNow(30_000)
-
-  useEffect(() => {
-    document.title = 'הבריחה מהמטריקס'
-  }, [])
+  const [params] = useSearchParams()
 
   const tracks = useMemo(() => list.data?.tracks ?? [], [list.data])
-  const feature = useMemo(() => pickFeature(today.data, tracks), [today.data, tracks])
+  const categories = useMemo(() => (list.data?.categories ?? []).filter((c) => c.count > 0), [list.data])
+  const current = categories.find((c) => c.slug === params.get('c'))?.slug ?? ''
+  const currentCat = categories.find((c) => c.slug === current)
 
+  useEffect(() => {
+    document.title = currentCat ? `${currentCat.title} · הבריחה מהמטריקס` : 'הבריחה מהמטריקס'
+    window.scrollTo({ top: 0 })
+  }, [currentCat])
+
+  const feature = useMemo(() => pickFeature(today.data, tracks), [today.data, tracks])
   const shelves = useMemo(() => {
-    const going = tracks.filter((t) => t.started && t.progressPct < 100)
-    const fresh = tracks.filter((t) => !t.started)
-    const done = tracks.filter((t) => t.started && t.progressPct >= 100)
-    const byTeacher = new Map<string, { name: string; items: TrackListItem[] }>()
-    for (const t of tracks) {
-      for (const i of t.instructors) {
-        const g = byTeacher.get(i.id) ?? { name: i.displayName, items: [] }
-        g.items.push(t)
-        byTeacher.set(i.id, g)
-      }
-    }
-    const teachers = [...byTeacher.entries()].filter(([, g]) => g.items.length >= 2).map(([id, g]) => ({ id, ...g }))
     const latest = tracks.filter(isNew).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    const byCategory = (list.data?.categories ?? [])
-      .map((c) => ({ ...c, items: tracks.filter((t) => t.category?.slug === c.slug) }))
-      .filter((c) => c.items.length >= 2)
-    return { going, fresh, done, teachers, latest, byCategory }
-  }, [tracks, list.data])
+    const byCategory = categories.map((c) => ({ ...c, items: tracks.filter((t) => t.category?.slug === c.slug) })).filter((c) => c.items.length >= 2)
+    return { latest, byCategory }
+  }, [tracks, categories])
 
   if (list.loading || today.loading) return <Skeleton />
   if (list.error)
@@ -156,88 +128,60 @@ export default function BrowsePage() {
 
   const upcoming = events.data?.events.filter((e) => eventPhase(e, now) !== 'cancelled' && eventPhase(e, now) !== 'over') ?? []
   const newLessons = today.data?.newLessons ?? []
-  const categories = list.data?.categories ?? []
   const coverOf = new Map(tracks.map((t) => [t.slug, t.coverUrl]))
 
   return (
-    <main id="main" className="browse">
-      <Billboard f={feature} />
-      <div className="rows">
-        {shelves.going.length > 0 && (
-          <Row title="ממשיכים לצפות">
-            {shelves.going.map((t) => (
-              <CourseCard key={t.slug} track={t} />
-            ))}
-          </Row>
-        )}
-        {newLessons.length > 0 && (
-          <Row title="שיעורים חדשים">
-            {newLessons.map((l) => (
-              <LessonCard key={l.id} id={l.id} title={l.title} trackSlug={l.trackSlug} trackTitle={l.trackTitle} durationSec={l.durationSec} watchedPct={l.watchedPct} cover={coverOf.get(l.trackSlug)} />
-            ))}
-          </Row>
-        )}
-        {categories.length > 0 && (
-          <section className="row">
-            <h2 className="row__title">
-              <Link to="/app/tracks">
-                קטגוריות
-                <span className="row__more">
-                  לכל הרשימה <Icon name="chevronLeft" size={14} />
-                </span>
-              </Link>
-            </h2>
-            <Tiles categories={categories} />
-          </section>
-        )}
-        {shelves.latest.length > 0 && (
-          <Row title="חדש בפלטפורמה">
-            {shelves.latest.map((t) => (
-              <CourseCard key={t.slug} track={t} />
-            ))}
-          </Row>
-        )}
-        {shelves.byCategory.map((c) => (
-          <Row key={c.slug} title={c.title} to={`/app/tracks?c=${c.slug}`}>
-            {c.items.map((t) => (
-              <CourseCard key={t.slug} track={t} />
-            ))}
-          </Row>
-        ))}
-        {shelves.byCategory.length === 0 && (
-          <Row title="כל הקורסים" to="/app/tracks">
-            {tracks.map((t) => (
-              <CourseCard key={t.slug} track={t} />
-            ))}
-          </Row>
-        )}
-        {upcoming.length > 0 && (
-          <Row title="שיעורים חיים קרובים" to="/app/events">
-            {upcoming.map((e) => (
-              <EventCard key={e.id} event={e} live={eventPhase(e, now) === 'live'} />
-            ))}
-          </Row>
-        )}
-        {shelves.teachers.map((g) => (
-          <Row key={g.id} title={`הקורסים של ${g.name}`} to={`/app/instructors/${g.id}`}>
-            {g.items.map((t) => (
-              <CourseCard key={t.slug} track={t} />
-            ))}
-          </Row>
-        ))}
-        {shelves.fresh.length > 0 && shelves.fresh.length < tracks.length && (
-          <Row title="עוד לא התחלתם">
-            {shelves.fresh.map((t) => (
-              <CourseCard key={t.slug} track={t} />
-            ))}
-          </Row>
-        )}
-        {shelves.done.length > 0 && (
-          <Row title="לצפות שוב">
-            {shelves.done.map((t) => (
-              <CourseCard key={t.slug} track={t} />
-            ))}
-          </Row>
+    <main id="main" className="mhome">
+      <Side categories={categories} current={current} />
+      <div className="mhome__main">
+        {currentCat ? (
+          <>
+            <header className="mhome__head">
+              <h1>{currentCat.title}</h1>
+              <span className="muted num">{currentCat.count === 1 ? 'קורס אחד' : `${currentCat.count} קורסים`}</span>
+            </header>
+            <div className="grid mgrid">
+              {tracks
+                .filter((t) => t.category?.slug === current)
+                .map((t) => (
+                  <CourseCard key={t.slug} track={t} />
+                ))}
+            </div>
+          </>
+        ) : (
+          <>
+            <Feature t={feature} />
+            <div className="mrows">
+              {shelves.latest.length > 0 && (
+                <Row title="חדש בפלטפורמה">
+                  {shelves.latest.map((t) => (
+                    <CourseCard key={t.slug} track={t} />
+                  ))}
+                </Row>
+              )}
+              {newLessons.length > 0 && (
+                <Row title="שיעורים חדשים">
+                  {newLessons.map((l) => (
+                    <LessonCard key={l.id} id={l.id} title={l.title} trackSlug={l.trackSlug} trackTitle={l.trackTitle} durationSec={l.durationSec} cover={coverOf.get(l.trackSlug)} />
+                  ))}
+                </Row>
+              )}
+              {upcoming.length > 0 && (
+                <Row title="שיעורים חיים קרובים" to="/app/events">
+                  {upcoming.map((e) => (
+                    <EventCard key={e.id} event={e} live={eventPhase(e, now) === 'live'} />
+                  ))}
+                </Row>
+              )}
+              {shelves.byCategory.map((c) => (
+                <Row key={c.slug} title={`פופולרי ב${c.title}`} to={`/app?c=${c.slug}`}>
+                  {c.items.map((t) => (
+                    <CourseCard key={t.slug} track={t} />
+                  ))}
+                </Row>
+              ))}
+            </div>
+          </>
         )}
       </div>
     </main>

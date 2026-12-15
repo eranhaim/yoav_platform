@@ -34,6 +34,15 @@ function SearchBox() {
   const [q, setQ] = useState(onSearch ? (params.get('q') ?? '') : '')
   const input = useRef<HTMLInputElement>(null)
   const back = useRef('/app')
+  // Wide screens: the field is always open, as a long bar in the middle of the header.
+  const [wide, setWide] = useState(() => window.matchMedia('(min-width: 1101px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1101px)')
+    const on = () => setWide(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  const shown = open || wide
 
   useEffect(() => {
     if (!onSearch) {
@@ -50,7 +59,7 @@ function SearchBox() {
   }
 
   return (
-    <div className={`nsearch${open ? ' is-open' : ''}`} role="search">
+    <div className={`nsearch${shown ? ' is-open' : ''}`} role="search">
       <button
         type="button"
         className="nsearch__btn"
@@ -66,10 +75,10 @@ function SearchBox() {
         ref={input}
         className="nsearch__input"
         type="search"
-        placeholder="קורס או שיעור"
+        placeholder="חיפוש קורסים, מרצים ונושאים"
         aria-label="חיפוש קורס או שיעור"
         value={q}
-        tabIndex={open ? 0 : -1}
+        tabIndex={shown ? 0 : -1}
         onChange={(e) => change(e.target.value)}
         onBlur={() => !q && setOpen(false)}
         onKeyDown={(e) => {
@@ -180,8 +189,8 @@ export function Shell() {
             </Go>
           ))}
         </nav>
+        <SearchBox />
         <div className="nav__end">
-          <SearchBox />
           <a href="/app/notifications" className="nav__icon" aria-label={unread ? `התראות, ${unread} חדשות` : 'התראות'}>
             <Icon name="bell" size={21} />
             {unread > 0 && <span className="nav__dot num">{unread > 9 ? '9+' : unread}</span>}
