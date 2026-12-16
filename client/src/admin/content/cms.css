@@ -1154,6 +1154,7 @@
   padding-block-start: 8px;
 }
 .cms-course--new {
+  width: 100%;
   align-items: center;
   justify-content: center;
   gap: 8px;
