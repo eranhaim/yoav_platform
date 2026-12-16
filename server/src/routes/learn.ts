@@ -15,7 +15,7 @@ import { posterKey, readMaster, readVariant } from '../video/hls.ts'
 
 export const router = Router()
 
-/** A lesson counts as "done" for track progress when it was marked complete or mostly watched. */
+/** A lesson counts as "done" once 85% of it was watched (old manual marks still count). */
 const WATCHED_PCT = 85
 /** The Zoom link opens this long before the start. */
 const JOIN_EARLY_MS = 30 * 60_000
@@ -473,7 +473,7 @@ router.get('/lessons/:id', requireMember, async (req, res) => {
     prisma.lessonProgress.findFirst({ where: { userId: viewer.id }, select: { id: true } }),
   ])
 
-  // Viewing is recorded on open; completion is a separate, explicit act.
+  // Viewing is recorded on open; a lesson counts as watched at 85%.
   const own = await prisma.lessonProgress.upsert({
     where: { userId_lessonId: { userId: viewer.id, lessonId: lesson.id } },
     create: { userId: viewer.id, lessonId: lesson.id },
@@ -547,23 +547,6 @@ router.post('/lessons/:id/progress', requireMember, async (req, res) => {
   })
   await prisma.lessonProgress.updateMany({ where: { userId: viewer.id, lessonId: lesson.id, watchedPct: { lt: watchedPct } }, data: { watchedPct } })
   res.status(204).end()
-})
-
-const completeSchema = z.object({ done: z.boolean() })
-
-router.post('/lessons/:id/complete', requireMember, async (req, res) => {
-  const viewer = viewerOf(res)
-  const body = parseBody(completeSchema, req, res)
-  if (!body) return
-  const lesson = await lessonForViewer(viewer, param(req, 'id'), { id: true })
-  const completedAt = body.done ? new Date() : null
-  const row = await prisma.lessonProgress.upsert({
-    where: { userId_lessonId: { userId: viewer.id, lessonId: lesson.id } },
-    create: { userId: viewer.id, lessonId: lesson.id, completedAt },
-    update: { completedAt },
-    select: { completedAt: true, watchedPct: true, positionSec: true },
-  })
-  res.json({ progress: row })
 })
 
 // ---------- Video playback (HLS) ----------

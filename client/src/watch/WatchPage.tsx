@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { CoinIntro } from '../intro/CoinIntro'
-import { api, errorMessage } from '../lib/api'
+import { api } from '../lib/api'
 import { WATCHED_PCT, type LessonData } from '../lib/learn'
 import { minutesLabel } from '../lib/time'
 import { useApi } from '../lib/useApi'
@@ -19,9 +19,8 @@ function fileSize(bytes: number): string {
 function Lesson({ data, autoPlay }: { data: LessonData; autoPlay: boolean }) {
   const navigate = useNavigate()
   const { lesson, track, module, video, next, prev, siblings, assets, instructor } = data
-  const [completedAt, setCompletedAt] = useState(data.progress.completedAt)
-  const [busy, setBusy] = useState(false)
-  const [note, setNote] = useState('')
+  // A lesson counts as watched at WATCHED_PCT; the bar fills while the video plays.
+  const [ownPct, setOwnPct] = useState(data.progress.watchedPct)
   const backTo = track ? `/app/tracks/${track.slug}` : '/app'
 
   useEffect(() => {
@@ -30,28 +29,17 @@ function Lesson({ data, autoPlay }: { data: LessonData; autoPlay: boolean }) {
 
   const report = useCallback(
     (r: PlayerReport, last?: boolean) => {
+      setOwnPct((p) => Math.max(p, r.watchedPct))
       void api(`/lessons/${lesson.id}/progress`, { method: 'POST', body: r, keepalive: last }).catch(() => undefined)
     },
     [lesson.id],
   )
 
-  async function toggleDone() {
-    setBusy(true)
-    setNote('')
-    try {
-      const out = await api<{ progress: { completedAt: string | null } }>(`/lessons/${lesson.id}/complete`, { body: { done: !completedAt } })
-      setCompletedAt(out.progress.completedAt)
-    } catch (err) {
-      setNote(errorMessage(err))
-    } finally {
-      setBusy(false)
-    }
-  }
-
   const goNext = next ? { title: next.title, go: () => navigate(`/app/lessons/${next.id}`) } : null
   const subtitle = [track?.title, module?.title].filter(Boolean).join(' · ')
   const ready = video.status === 'READY' && !!video.src
-  const doneCount = siblings.filter((s) => (s.id === lesson.id ? !!completedAt : !!s.completedAt) || s.watchedPct >= WATCHED_PCT).length
+  const isDone = (s: (typeof siblings)[number]) => !!s.completedAt || (s.id === lesson.id ? Math.max(ownPct, s.watchedPct) : s.watchedPct) >= WATCHED_PCT
+  const doneCount = siblings.filter(isDone).length
 
   return (
     <div className="watch">
@@ -129,13 +117,8 @@ function Lesson({ data, autoPlay }: { data: LessonData; autoPlay: boolean }) {
                   </span>
                 )}
               </nav>
-              <button type="button" className={`wdone${completedAt ? ' is-done' : ''}`} onClick={() => void toggleDone()} disabled={busy} aria-pressed={!!completedAt}>
-                {busy ? <Spinner small /> : <Icon name="check" size={18} />}
-                {completedAt ? 'הושלם' : 'סימון כהושלם'}
-              </button>
             </div>
           </div>
-          {note && <p className="form-error">{note}</p>}
 
           {instructor && (
             <Link to={`/app/instructors/${instructor.id}`} className="watch__teacher">
@@ -196,7 +179,7 @@ function Lesson({ data, autoPlay }: { data: LessonData; autoPlay: boolean }) {
               </div>
               <ol>
                 {siblings.map((s, i) => {
-                  const done = s.id === lesson.id ? !!completedAt || s.watchedPct >= WATCHED_PCT : !!s.completedAt || s.watchedPct >= WATCHED_PCT
+                  const done = isDone(s)
                   const current = s.id === lesson.id
                   return (
                     <li key={s.id}>

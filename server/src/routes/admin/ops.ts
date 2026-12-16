@@ -363,7 +363,8 @@ router.get('/members/:id', requireRole('ADMIN', 'SUPPORT'), async (req, res) => 
       select: { id: true, provider: true, type: true, occurredAt: true, amountAgorot: true, applied: true, note: true, subscriptionId: true, createdAt: true },
     }),
     prisma.lessonProgress.count({ where: { userId: id } }),
-    prisma.lessonProgress.count({ where: { userId: id, completedAt: { not: null } } }),
+    // Watched = 85% of the video (or an old manual mark).
+    prisma.lessonProgress.count({ where: { userId: id, OR: [{ completedAt: { not: null } }, { watchedPct: { gte: 85 } }] } }),
     prisma.lessonProgress.findFirst({ where: { userId: id }, orderBy: { lastViewedAt: 'desc' }, select: { lastViewedAt: true, lesson: { select: { id: true, title: true } } } }),
     trackIds.length ? prisma.track.findMany({ where: { id: { in: trackIds } }, select: { id: true, title: true } }) : [],
     eventIds.length ? prisma.event.findMany({ where: { id: { in: eventIds } }, select: { id: true, title: true, startsAt: true } }) : [],
