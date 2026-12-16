@@ -14,6 +14,7 @@ import { router as billingRouter } from './routes/billing.ts'
 import { router as communityRouter } from './routes/community.ts'
 import { router as bunnyRouter } from './routes/bunny.ts'
 import { router as learnRouter } from './routes/learn.ts'
+import { router as mediaRouter } from './routes/media.ts'
 import { router as mentoringRouter } from './routes/mentoring.ts'
 import { router as publicRouter } from './routes/public.ts'
 
@@ -35,6 +36,7 @@ app.get('/api/health', async (_req, res) => {
   res.json({ ok: true })
 })
 
+app.use('/api', mediaRouter)
 app.use('/api', publicRouter)
 app.use('/api', authRouter)
 app.use('/api', billingRouter)

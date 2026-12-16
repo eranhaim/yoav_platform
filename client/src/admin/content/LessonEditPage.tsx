@@ -60,7 +60,7 @@ export default function LessonEditPage() {
     return (
       <Page className="cms">
         {status === 404 || status === 403 ? (
-          <Empty icon="video" title={status === 404 ? 'השיעור לא נמצא' : 'אין לך גישה לשיעור הזה'} action={<Link to="/admin/content" className="btn">לכל המסלולים</Link>} />
+          <Empty icon="video" title={status === 404 ? 'השיעור לא נמצא' : 'אין לך גישה לשיעור הזה'} action={<Link to="/admin/content" className="btn">לכל הקורסים</Link>} />
         ) : (
           <LoadError message={error ?? 'הטעינה נכשלה'} onRetry={reload} />
         )}

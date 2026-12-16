@@ -77,7 +77,7 @@ export default function InstructorsPage() {
             </button>
           }
         >
-          צרו פרופיל, שייכו אותו למסלולים, ואם יש למדריך חשבון באתר, קשרו אותו כדי לתת לו הרשאת עריכה במסלולים שלו.
+          צרו פרופיל, שייכו אותו לקורסים, ואם יש למדריך חשבון באתר, קשרו אותו כדי לתת לו הרשאת עריכה בקורסים שלו.
         </Empty>
       ) : (
         <Stagger className="grid cms-instructors" style={{ '--min': '300px' } as CSSProperties} gap={0.05}>
@@ -120,7 +120,7 @@ export default function InstructorsPage() {
                   ))}
                 </ul>
               ) : (
-                <p className="tiny faint">לא משויך למסלולים</p>
+                <p className="tiny faint">לא משויך לקורסים</p>
               )}
 
               <dl className="cms-track__counts">
@@ -224,9 +224,9 @@ function InstructorModal({
         <TextArea label="ביוגרפיה" value={form.bio} onChange={set('bio')} error={errors.bio} rows={5} maxLength={4000} hint="רק טקסט שהמדריך אישר." />
 
         <fieldset className="cms-fieldset stack">
-          <legend className="field__label">מסלולים</legend>
+          <legend className="field__label">קורסים</legend>
           {tracks.length ? (
-            <div className="chips" role="group" aria-label="מסלולים של המדריך">
+            <div className="chips" role="group" aria-label="קורסים של המדריך">
               {tracks.map((t) => (
                 <button key={t.id} type="button" className="chip" aria-pressed={form.trackIds.includes(t.id)} onClick={() => toggleTrack(t.id)}>
                   {form.trackIds.includes(t.id) && <Icon name="check" size={14} />}
@@ -235,7 +235,7 @@ function InstructorModal({
               ))}
             </div>
           ) : (
-            <p className="small muted">עדיין אין מסלולים.</p>
+            <p className="small muted">עדיין אין קורסים.</p>
           )}
           {errors.trackIds && <span className="field__error">{errors.trackIds}</span>}
         </fieldset>
@@ -249,10 +249,10 @@ function InstructorModal({
           error={errors.userEmail}
           maxLength={160}
           placeholder="name@example.com"
-          hint="אופציונלי. חשבון קיים מקבל הרשאת מדריך במסלולים שנבחרו. השאירו ריק כדי לנתק."
+          hint="אופציונלי. חשבון קיים מקבל הרשאת מדריך בקורסים שנבחרו. השאירו ריק כדי לנתק."
         />
         {linkChange && instructor?.user && !form.userEmail.trim() && (
-          <p className="tiny cms-dirty">ניתוק החשבון מסיר ממנו את הרשאות המדריך במסלולים האלה.</p>
+          <p className="tiny cms-dirty">ניתוק החשבון מסיר ממנו את הרשאות המדריך בקורסים האלה.</p>
         )}
 
         <Checkbox checked={form.published} onChange={(e) => setForm((f) => ({ ...f, published: e.target.checked }))}>

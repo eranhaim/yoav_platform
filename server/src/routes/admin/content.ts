@@ -1,6 +1,6 @@
 import type { ContentStatus, EventStatus, MentoringStatus, Prisma } from '@prisma/client'
 import { randomBytes } from 'node:crypto'
-import { Router, type Response } from 'express'
+import express, { Router, type Response } from 'express'
 import { z } from 'zod'
 import { canEditTrack, canPublish, hasRole, instructorTrackIds, type Viewer } from '../../access.ts'
 import { audit } from '../../audit.ts'
@@ -9,7 +9,8 @@ import { isUniqueViolation, prisma } from '../../db.ts'
 import { messageModerated } from '../../realtime.ts'
 import { forbidden, HttpError, notFound, pageOf, param, parseBody, parseQuery } from '../../http.ts'
 import { activeMemberIds, notify, notifyMany } from '../../notify.ts'
-import { deleteObjects, headObject, listObjects, signedUploadUrl, storageEnabled } from '../../storage.ts'
+import { deleteObject, deleteObjects, headObject, listObjects, putObject, signedUploadUrl, storageEnabled } from '../../storage.ts'
+import { COVER_PATH, coverKeyOf, imageTypeOf } from '../media.ts'
 import { bunnyEnabled, bunnyPrefix, createVideo, deleteVideo, getVideo, guidOf, isBunnyPrefix, isGuid, reencodeVideo, tusAuth } from '../../video/bunny.ts'
 import { syncBunnyLesson } from '../../video/bunny-sync.ts'
 
@@ -197,6 +198,7 @@ router.get('/tracks', async (_req, res) => {
       subtitle: t.subtitle,
       status: t.status,
       order: t.order,
+      coverUrl: t.coverUrl,
       instructors: t.instructors,
       modules: t._count.modules,
       events: t._count.events,
@@ -210,12 +212,21 @@ router.get('/tracks', async (_req, res) => {
   })
 })
 
+const slugSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9][a-z0-9-]{1,39}$/, 'אותיות באנגלית קטנות, ספרות ומקפים (2–40 תווים)')
+
 const trackCreateSchema = z.object({
+  // Optional: without one, the server makes it from the title (or a random one for a Hebrew title).
   slug: z
     .string()
     .trim()
-    .toLowerCase()
-    .regex(/^[a-z0-9][a-z0-9-]{1,39}$/, 'אותיות באנגלית קטנות, ספרות ומקפים (2–40 תווים)'),
+    .max(40)
+    .optional()
+    .transform((v) => v || undefined)
+    .pipe(slugSchema.optional()),
   title: z.string().trim().min(2, 'שם קצר מדי').max(80),
   subtitle: optText(160),
   description: optText(4000),
@@ -225,7 +236,7 @@ const coverUrlSchema = z
   .string()
   .trim()
   .max(500)
-  .refine((v) => v === '' || /^https:\/\/[^\s"'<>]+$/.test(v), 'קישור https מלא')
+  .refine((v) => v === '' || /^https:\/\/[^\s"'<>]+$/.test(v) || coverKeyOf(v) !== null, 'קישור https מלא')
   .transform((v) => v || null)
   .nullable()
 
@@ -237,13 +248,30 @@ async function assertSlugFree(slug: string, exceptId: string | null): Promise<vo
   if (other && other.id !== exceptId) throw slugTaken()
 }
 
+/** A free slug from the title: English letters and digits only, else "course-xxxxxx". */
+async function freeSlug(title: string): Promise<string> {
+  const base = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 30)
+    .replace(/-+$/, '')
+  for (let i = 0; i < 5; i++) {
+    const tail = randomBytes(4).toString('hex').slice(0, 6)
+    const slug = base.length >= 3 && i === 0 ? base : `${base.length >= 3 ? base : 'course'}-${tail}`
+    if (!(await prisma.track.findUnique({ where: { slug }, select: { id: true } }))) return slug
+  }
+  return `course-${randomBytes(6).toString('hex')}`
+}
+
 router.post('/tracks', requireRole('ADMIN', 'CONTENT'), async (req, res) => {
   const body = parseBody(trackCreateSchema, req, res)
   if (!body) return
-  await assertSlugFree(body.slug, null)
+  const slug = body.slug ?? (await freeSlug(body.title))
+  if (body.slug) await assertSlugFree(body.slug, null)
   const last = await prisma.track.aggregate({ _max: { order: true } })
   try {
-    const track = await prisma.track.create({ data: { ...body, order: (last._max.order ?? -1) + 1 } })
+    const track = await prisma.track.create({ data: { ...body, slug, order: (last._max.order ?? -1) + 1 } })
     await audit(req, res, 'track.create', 'Track', track.id, { slug: track.slug })
     res.status(201).json({ track })
   } catch (err) {
@@ -304,7 +332,7 @@ router.get('/tracks/:id', async (req, res) => {
 })
 
 const trackPatchSchema = z.object({
-  slug: trackCreateSchema.shape.slug.optional(),
+  slug: slugSchema.optional(),
   title: trackCreateSchema.shape.title.optional(),
   subtitle: optText(160),
   description: optText(4000),
@@ -330,6 +358,8 @@ router.patch('/tracks/:id', async (req, res) => {
   if (body.slug !== undefined && body.slug !== track.slug) await assertSlugFree(body.slug, track.id)
   try {
     const updated = await prisma.track.update({ where: { id: track.id }, data: body })
+    const oldCover = body.coverUrl !== undefined && body.coverUrl !== track.coverUrl && track.coverUrl ? coverKeyOf(track.coverUrl) : null
+    if (oldCover) await deleteObject(oldCover).catch((err: unknown) => console.warn(`Could not delete ${oldCover}`, err))
     if (body.status !== undefined && body.status !== track.status) {
       await audit(req, res, 'track.status', 'Track', track.id, { from: track.status, to: body.status })
     } else {
@@ -340,6 +370,26 @@ router.patch('/tracks/:id', async (req, res) => {
     if (isUniqueViolation(err)) throw slugTaken()
     throw err
   }
+})
+
+/**
+ * Cover image upload: the raw image is the body (the browser shrinks it first).
+ * It is kept in the private bucket and served by /api/media/covers (see routes/media.ts).
+ */
+router.post('/tracks/:id/cover', express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '6mb' }), async (req, res) => {
+  const { track } = await trackFor(res, param(req, 'id'), 'edit')
+  if (!storageEnabled) throw new HttpError(503, 'אחסון הקבצים לא מוגדר')
+  const bytes = Buffer.isBuffer(req.body) ? req.body : null
+  const type = bytes ? imageTypeOf(bytes) : null
+  if (!bytes || !type) throw new HttpError(400, 'יש לבחור תמונה מסוג JPG, PNG או WEBP')
+  const key = `covers/${track.id}/${randomPart()}.${type.ext}`
+  await putObject(key, bytes, type.mime)
+  const coverUrl = `${COVER_PATH}${key.slice('covers/'.length)}`
+  const updated = await prisma.track.update({ where: { id: track.id }, data: { coverUrl } })
+  const oldKey = track.coverUrl ? coverKeyOf(track.coverUrl) : null
+  if (oldKey) await deleteObject(oldKey).catch((err: unknown) => console.warn(`Could not delete ${oldKey}`, err))
+  await audit(req, res, 'track.cover', 'Track', track.id, { bytes: bytes.length })
+  res.status(201).json({ track: updated })
 })
 
 // ---------------------------------------------------------------------------------------------

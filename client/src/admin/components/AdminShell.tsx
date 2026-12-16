@@ -28,7 +28,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: 'תוכן',
     items: [
-      { to: '/admin/content', label: 'מסלולים ושיעורים', icon: 'layers' },
+      { to: '/admin/content', label: 'קורסים ותכנים', icon: 'layers' },
       { to: '/admin/events', label: 'שיעורים חיים', icon: 'video' },
       { to: '/admin/instructors', label: 'מדריכים', icon: 'star', roles: ['ADMIN', 'CONTENT'] },
       { to: '/admin/community', label: 'קהילה ודיווחים', icon: 'chat', roles: ['ADMIN', 'CONTENT', 'SUPPORT'] },

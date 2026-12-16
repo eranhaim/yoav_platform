@@ -13,6 +13,8 @@ type Options = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   /** Sent as JSON. */
   body?: unknown
+  /** Sent as is, with its own type as the Content-Type (for example an image). */
+  raw?: Blob
   signal?: AbortSignal
   /** The request goes on after the page closes (small bodies only). */
   keepalive?: boolean
@@ -22,10 +24,13 @@ type Options = {
 export const UNAUTHORIZED_EVENT = 'mx:unauthorized'
 
 export async function api<T = unknown>(path: string, options: Options = {}): Promise<T> {
-  const method = options.method ?? (options.body !== undefined ? 'POST' : 'GET')
+  const method = options.method ?? (options.body !== undefined || options.raw ? 'POST' : 'GET')
   const headers: Record<string, string> = {}
   let body: BodyInit | undefined
-  if (options.body !== undefined) {
+  if (options.raw) {
+    body = options.raw
+    headers['Content-Type'] = options.raw.type || 'application/octet-stream'
+  } else if (options.body !== undefined) {
     body = JSON.stringify(options.body)
     headers['Content-Type'] = 'application/json'
   }

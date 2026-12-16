@@ -111,7 +111,7 @@ export default function MentoringQueuePage() {
                     <tr>
                       <th scope="col">נשלחה</th>
                       <th scope="col">מבקש</th>
-                      <th scope="col">מסלול</th>
+                      <th scope="col">קורס</th>
                       <th scope="col">סוג מפגש</th>
                       <th scope="col">סטטוס</th>
                       <th scope="col">מלווה</th>
@@ -333,7 +333,7 @@ function RequestDetail({
           </div>
         )}
         <div>
-          <dt>מסלול</dt>
+          <dt>קורס</dt>
           <dd>{item.track?.title ?? 'כללי'}</dd>
         </div>
         <div>

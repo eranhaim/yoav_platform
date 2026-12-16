@@ -260,7 +260,7 @@ function EventModal({
     if (!form.startsAt || !fromIsraelInput(form.startsAt)) local.startsAt = 'יש לבחור תאריך ושעה'
     if (!/^\d+$/.test(form.durationMin)) local.durationMin = 'מספר דקות שלם'
     if (form.capacity.trim() && !/^\d+$/.test(form.capacity.trim())) local.capacity = 'מספר שלם או ריק'
-    if (!allowGeneral && !form.trackId) local.trackId = 'יש לבחור מסלול'
+    if (!allowGeneral && !form.trackId) local.trackId = 'יש לבחור קורס'
     if (Object.keys(local).length) {
       setErrors(local)
       return
@@ -316,7 +316,7 @@ function EventModal({
         <div className="cms-form-grid">
           <TextField label="מועד (שעון ישראל)" type="datetime-local" ltr value={form.startsAt} onChange={set('startsAt')} error={errors.startsAt} required />
           <TextField label="משך בדקות" type="number" inputMode="numeric" min={10} max={600} ltr value={form.durationMin} onChange={set('durationMin')} error={errors.durationMin} />
-          <Select label="מסלול" value={form.trackId} onChange={set('trackId')} options={trackOptions} error={errors.trackId} />
+          <Select label="קורס" value={form.trackId} onChange={set('trackId')} options={trackOptions} error={errors.trackId} />
           <Select label="מדריך" value={form.instructorId} onChange={set('instructorId')} options={instructorOptions} error={errors.instructorId} />
           <TextField label="מספר משתתפים מרבי" type="number" inputMode="numeric" min={1} ltr value={form.capacity} onChange={set('capacity')} error={errors.capacity} hint="ריק: ללא הגבלה" />
           <TextField label="מארח אחראי" value={form.hostName} onChange={set('hostName')} error={errors.hostName} maxLength={80} />
