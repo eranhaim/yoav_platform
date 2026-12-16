@@ -40,7 +40,7 @@
 		Strict-Transport-Security "max-age=31536000"
 		# Video segments, posters and uploads go to/from the private Vultr Object Storage bucket (presigned URLs).
 		# hls.js runs its demuxer in a blob: worker and plays through MediaSource (blob:).
-		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.vultrobjects.com https://images.unsplash.com; media-src 'self' blob: https://*.vultrobjects.com; connect-src 'self' https://*.vultrobjects.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.vultrobjects.com https://*.b-cdn.net https://images.unsplash.com; media-src 'self' blob: https://*.vultrobjects.com https://*.b-cdn.net; connect-src 'self' https://*.vultrobjects.com https://*.b-cdn.net https://video.bunnycdn.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 		-Server
 	}
 }

@@ -7,6 +7,7 @@ import { requireMember, requireUser, viewerOf } from '../auth/guards.ts'
 import { prisma } from '../db.ts'
 import { HttpError, notFound, pageOf, param, parseBody, parseQuery } from '../http.ts'
 import { signedUrl, storageEnabled } from '../storage.ts'
+import { bunnyEnabled, guidOf, isBunnyPrefix, playbackUrl } from '../video/bunny.ts'
 import { posterKey, readMaster, readVariant } from '../video/hls.ts'
 
 // The learning area: today, tracks, lessons, video playback, progress, live events, instructors, search.
@@ -572,12 +573,20 @@ const PLAYLIST_TYPE = 'application/vnd.apple.mpegurl'
 async function readyVideo(res: Response, id: string): Promise<string> {
   const viewer = viewerOf(res)
   const lesson = await lessonForViewer(viewer, id, { videoStatus: true, videoPrefix: true })
-  if (!storageEnabled || lesson.videoStatus !== 'READY' || !lesson.videoPrefix) throw notFound('הווידאו')
+  if (lesson.videoStatus !== 'READY' || !lesson.videoPrefix) throw notFound('הווידאו')
+  if (!(isBunnyPrefix(lesson.videoPrefix) ? bunnyEnabled : storageEnabled)) throw notFound('הווידאו')
   return lesson.videoPrefix
 }
 
 router.get('/lessons/:id/hls/master.m3u8', requireMember, async (req, res) => {
   const prefix = await readyVideo(res, param(req, 'id'))
+  if (isBunnyPrefix(prefix)) {
+    // Bunny's CDN serves the playlists and segments. The player follows the redirect and
+    // resolves the relative URIs against the signed URL, so they carry the same token.
+    res.set('Cache-Control', 'private, no-store')
+    res.redirect(302, playbackUrl(guidOf(prefix), 'playlist.m3u8'))
+    return
+  }
   const text = await readMaster(prefix)
   if (text === null) throw notFound('הווידאו')
   res.set({ 'Content-Type': PLAYLIST_TYPE, 'Cache-Control': 'private, no-store' }).send(text)
@@ -585,6 +594,7 @@ router.get('/lessons/:id/hls/master.m3u8', requireMember, async (req, res) => {
 
 router.get('/lessons/:id/hls/:variant/index.m3u8', requireMember, async (req, res) => {
   const prefix = await readyVideo(res, param(req, 'id'))
+  if (isBunnyPrefix(prefix)) throw notFound('הווידאו')
   const text = await readVariant(prefix, param(req, 'variant'))
   if (text === null) throw notFound('הווידאו')
   res.set({ 'Content-Type': PLAYLIST_TYPE, 'Cache-Control': 'private, no-store' }).send(text)
@@ -593,7 +603,7 @@ router.get('/lessons/:id/hls/:variant/index.m3u8', requireMember, async (req, re
 router.get('/lessons/:id/poster', requireMember, async (req, res) => {
   const prefix = await readyVideo(res, param(req, 'id'))
   res.set('Cache-Control', 'private, max-age=600')
-  res.redirect(302, await signedUrl(posterKey(prefix)))
+  res.redirect(302, isBunnyPrefix(prefix) ? playbackUrl(guidOf(prefix), 'thumbnail.jpg') : await signedUrl(posterKey(prefix)))
 })
 
 router.get('/assets/:id/download', requireMember, async (req, res) => {

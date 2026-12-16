@@ -74,3 +74,44 @@ export function assetTypeOf(file: File): string {
 
 export const MAX_VIDEO_BYTES = 8 * 1024 ** 3
 export const MAX_ASSET_BYTES = 200 * 1024 ** 2
+
+export type TusTicket = { endpoint: string; headers: Record<string, string> }
+
+/**
+ * Uploads a video to Bunny Stream over TUS, in 50 MB chunks that resume after a short network drop.
+ * The headers come signed from our server, so the Bunny API key never reaches the browser.
+ */
+export async function uploadToBunny(ticket: TusTicket, file: File, title: string, options: UploadOptions = {}): Promise<void> {
+  const { onProgress, signal } = options
+  if (signal?.aborted) throw new DOMException('Upload cancelled', 'AbortError')
+  const { Upload } = await import('tus-js-client')
+  await new Promise<void>((resolve, reject) => {
+    const upload = new Upload(file, {
+      endpoint: ticket.endpoint,
+      headers: ticket.headers,
+      metadata: { filetype: file.type || 'video/mp4', title },
+      chunkSize: 50 * 1024 ** 2,
+      retryDelays: [0, 3000, 10000, 30000, 60000],
+      onProgress: (loaded, total) => {
+        if (total > 0) onProgress?.(loaded / total, loaded, total)
+      },
+      onSuccess: () => {
+        onProgress?.(1, file.size, file.size)
+        resolve()
+      },
+      onError: (err) => {
+        const status = (err as { originalResponse?: { getStatus(): number } | null }).originalResponse?.getStatus()
+        reject(new UploadError(status === 401 || status === 403 ? 'תוקף אישור ההעלאה פג. נסו שוב.' : 'ההעלאה נקטעה. בדקו את החיבור לאינטרנט ונסו שוב.'))
+      },
+    })
+    signal?.addEventListener(
+      'abort',
+      () => {
+        void upload.abort(true).catch(() => undefined)
+        reject(new DOMException('Upload cancelled', 'AbortError'))
+      },
+      { once: true },
+    )
+    upload.start()
+  })
+}

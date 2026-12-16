@@ -24,6 +24,13 @@ const schema = z.object({
   S3_SECRET_KEY: optional(z.string()),
   S3_BUCKET: optional(z.string()),
 
+  // Bunny Stream (video). When the library id, API key and CDN host are set, lesson videos go to Bunny.
+  // BUNNY_STREAM_TOKEN_KEY is the library's CDN token authentication key; without it, playback URLs are unsigned.
+  BUNNY_STREAM_LIBRARY_ID: optional(z.string().regex(/^\d+$/, 'digits only')),
+  BUNNY_STREAM_API_KEY: optional(z.string()),
+  BUNNY_STREAM_CDN_HOST: optional(z.string().regex(/^[a-z0-9.-]+$/i, 'a host name, without https://')),
+  BUNNY_STREAM_TOKEN_KEY: optional(z.string()),
+
   // Payments. "test" is a built-in sandbox provider: no real money, same webhook path as a real one.
   // "grow" is Grow (formerly Meshulam). Its sandbox is https://sandbox.meshulam.co.il.
   BILLING_PROVIDER: withDefault(z.enum(['test', 'grow']).default('test')),

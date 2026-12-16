@@ -10,7 +10,7 @@ import { useApi } from '../../lib/useApi'
 import { formatBytes, fromIsraelInput, toIsraelInput, VIDEO_STATUS } from './helpers'
 import { useConfirm, useLeaveWarning } from './hooks'
 import { Crumbs, Notice } from './shared'
-import { assetTypeOf, isAbort, MAX_ASSET_BYTES, MAX_VIDEO_BYTES, uploadToSignedUrl, videoTypeOf } from './upload'
+import { assetTypeOf, isAbort, MAX_ASSET_BYTES, MAX_VIDEO_BYTES, uploadToBunny, uploadToSignedUrl, videoTypeOf, type TusTicket } from './upload'
 import './cms.css'
 
 type Job = { id: string; status: string; attempts: number; error: string | null; createdAt: string; startedAt: string | null; finishedAt: string | null }
@@ -40,8 +40,10 @@ type LessonOut = {
   canPublish: boolean
   canDelete: boolean
   storage: boolean
+  videoUpload: boolean
 }
 type Signed = { uploadUrl: string; key: string; contentType: string }
+type VideoTicket = { provider: 'bunny'; key: string; contentType: string; tus: TusTicket } | ({ provider?: 's3' } & Signed)
 
 const STATUS_OPTIONS = ['DRAFT', 'SCHEDULED', 'PUBLISHED', 'ARCHIVED'].map((s) => ({ value: s, label: CONTENT_STATUS[s] ?? s }))
 
@@ -119,7 +121,7 @@ export default function LessonEditPage() {
       <div className="cms-layout">
         <Stagger className="cms-layout__main stack">
           <Rise>
-            <VideoPanel key={lesson.id} lessonId={lesson.id} initial={{ videoStatus: lesson.videoStatus, videoError: lesson.videoError, durationSec: lesson.durationSec, job: data.job }} canEdit={data.canEdit} storage={data.storage} />
+            <VideoPanel key={lesson.id} lessonId={lesson.id} initial={{ videoStatus: lesson.videoStatus, videoError: lesson.videoError, durationSec: lesson.durationSec, job: data.job }} canEdit={data.canEdit} storage={data.videoUpload} />
           </Rise>
           <Rise>
             <LessonForm key={lesson.updatedAt} data={data} onSaved={(next) => setData({ ...data, lesson: { ...data.lesson, ...next } })} />
@@ -310,15 +312,18 @@ function VideoPanel({ lessonId, initial, canEdit, storage }: { lessonId: string;
     ctrlRef.current = ctrl
     setUpload({ name: file.name, size: file.size, loaded: 0, progress: 0, phase: 'sign' })
     try {
-      const signed = await api<Signed>(`/admin/lessons/${lessonId}/video/upload-url`, {
+      const signed = await api<VideoTicket>(`/admin/lessons/${lessonId}/video/upload-url`, {
         body: { fileName: file.name.slice(0, 200), contentType, sizeBytes: file.size },
         signal: ctrl.signal,
       })
       setUpload((u) => u && { ...u, phase: 'put' })
-      await uploadToSignedUrl(signed.uploadUrl, file, signed.contentType, {
+      const progress = {
         signal: ctrl.signal,
-        onProgress: (fraction, loaded) => setUpload((u) => (u && Math.floor(fraction * 200) !== Math.floor(u.progress * 200) ? { ...u, progress: fraction, loaded } : u)),
-      })
+        onProgress: (fraction: number, loaded: number) =>
+          setUpload((u) => (u && Math.floor(fraction * 200) !== Math.floor(u.progress * 200) ? { ...u, progress: fraction, loaded } : u)),
+      }
+      if (signed.provider === 'bunny') await uploadToBunny(signed.tus, file, file.name.slice(0, 200), progress)
+      else await uploadToSignedUrl(signed.uploadUrl, file, signed.contentType, progress)
       setUpload((u) => u && { ...u, phase: 'confirm', progress: 1, loaded: file.size })
       const out = await api<VideoState>(`/admin/lessons/${lessonId}/video/confirm`, { body: { key: signed.key } })
       setVideo(out)
@@ -401,7 +406,7 @@ function VideoPanel({ lessonId, initial, canEdit, storage }: { lessonId: string;
         <StatusBadge status={upload ? 'PROCESSING' : video.videoStatus} labels={upload ? { PROCESSING: 'בהעלאה' } : VIDEO_STATUS} />
       </div>
 
-      {!storage && <Notice tone="warn">אחסון הקבצים לא מוגדר בשרת, ולכן אי אפשר להעלות סרטונים כרגע.</Notice>}
+      {!storage && <Notice tone="warn">אחסון הווידאו לא מוגדר בשרת, ולכן אי אפשר להעלות סרטונים כרגע.</Notice>}
 
       {upload ? (
         <div className="cms-upload" aria-live="polite">

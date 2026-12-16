@@ -12,6 +12,7 @@ import { router as adminOpsRouter } from './routes/admin/ops.ts'
 import { router as authRouter } from './routes/auth.ts'
 import { router as billingRouter } from './routes/billing.ts'
 import { router as communityRouter } from './routes/community.ts'
+import { router as bunnyRouter } from './routes/bunny.ts'
 import { router as learnRouter } from './routes/learn.ts'
 import { router as mentoringRouter } from './routes/mentoring.ts'
 import { router as publicRouter } from './routes/public.ts'
@@ -37,6 +38,7 @@ app.get('/api/health', async (_req, res) => {
 app.use('/api', publicRouter)
 app.use('/api', authRouter)
 app.use('/api', billingRouter)
+app.use('/api', bunnyRouter)
 app.use('/api', learnRouter)
 app.use('/api', communityRouter)
 app.use('/api', mentoringRouter)

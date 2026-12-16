@@ -10,6 +10,8 @@ import { messageModerated } from '../../realtime.ts'
 import { forbidden, HttpError, notFound, pageOf, param, parseBody, parseQuery } from '../../http.ts'
 import { activeMemberIds, notify, notifyMany } from '../../notify.ts'
 import { deleteObjects, headObject, listObjects, signedUploadUrl, storageEnabled } from '../../storage.ts'
+import { bunnyEnabled, bunnyPrefix, createVideo, deleteVideo, getVideo, guidOf, isBunnyPrefix, isGuid, reencodeVideo, tusAuth } from '../../video/bunny.ts'
+import { syncBunnyLesson } from '../../video/bunny-sync.ts'
 
 // Mounted at /api/admin behind requireAdminArea. Every handler checks its own scope.
 // Catalog (tracks, modules, lessons), video upload, assets, instructors, live events,
@@ -45,6 +47,15 @@ function contentTeam(v: Viewer): boolean {
 function requireStorage(): void {
   if (!storageEnabled) throw new HttpError(503, 'אחסון הקבצים לא מוגדר')
 }
+
+/** Lesson video goes to Bunny Stream when it is set up, else to the bucket and the worker. */
+const videoUploadEnabled = () => bunnyEnabled || storageEnabled
+function requireVideoUpload(): void {
+  if (!videoUploadEnabled()) throw new HttpError(503, 'אחסון הווידאו לא מוגדר')
+}
+
+/** The title of the lesson's video at Bunny. The lesson id at the end ties the upload to the lesson. */
+const bunnyTitle = (lesson: { id: string; title: string }) => `${lesson.title.slice(0, 150)} [${lesson.id}]`
 
 /** A storage-safe file name: ASCII letters, digits, dot, dash and underscore. */
 function safeName(fileName: string): string {
@@ -425,6 +436,7 @@ router.get('/lessons/:id', async (req, res) => {
     canPublish: canPublish(v),
     canDelete: contentTeam(v) && (lesson.status === 'DRAFT' || lesson.status === 'ARCHIVED'),
     storage: storageEnabled,
+    videoUpload: videoUploadEnabled(),
   })
 })
 
@@ -495,9 +507,15 @@ const videoUploadSchema = z.object({
 
 router.post('/lessons/:id/video/upload-url', async (req, res) => {
   const { lesson } = await lessonFor(res, param(req, 'id'), 'edit')
-  requireStorage()
+  requireVideoUpload()
   const body = parseBody(videoUploadSchema, req, res)
   if (!body) return
+  if (bunnyEnabled) {
+    // The browser uploads straight to Bunny over TUS with these signed headers.
+    const video = await createVideo(bunnyTitle(lesson))
+    res.json({ provider: 'bunny', key: video.guid, contentType: body.contentType, tus: tusAuth(video.guid) })
+    return
+  }
   const key = `uploads/lessons/${lesson.id}/${randomPart()}/${safeName(body.fileName)}`
   const uploadUrl = await signedUploadUrl(key, body.contentType)
   res.json({ uploadUrl, key, contentType: body.contentType })
@@ -505,9 +523,26 @@ router.post('/lessons/:id/video/upload-url', async (req, res) => {
 
 router.post('/lessons/:id/video/confirm', async (req, res) => {
   const { lesson } = await lessonFor(res, param(req, 'id'), 'edit')
-  requireStorage()
+  requireVideoUpload()
   const body = parseBody(z.object({ key: z.string().min(1).max(400) }), req, res)
   if (!body) return
+  if (bunnyEnabled && isGuid(body.key)) {
+    const video = await getVideo(body.key)
+    if (!video || !video.title.endsWith(`[${lesson.id}]`)) throw new HttpError(400, 'הסרטון לא נמצא אצל ספק הווידאו. העלו אותו שוב.')
+    const old = lesson.videoPrefix
+    const prefix = bunnyPrefix(video.guid)
+    await prisma.lesson.update({ where: { id: lesson.id }, data: { videoStatus: 'PROCESSING', videoPrefix: prefix, videoError: null } })
+    await audit(req, res, 'lesson.video_uploaded', 'Lesson', lesson.id, { provider: 'bunny', guid: video.guid })
+    if (old && old !== prefix) {
+      if (isBunnyPrefix(old)) await deleteVideo(guidOf(old))
+      else await deletePrefix(`lessons/${lesson.id}/hls/`)
+    }
+    await syncBunnyLesson(lesson.id, prefix)
+    const now = await prisma.lesson.findUniqueOrThrow({ where: { id: lesson.id }, select: { videoStatus: true, videoError: true, durationSec: true } })
+    res.status(201).json({ ...now, job: null })
+    return
+  }
+  requireStorage()
   const prefix = `uploads/lessons/${lesson.id}/`
   if (!body.key.startsWith(prefix) || body.key.includes('..')) throw new HttpError(400, 'מפתח קובץ לא תקין')
   const head = await headObject(body.key)
@@ -529,6 +564,14 @@ router.post('/lessons/:id/video/confirm', async (req, res) => {
 /** Runs the failed job again from the same source file (if the file is still in the bucket). */
 router.post('/lessons/:id/video/retry', async (req, res) => {
   const { lesson } = await lessonFor(res, param(req, 'id'), 'edit')
+  if (isBunnyPrefix(lesson.videoPrefix)) {
+    if (lesson.videoStatus !== 'FAILED') throw new HttpError(409, 'אין עיבוד שנכשל לנסות שוב')
+    await reencodeVideo(guidOf(lesson.videoPrefix))
+    await prisma.lesson.update({ where: { id: lesson.id }, data: { videoStatus: 'PROCESSING', videoError: null } })
+    await audit(req, res, 'lesson.video_retry', 'Lesson', lesson.id, { provider: 'bunny' })
+    res.status(201).json({ videoStatus: 'PROCESSING', videoError: null, durationSec: lesson.durationSec, job: null })
+    return
+  }
   requireStorage()
   const last = await prisma.videoJob.findFirst({ where: { lessonId: lesson.id }, orderBy: { createdAt: 'desc' } })
   if (!last || last.status !== 'FAILED') throw new HttpError(409, 'אין עיבוד שנכשל לנסות שוב')
@@ -544,8 +587,15 @@ router.post('/lessons/:id/video/retry', async (req, res) => {
 
 router.get('/lessons/:id/video', async (req, res) => {
   const { lesson } = await lessonFor(res, param(req, 'id'), 'read')
-  const job = await prisma.videoJob.findFirst({ where: { lessonId: lesson.id }, orderBy: { createdAt: 'desc' }, select: jobSelect })
   res.set('Cache-Control', 'no-store')
+  if (isBunnyPrefix(lesson.videoPrefix)) {
+    // The webhook usually updates the state first; the admin's poll is the fallback.
+    if (lesson.videoStatus === 'PROCESSING' || lesson.videoStatus === 'QUEUED') await syncBunnyLesson(lesson.id, lesson.videoPrefix)
+    const now = await prisma.lesson.findUniqueOrThrow({ where: { id: lesson.id }, select: { videoStatus: true, videoError: true, durationSec: true } })
+    res.json({ ...now, job: null })
+    return
+  }
+  const job = await prisma.videoJob.findFirst({ where: { lessonId: lesson.id }, orderBy: { createdAt: 'desc' }, select: jobSelect })
   res.json({ videoStatus: lesson.videoStatus, videoError: lesson.videoError, durationSec: lesson.durationSec, job })
 })
 
@@ -556,6 +606,7 @@ router.delete('/lessons/:id/video', async (req, res) => {
   if (active) throw new HttpError(409, 'הסרטון בעיבוד עכשיו. נסו שוב אחרי שהעיבוד יסתיים.')
   await prisma.lesson.update({ where: { id: lesson.id }, data: { videoStatus: 'NONE', videoPrefix: null, videoError: null, durationSec: null } })
   await audit(req, res, 'lesson.video_removed', 'Lesson', lesson.id)
+  if (isBunnyPrefix(lesson.videoPrefix)) await deleteVideo(guidOf(lesson.videoPrefix))
   await Promise.all([deletePrefix(`lessons/${lesson.id}/hls/`), deletePrefix(`uploads/lessons/${lesson.id}/`)])
   res.json({ videoStatus: 'NONE', videoError: null, durationSec: null, job: null })
 })
