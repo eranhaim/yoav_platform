@@ -14,6 +14,7 @@ const NAV: { to: string; label: string; end?: boolean }[] = [
   { to: '/app/tracks', label: 'קורסים' },
   { to: '/app/events', label: 'שיעורים חיים' },
   { to: '/app/community', label: 'קהילה' },
+  { to: '/app/articles', label: 'מאמרים' },
 ]
 
 const TABS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
@@ -21,7 +22,7 @@ const TABS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/app/tracks', label: 'קורסים', icon: 'grid' },
   { to: '/app/events', label: 'חיים', icon: 'live' },
   { to: '/app/community', label: 'קהילה', icon: 'chat' },
-  { to: '/app/account', label: 'חשבון', icon: 'user' },
+  { to: '/app/articles', label: 'מאמרים', icon: 'file' },
 ]
 
 function SearchBox() {

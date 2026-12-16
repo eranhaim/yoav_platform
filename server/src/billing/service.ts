@@ -189,6 +189,33 @@ export async function currentSubscription(userId: string): Promise<Subscription 
 }
 
 /** From the account page (the member is signed in): processed at once. */
+/**
+ * From the account: a request to the support team, which talks to the member and then processes it
+ * (the law gives 3 business days). One open request per member: a second one returns the first.
+ */
+export async function requestCancelFromAccount(userId: string, reason: string | null): Promise<{ requestId: string; createdAt: Date }> {
+  const sub = await currentSubscription(userId)
+  if (!sub || !CANCELLABLE.includes(sub.status)) throw new HttpError(409, 'אין מנוי פעיל לביטול')
+  const open = await prisma.cancellationRequest.findFirst({ where: { userId, status: 'RECEIVED' }, orderBy: { createdAt: 'desc' } })
+  if (open) return { requestId: open.id, createdAt: open.createdAt }
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } })
+  const req = await prisma.cancellationRequest.create({
+    data: { userId, subscriptionId: sub.id, email: user?.email ?? null, channel: 'ACCOUNT', status: 'RECEIVED', reason },
+  })
+  await notify({
+    userId,
+    kind: 'billing.cancel_received',
+    title: 'בקשת הביטול התקבלה',
+    body: 'נציג מהצוות יחזור אליך בקרוב. הבקשה תטופל תוך 3 ימי עסקים לכל המאוחר.',
+    link: '/app/account?tab=membership',
+    dedupeKey: `cancel:${req.id}`,
+    email: true,
+  })
+  await track('cancel_requested', { userId })
+  return { requestId: req.id, createdAt: req.createdAt }
+}
+
+/** Instant stop of the renewal (kept for support tools). */
 export async function cancelFromAccount(userId: string, reason: string | null): Promise<{ effectiveEndAt: Date }> {
   const sub = await currentSubscription(userId)
   if (!sub || !CANCELLABLE.includes(sub.status)) throw new HttpError(409, 'אין מנוי פעיל לביטול')

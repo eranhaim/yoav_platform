@@ -30,6 +30,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { to: '/admin/content', label: 'קורסים ותכנים', icon: 'layers' },
       { to: '/admin/events', label: 'שיעורים חיים', icon: 'video' },
+      { to: '/admin/articles', label: 'מאמרים', icon: 'file', roles: ['ADMIN', 'CONTENT'] },
       { to: '/admin/instructors', label: 'מדריכים', icon: 'star', roles: ['ADMIN', 'CONTENT'] },
       { to: '/admin/community', label: 'קהילה ודיווחים', icon: 'chat', roles: ['ADMIN', 'CONTENT', 'SUPPORT'] },
     ],

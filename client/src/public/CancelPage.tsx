@@ -5,12 +5,12 @@ import { formatDate } from '../lib/format'
 import { useSession, type Me } from '../lib/session'
 import { Spinner, TextField } from '../ui/bits'
 import { Icon } from '../ui/Icon'
-import { Modal, Notice, TextArea } from '../ui/kit'
+import { Notice, TextArea } from '../ui/kit'
 import { PublicFoot, PublicTop } from './PublicChrome'
 
 const GUEST_DONE = 'אם קיים מנוי למייל הזה, הבקשה הועברה לצוות ותקבלו עדכון במייל.'
 
-/** Public cancellation page: instant for signed-in members, a support request for guests. */
+/** Public cancellation page: every request goes to the support team, which talks to the member first. */
 export default function CancelPage() {
   const { me } = useSession()
   useEffect(() => {
@@ -21,7 +21,7 @@ export default function CancelPage() {
       <PublicTop />
       <main id="main" className="cancel">
         <p className="cancel__label">ביטול מנוי</p>
-        <h1 className="legal__title">עוצרים את החידוש</h1>
+        <h1 className="legal__title">{me ? 'לפני שמבטלים, בואו נדבר' : 'עוצרים את החידוש'}</h1>
         {me === undefined ? (
           <div className="cancel__load">
             <Spinner />
@@ -51,45 +51,32 @@ function Policy() {
 }
 
 function MemberCancel({ me }: { me: Me }) {
-  const { refresh } = useSession()
   const [reason, setReason] = useState('')
-  const [confirmOpen, setConfirmOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [doneAt, setDoneAt] = useState<string | null | undefined>(undefined)
+  const [sent, setSent] = useState(false)
 
   const sub = me.subscription
   const cancellable = sub?.status === 'ACTIVE' || sub?.status === 'RENEWAL_FAILED'
 
-  async function confirm() {
+  async function send() {
     setBusy(true)
     setError('')
     try {
-      const out = await api<{ ok: true; processed: boolean; effectiveEndAt: string | null }>('/cancellations', { body: { reason: reason.trim() || undefined } })
-      setDoneAt(out.effectiveEndAt)
-      setConfirmOpen(false)
-      void refresh()
+      await api('/cancellations', { body: { reason: reason.trim() || undefined } })
+      setSent(true)
     } catch (err) {
       setError(errorMessage(err))
     }
     setBusy(false)
   }
 
-  if (doneAt !== undefined) {
+  if (sent) {
     return (
       <>
         <div className="box">
-          <p className="box__title">המנוי בוטל</p>
-          <p className="muted">
-            {doneAt ? (
-              <>
-                החידוש נעצר. הגישה שלך פתוחה עד <strong>{formatDate(doneAt)}</strong>. אישור נשלח למייל.
-              </>
-            ) : (
-              'החידוש נעצר. אישור נשלח למייל.'
-            )}
-          </p>
-          <p className="fine">נשמח לראות אותך שוב. אפשר להצטרף מחדש בכל עת.</p>
+          <p className="box__title">הבקשה הועברה לצוות</p>
+          <p className="muted">נציג מהצוות יחזור אליך בקרוב. הבקשה תטופל תוך 3 ימי עסקים לכל המאוחר, ועדכון יישלח למייל.</p>
         </div>
         <p>
           <Link className="btn btn--play" to="/app">
@@ -131,14 +118,12 @@ function MemberCancel({ me }: { me: Me }) {
     )
   }
 
-  const until = sub?.currentPeriodEnd ? ` הגישה תישאר פתוחה עד ${formatDate(sub.currentPeriodEnd)}.` : ''
   return (
     <>
-      <p className="muted">הביטול מהחשבון מתבצע מיד.{until}</p>
+      <p className="muted">לפעמים יש פתרון פשוט: מסלול שמתאים יותר, עזרה במשהו שנתקע, או סתם שיחה. ספרו לנו מה קרה, ונציג מהצוות יחזור אליכם.</p>
       <div className="box">
-        <Policy />
-        <TextArea label="רוצה לספר לנו למה? (לא חובה)" rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} hint="המשוב עוזר לנו להשתפר." />
-        {error && !confirmOpen && (
+        <TextArea label="מה קרה? (לא חובה)" rows={4} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} hint="הבקשה תטופל תוך 3 ימי עסקים לכל המאוחר." />
+        {error && (
           <p className="form-error" role="alert">
             {error}
           </p>
@@ -147,34 +132,11 @@ function MemberCancel({ me }: { me: Me }) {
           <Link className="btn btn--play" to="/app">
             השארת המנוי
           </Link>
-          <button className="btn btn--line" onClick={() => setConfirmOpen(true)}>
-            ביטול המנוי
+          <button className="btn btn--line" onClick={() => void send()} disabled={busy}>
+            {busy ? <Spinner small label="שולח" /> : 'שליחה לצוות התמיכה'}
           </button>
         </div>
       </div>
-
-      <Modal
-        open={confirmOpen}
-        onClose={() => !busy && setConfirmOpen(false)}
-        title="לבטל את המנוי?"
-        footer={
-          <>
-            <button className="btn btn--ghost" onClick={() => setConfirmOpen(false)} disabled={busy}>
-              חזרה
-            </button>
-            <button className="btn btn--danger" onClick={() => void confirm()} disabled={busy}>
-              {busy ? <Spinner small label="מבטל" /> : 'כן, לבטל'}
-            </button>
-          </>
-        }
-      >
-        <p className="muted">החידוש ייעצר ולא יבוצעו חיובים נוספים.{until}</p>
-        {error && (
-          <p className="form-error" role="alert" style={{ marginBlockStart: 14 }}>
-            {error}
-          </p>
-        )}
-      </Modal>
     </>
   )
 }
@@ -209,7 +171,7 @@ function GuestCancel() {
   return (
     <>
       <p className="muted">
-        מחוברים לחשבון? <Link to="/login?next=/cancel">התחברו</Link> והביטול יתבצע מיד. אפשר גם להשאיר כאן את המייל של החשבון, והצוות יטפל בבקשה.
+        מחוברים לחשבון? <Link to="/login?next=/cancel">התחברו</Link> ושלחו את הבקשה משם. אפשר גם להשאיר כאן את המייל של החשבון, והצוות יטפל בבקשה.
       </p>
       <div className="box">
         <Policy />
@@ -231,7 +193,7 @@ function GuestCancel() {
                 {busy ? <Spinner small label="שולח" /> : 'שליחת בקשת ביטול'}
               </button>
               <Link className="btn btn--line" to="/login?next=/cancel">
-                כניסה לביטול מיידי
+                כניסה לחשבון
               </Link>
             </div>
           </form>

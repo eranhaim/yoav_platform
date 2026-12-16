@@ -32,6 +32,8 @@ const SearchPage = lazy(() => import('../browse/SearchPage'))
 const TrackPage = lazy(() => import('../browse/TrackPage'))
 const InstructorPage = lazy(() => import('../browse/InstructorPage'))
 const EventsPage = lazy(() => import('../live/EventsPage'))
+const ArticlesPage = lazy(() => import('../articles/ArticlesPage'))
+const ArticlePage = lazy(() => import('../articles/ArticlePage'))
 const PlayPage = lazy(() => import('../watch/PlayPage'))
 const WatchPage = lazy(() => import('../watch/WatchPage'))
 const IntroPreview = lazy(() => import('../intro/IntroPreview'))
@@ -114,6 +116,8 @@ export default function App() {
             <Route path="tracks/:slug" element={<TrackPage />} />
             <Route path="search" element={<SearchPage />} />
             <Route path="events" element={<EventsPage />} />
+            <Route path="articles" element={<ArticlesPage />} />
+            <Route path="articles/:slug" element={<ArticlePage />} />
             <Route path="instructors/:id" element={<InstructorPage />} />
             <Route path="mentoring" element={<MentoringPage />} />
             <Route path="community" element={<CommunityPage />} />

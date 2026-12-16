@@ -352,6 +352,23 @@ model Lesson {
   @@index([moduleId])
 }
 
+/// A written article for members (the "מאמרים" tab). The body is plain text: blank lines split
+/// paragraphs, and a line that starts with "## " is a heading.
+model Article {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  title       String
+  excerpt     String?
+  body        String        @default("")
+  coverUrl    String? // /api/media/covers/{articleId}/{file}
+  status      ContentStatus @default(DRAFT)
+  publishedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([status, publishedAt])
+}
+
 model Asset {
   id           String   @id @default(cuid())
   lessonId     String

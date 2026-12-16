@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { requireUser, viewerOf, viewerOrNull } from '../auth/guards.ts'
 import { growProvider } from '../billing/grow.ts'
 import { testProvider, testWebhook, type BillingProvider } from '../billing/provider.ts'
-import { applyProviderEvent, cancelFromAccount, cancelFromPublicLink, launchSettings, startCheckout } from '../billing/service.ts'
+import { applyProviderEvent, cancelFromPublicLink, requestCancelFromAccount, launchSettings, startCheckout } from '../billing/service.ts'
 import { prisma } from '../db.ts'
 import { env } from '../env.ts'
 import { formRateLimit, HttpError, param, parseBody } from '../http.ts'
@@ -52,14 +52,14 @@ const cancelSchema = z.object({
   reason: z.string().trim().max(1000).optional(),
 })
 
-/** Cancellation: signed-in members are processed at once; the public link goes to support. */
+/** Cancellation: every request goes to the support team, which talks to the member first. */
 router.post('/cancellations', formRateLimit(5, 30), async (req, res) => {
   const body = parseBody(cancelSchema, req, res)
   if (!body) return
   const viewer = viewerOrNull(res)
   if (viewer) {
-    const out = await cancelFromAccount(viewer.id, body.reason ?? null)
-    res.json({ ok: true, processed: true, effectiveEndAt: out.effectiveEndAt })
+    const out = await requestCancelFromAccount(viewer.id, body.reason ?? null)
+    res.json({ ok: true, processed: false, requestedAt: out.createdAt })
     return
   }
   if (!body.email) {

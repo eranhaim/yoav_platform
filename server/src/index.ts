@@ -7,6 +7,7 @@ import { env } from './env.ts'
 import { errorHandler, originGuard } from './http.ts'
 import { attachRealtime } from './realtime.ts'
 import { router as accountRouter } from './routes/account.ts'
+import { adminRouter as adminArticlesRouter, router as articlesRouter } from './routes/articles.ts'
 import { router as adminContentRouter } from './routes/admin/content.ts'
 import { router as adminOpsRouter } from './routes/admin/ops.ts'
 import { router as authRouter } from './routes/auth.ts'
@@ -45,8 +46,10 @@ app.use('/api', learnRouter)
 app.use('/api', communityRouter)
 app.use('/api', mentoringRouter)
 app.use('/api', accountRouter)
+app.use('/api', articlesRouter)
 app.use('/api/admin', requireAdminArea, adminOpsRouter)
 app.use('/api/admin', requireAdminArea, adminContentRouter)
+app.use('/api/admin', requireAdminArea, adminArticlesRouter)
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'לא נמצא' })
 })

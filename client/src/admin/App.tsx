@@ -25,6 +25,8 @@ const InstructorsPage = lazy(() => import('./content/InstructorsPage'))
 const EventsAdminPage = lazy(() => import('./content/EventsAdminPage'))
 const ModerationPage = lazy(() => import('./content/ModerationPage'))
 const MentoringQueuePage = lazy(() => import('./content/MentoringQueuePage'))
+const ArticlesAdminPage = lazy(() => import('./content/ArticlesAdminPage'))
+const ArticleEditPage = lazy(() => import('./content/ArticleEditPage'))
 
 /** Every other screen belongs to the member app: it loads with a full page load. */
 function useHandOff(): boolean {
@@ -67,6 +69,8 @@ export default function App() {
                 <Route path="events" element={<EventsAdminPage />} />
                 <Route path="community" element={<ModerationPage />} />
                 <Route path="mentoring" element={<MentoringQueuePage />} />
+                <Route path="articles" element={<ArticlesAdminPage />} />
+                <Route path="articles/:id" element={<ArticleEditPage />} />
                 <Route path="*" element={<DashboardPage />} />
               </Route>
             </Routes>

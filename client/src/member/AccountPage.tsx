@@ -61,8 +61,8 @@ const PREFS: { key: keyof Prefs; title: string; text: string }[] = [
 const TABS: { id: string; label: string; icon: IconName }[] = [
   { id: 'account', label: 'חשבון', icon: 'user' },
   { id: 'profile', label: 'פרופיל', icon: 'target' },
-  { id: 'membership', label: 'מנוי וחיובים', icon: 'card' },
   { id: 'notifications', label: 'התראות', icon: 'bell' },
+  { id: 'membership', label: 'מנוי וחיובים', icon: 'card' },
 ]
 
 // ---------- Subscription ----------
