@@ -8,7 +8,9 @@
   position: relative;
 }
 .input--pw {
-  padding-inline-end: 52px;
+  /* The input is LTR inside an RTL page: the eye button sits on the left. */
+  padding-left: 52px;
+  padding-right: 16px;
 }
 .field__eye {
   position: absolute;

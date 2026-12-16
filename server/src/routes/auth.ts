@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto'
 import { Router } from 'express'
 import { z } from 'zod'
 import { canOpenAdmin, type Viewer } from '../access.ts'
@@ -7,6 +8,7 @@ import { DUMMY_HASH, hashPassword, verifyPassword } from '../auth/password.ts'
 import { endSession, startSession } from '../auth/session.ts'
 import { launchSettings } from '../billing/service.ts'
 import { isUniqueViolation, prisma } from '../db.ts'
+import { sendEmail } from '../email.ts'
 import { formRateLimit, loginRateLimit, parseBody } from '../http.ts'
 import { attributionSchema, normalizeEmail, onboardingData, onboardingSchema, phoneSchema, saveAttribution } from '../leads.ts'
 
@@ -117,4 +119,83 @@ router.post('/auth/login', loginRateLimit(), async (req, res) => {
 router.post('/auth/logout', (_req, res) => {
   endSession(res)
   res.json({ ok: true })
+})
+
+// ---------- Forgotten password ----------
+// The answer is the same whether or not the address has an account, so the form cannot test addresses.
+// The link holds a random token; the database keeps only its SHA-256. It works once, for one hour.
+
+const RESET_MINUTES = 60
+const tokenHash = (token: string) => createHash('sha256').update(token).digest('hex')
+
+const forgotSchema = z.object({ email: z.string().trim().max(160).pipe(z.email('כתובת מייל לא תקינה')) })
+
+router.post('/auth/forgot', formRateLimit(5, 15), async (req, res, next) => {
+  const body = parseBody(forgotSchema, req, res)
+  if (!body) return
+  try {
+    const user = await prisma.user.findUnique({ where: { email: normalizeEmail(body.email) }, select: { id: true, email: true, fullName: true, disabledAt: true } })
+    if (user && !user.disabledAt) {
+      const token = randomBytes(32).toString('base64url')
+      await prisma.passwordReset.deleteMany({ where: { userId: user.id, usedAt: null } })
+      await prisma.passwordReset.create({
+        data: { userId: user.id, tokenHash: tokenHash(token), expiresAt: new Date(Date.now() + RESET_MINUTES * 60_000) },
+      })
+      const first = user.fullName.split(' ')[0]
+      await sendEmail({
+        to: user.email,
+        subject: 'איפוס הסיסמה שלך',
+        title: `${first}, הנה הקישור לסיסמה חדשה`,
+        body: `ביקשת לאפס את הסיסמה לחשבון שלך במועדון.\n\nהקישור עובד פעם אחת, במשך שעה. אם לא ביקשת, אפשר להתעלם מהמייל הזה: הסיסמה הקיימת לא משתנה.`,
+        link: `/reset?token=${token}`,
+        linkLabel: 'לבחירת סיסמה חדשה',
+      })
+    }
+    res.json({ ok: true })
+  } catch (err) {
+    next(err)
+  }
+})
+
+const resetSchema = z.object({
+  token: z.string().min(20).max(200),
+  password: z.string().min(8, 'לפחות 8 תווים').max(200),
+})
+
+const RESET_GONE = 'הקישור לא תקף או שפג תוקפו. אפשר לבקש קישור חדש.'
+
+router.post('/auth/reset/check', formRateLimit(20, 15), async (req, res) => {
+  const body = parseBody(z.object({ token: z.string().min(20).max(200) }), req, res)
+  if (!body) return
+  const row = await prisma.passwordReset.findUnique({ where: { tokenHash: tokenHash(body.token) }, select: { usedAt: true, expiresAt: true } })
+  res.json({ valid: !!row && !row.usedAt && row.expiresAt > new Date() })
+})
+
+router.post('/auth/reset', formRateLimit(8, 15), async (req, res) => {
+  const body = parseBody(resetSchema, req, res)
+  if (!body) return
+  const hash = tokenHash(body.token)
+  const passwordHash = await hashPassword(body.password)
+  // Mark the token used in the same step that checks it, so two requests cannot both use it.
+  const used = await prisma.passwordReset.updateMany({
+    where: { tokenHash: hash, usedAt: null, expiresAt: { gt: new Date() } },
+    data: { usedAt: new Date() },
+  })
+  const row = used.count === 1 ? await prisma.passwordReset.findUnique({ where: { tokenHash: hash }, select: { userId: true } }) : null
+  const user = row ? await prisma.user.findUnique({ where: { id: row.userId } }) : null
+  if (!user || user.disabledAt) {
+    res.status(410).json({ error: RESET_GONE })
+    return
+  }
+  // A new password hash changes the session fingerprint: every other session ends.
+  const now = new Date()
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { passwordHash, lastLoginAt: now, ...(user.firstLoginAt ? {} : { firstLoginAt: now }) },
+  })
+  await prisma.passwordReset.deleteMany({ where: { userId: user.id, usedAt: null } })
+  await startSession(res, user.id, passwordHash, req)
+  await loadViewer(req, res, () => {})
+  const viewer = viewerOrNull(res)
+  res.json({ user: viewer ? mePayload(viewer) : null })
 })

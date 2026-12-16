@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { api, errorMessage, fieldErrors } from '../lib/api'
 import { useLaunch } from '../lib/launch'
 import { useSession, type Me } from '../lib/session'
@@ -70,6 +70,9 @@ export default function LoginPage() {
           <p className="muted">ברוכים השבים. התחברו כדי להמשיך מאיפה שעצרתם.</p>
           <TextField label="מייל" type="email" name="email" autoComplete="email" inputMode="email" ltr required value={email} onChange={(e) => setEmail(e.target.value)} error={fields.email} />
           <PasswordField label="סיסמה" name="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} error={fields.password} />
+          <Link to="/forgot" className="auth__forgot">
+            שכחת סיסמה?
+          </Link>
           {error && (
             <p className="form-error" role="alert">
               {error}
@@ -79,10 +82,9 @@ export default function LoginPage() {
             {busy ? <Spinner small label="מתחבר" /> : 'כניסה'}
           </button>
           <div className="auth__foot">
-            <span>שכחת סיסמה? פנו לצוות התמיכה ונעזור לאפס אותה.</span>
             {registerOpen && (
               <span>
-                עוד אין לך חשבון? <a href={`/register?next=${encodeURIComponent('/app/subscribe')}`}>להרשמה</a>
+                עוד אין לך חשבון? <Link to="/join">להצטרפות</Link>
               </span>
             )}
           </div>

@@ -10,6 +10,8 @@ import { HardRedirect, RequireMember, RequireUser } from './guards'
 const HomePage = lazy(() => import('../public/HomePage'))
 const WaitingPage = lazy(() => import('../public/HomePage').then((m) => ({ default: m.WaitingPage })))
 const LoginPage = lazy(() => import('../public/LoginPage'))
+const ForgotPage = lazy(() => import('../public/ForgotPage'))
+const ResetPage = lazy(() => import('../public/ResetPage'))
 const RegisterPage = lazy(() => import('../public/RegisterPage'))
 const SubscribePage = lazy(() => import('../public/SubscribePage'))
 const JoinPage = lazy(() => import('../public/JoinPage'))
@@ -82,6 +84,8 @@ export default function App() {
           <Route path="/waiting" element={<WaitingPage />} />
           <Route path="/clock" element={<Navigate to="/waiting" replace />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/forgot" element={<ForgotPage />} />
+          <Route path="/reset" element={<ResetPage />} />
           <Route path="/offer" element={<Navigate to="/" replace />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/legal/:doc" element={<LegalPage />} />

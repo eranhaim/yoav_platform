@@ -720,3 +720,43 @@
     flex: 1 1 100%;
   }
 }
+
+/* Forgot password and new password (ForgotPage, ResetPage). */
+.auth__form,
+.auth__done {
+  display: grid;
+  gap: 16px;
+}
+.auth__done {
+  justify-items: start;
+}
+.auth__done .btn {
+  justify-self: stretch;
+}
+.auth__done-icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: var(--r-lg);
+  background: rgba(224, 181, 83, 0.12);
+  border: 1px solid rgba(224, 181, 83, 0.35);
+  color: var(--accent);
+  animation: rise 0.6s var(--ease) both;
+}
+.auth__done-icon--warn {
+  color: #ffb4a8;
+  background: rgba(255, 120, 100, 0.1);
+  border-color: rgba(255, 120, 100, 0.3);
+}
+.auth__forgot {
+  justify-self: start;
+  margin-block-start: -6px;
+  font-size: 0.9rem;
+  color: var(--text-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.auth__forgot:hover {
+  color: #fff;
+}

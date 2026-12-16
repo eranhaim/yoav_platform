@@ -1,4 +1,4 @@
-import { env } from './env.ts'
+import { env, isProduction } from './env.ts'
 
 // Operational e-mail (payments, event changes, reminders). Marketing mail is separate and needs consent.
 // EMAIL_MODE=rehearsal only logs the subject: no addresses and no bodies in the log.
@@ -11,6 +11,8 @@ export type EmailInput = {
   body: string
   /** An in-app path (for example "/app/events") or a full URL. */
   link?: string
+  /** The button text. Default: "לפרטים". */
+  linkLabel?: string
 }
 
 const CLUB = 'הבריחה מהמטריקס'
@@ -33,7 +35,7 @@ function renderHtml(input: EmailInput, url: string | null): string {
     .join('')
   const button = url
     ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:28px 0 8px;"><tr><td style="border-radius:999px;background:#c9a45c;background-image:linear-gradient(135deg,#f1d79a,#c9a45c 55%,#9c7a3c);">
-<a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 30px;font-size:15px;font-weight:600;color:#14110b;text-decoration:none;border-radius:999px;">לפרטים</a>
+<a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 30px;font-size:15px;font-weight:600;color:#14110b;text-decoration:none;border-radius:999px;">${escapeHtml(input.linkLabel ?? 'לפרטים')}</a>
 </td></tr></table>`
     : ''
   return `<!DOCTYPE html>
@@ -67,6 +69,8 @@ function renderText(input: EmailInput, url: string | null): string {
 export async function sendEmail(input: EmailInput): Promise<void> {
   if (env.EMAIL_MODE !== 'live') {
     console.log('[email rehearsal]', input.subject)
+    // On a developer machine only: show the link, so flows such as password reset can be tested.
+    if (!isProduction && input.link) console.log('[email rehearsal] link:', absoluteLink(input.link))
     return
   }
   if (!env.RESEND_API_KEY) throw new Error('RESEND_API_KEY is not set')

@@ -6,7 +6,7 @@ import { Brand } from '../ui/bits'
 import { Go } from '../ui/Go'
 import { Icon, type IconName } from '../ui/Icon'
 import { preloadIntro } from '../intro/preload'
-import { MatrixRain } from './MatrixRain'
+import { Backdrop } from './Backdrop'
 import './shell.css'
 
 const NAV: { to: string; label: string; end?: boolean }[] = [
@@ -172,7 +172,7 @@ export function Shell() {
 
   return (
     <div className="shell">
-      <MatrixRain />
+      <Backdrop />
       <a href="#main" className="skip">
         דילוג לתוכן
       </a>
