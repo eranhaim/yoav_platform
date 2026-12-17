@@ -27,6 +27,7 @@ const CommunityPage = lazy(() => import('../community/CommunityPage'))
 const RoomPage = lazy(() => import('../community/RoomPage'))
 const PostPage = lazy(() => import('../community/PostPage'))
 const MemberPage = lazy(() => import('../community/MemberPage'))
+const MarketPage = lazy(() => import('../market/MarketPage'))
 const BrowsePage = lazy(() => import('../browse/BrowsePage'))
 const TracksPage = lazy(() => import('../browse/TracksPage'))
 const SearchPage = lazy(() => import('../browse/SearchPage'))
@@ -127,6 +128,7 @@ export default function App() {
             <Route path="community/post/:id" element={<PostPage />} />
             <Route path="community/:slug" element={<RoomPage />} />
             <Route path="members/:id" element={<MemberPage />} />
+            <Route path="market" element={<MarketPage />} />
             <Route path="lessons/:id" element={<WatchPage />} />
           </Route>
           {/* Account and notifications stay open to people without access (for example after a failed renewal). */}

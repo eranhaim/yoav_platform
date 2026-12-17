@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useApi } from '../lib/useApi'
 import { useSession } from '../lib/session'
 import { Brand } from '../ui/bits'
@@ -121,8 +121,11 @@ function Profile() {
             <strong>{me.fullName}</strong>
             <span className="num">{me.email}</span>
           </div>
+          <Link role="menuitem" to={`/app/members/${me.id}`} onClick={() => setOpen(false)}>
+            <Icon name="user" size={18} /> הפרופיל שלי
+          </Link>
           <a role="menuitem" href="/app/account">
-            <Icon name="user" size={18} /> החשבון שלי
+            <Icon name="gauge" size={18} /> החשבון שלי
           </a>
           <a role="menuitem" href="/app/notifications">
             <Icon name="bell" size={18} /> התראות

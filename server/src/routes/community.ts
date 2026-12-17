@@ -448,7 +448,7 @@ router.get('/members/:id', requireMember, async (req, res) => {
   const { page } = pageOf(req, FEED_PAGE)
   const member = await prisma.user.findFirst({
     where: { id: param(req, 'id'), disabledAt: null },
-    select: { ...authorSelect.select, createdAt: true },
+    select: { ...authorSelect.select, createdAt: true, bio: true },
   })
   if (!member) throw notFound('החבר')
   const where: Prisma.PostWhereInput = { AND: [{ authorId: member.id }, visiblePosts(viewer)] }
@@ -463,7 +463,7 @@ router.get('/members/:id', requireMember, async (req, res) => {
     prisma.post.count({ where }),
   ])
   res.json({
-    member: { ...authorOut(member), memberSince: member.createdAt, postCount, isMe: member.id === viewer.id },
+    member: { ...authorOut(member), bio: member.bio, memberSince: member.createdAt, postCount, isMe: member.id === viewer.id },
     posts: rows.slice(0, FEED_PAGE).map((p) => postOut(p, viewer)),
     page,
     hasMore: rows.length > FEED_PAGE,

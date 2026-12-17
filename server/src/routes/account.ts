@@ -19,6 +19,7 @@ export const router = Router()
 const profileSelect = {
   createdAt: true,
   fullName: true,
+  bio: true,
   email: true,
   phone: true,
   interests: true,
@@ -78,6 +79,13 @@ const updateSchema = z.object({
       return z.NEVER
     })
     .optional(),
+  // The "about me" on the member page. Runs of blank lines fold into one; empty clears it.
+  bio: z
+    .string()
+    .max(600)
+    .transform((value) => value.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim())
+    .pipe(z.string().max(300, 'עד 300 תווים'))
+    .optional(),
   notifyEventReminders: z.boolean().optional(),
   notifyComeback: z.boolean().optional(),
   marketingOptIn: z.boolean().optional(),
@@ -94,6 +102,7 @@ router.patch('/me/account', requireUser, formRateLimit(30, 10), async (req, res)
   const data: Prisma.UserUpdateInput = {
     ...(body.fullName !== undefined ? { fullName: body.fullName } : {}),
     ...(body.phone !== undefined ? { phone: body.phone || null } : {}),
+    ...(body.bio !== undefined ? { bio: body.bio || null } : {}),
     ...(body.notifyEventReminders !== undefined ? { notifyEventReminders: body.notifyEventReminders } : {}),
     ...(body.notifyComeback !== undefined ? { notifyComeback: body.notifyComeback } : {}),
     ...(body.marketingOptIn !== undefined ? { marketingOptIn: body.marketingOptIn } : {}),

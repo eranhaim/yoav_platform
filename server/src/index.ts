@@ -15,6 +15,7 @@ import { router as billingRouter } from './routes/billing.ts'
 import { router as communityRouter } from './routes/community.ts'
 import { router as bunnyRouter } from './routes/bunny.ts'
 import { router as learnRouter } from './routes/learn.ts'
+import { router as marketRouter } from './routes/market.ts'
 import { router as mediaRouter } from './routes/media.ts'
 import { router as mentoringRouter } from './routes/mentoring.ts'
 import { router as profileRouter } from './routes/profile.ts'
@@ -46,6 +47,7 @@ app.use('/api', billingRouter)
 app.use('/api', bunnyRouter)
 app.use('/api', learnRouter)
 app.use('/api', communityRouter)
+app.use('/api', marketRouter)
 app.use('/api', mentoringRouter)
 app.use('/api', accountRouter)
 app.use('/api', profileRouter)

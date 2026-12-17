@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { hashPassword } from './auth/password.ts'
 import { prisma } from './db.ts'
-import { AVATAR_PATH, avatarKeyOf } from './routes/media.ts'
+import { AVATAR_PATH, avatarKeyOf, POST_MEDIA_PATH, postMediaUrl } from './routes/media.ts'
 import { deleteMediaFiles } from './social/media.ts'
 import { deleteObject, putObject, storageEnabled } from './storage.ts'
 import { bunnyEnabled, createVideo, uploadVideo } from './video/bunny.ts'
@@ -12,9 +12,10 @@ import { bunnyEnabled, createVideo, uploadVideo } from './video/bunny.ts'
 // with content before launch. Run in the api container:
 //   node dist/demo-social.js seed <folder with the demo images>
 //   node dist/demo-social.js remove
+//   node dist/demo-social.js products <folder>   (adds only the market products, to demo members seeded before the market)
 // Demo members have "(דמו)" in their name, an address at demo.invalid, a password nobody knows,
 // no e-mails, and a free subscription (provider "demo", price 0) that opens the community.
-// "remove" deletes them with all they posted, their files and their videos.
+// "remove" deletes them with all they posted and offered in the market, their files and their videos.
 
 const EMAIL_PREFIX = 'demo-social-'
 const EMAIL_DOMAIN = '@demo.invalid'
@@ -22,13 +23,13 @@ const DEMO_MARK = ' (דמו)'
 
 type Key = 'noa' | 'itai' | 'maya' | 'daniel' | 'shira' | 'omer'
 
-const MEMBERS: { key: Key; name: string; avatar: string | null }[] = [
-  { key: 'noa', name: 'נועה לוי', avatar: 'avatar1.jpg' },
-  { key: 'itai', name: 'איתי כהן', avatar: 'avatar2.jpg' },
-  { key: 'maya', name: 'מאיה פרץ', avatar: 'avatar3.jpg' },
-  { key: 'daniel', name: 'דניאל אברהם', avatar: 'avatar4.jpg' },
-  { key: 'shira', name: 'שירה מזרחי', avatar: null }, // no photo: shows the initials
-  { key: 'omer', name: 'עומר ביטון', avatar: 'avatar5.jpg' },
+const MEMBERS: { key: Key; name: string; avatar: string | null; bio: string }[] = [
+  { key: 'noa', name: 'נועה לוי', avatar: 'avatar1.jpg', bio: 'אוהבת ספרים, ריצות בוקר וקפה חזק. לומדת להשקיע ולחסוך בלי לוותר על החיים.' },
+  { key: 'itai', name: 'איתי כהן', avatar: 'avatar2.jpg', bio: 'מפתח תוכנה ביום, לומד שיווק בלילה. מחפש שותפים ללמידה קבועה.' },
+  { key: 'maya', name: 'מאיה פרץ', avatar: 'avatar3.jpg', bio: 'צלמת חובבת ומטיילת בצפון. פה כדי ללמוד לעבוד פחות ולחיות יותר 🌿' },
+  { key: 'daniel', name: 'דניאל אברהם', avatar: 'avatar4.jpg', bio: 'בונה עסק קטן מהבית. משתף מה עובד ומה לא, בלי פילטרים.' },
+  { key: 'shira', name: 'שירה מזרחי', avatar: null, bio: 'אמא לשניים ומורה ליוגה. מאמינה שאפשר להתחיל מחדש בכל גיל.' }, // no photo: shows the initials
+  { key: 'omer', name: 'עומר ביטון', avatar: 'avatar5.jpg', bio: 'הרגלים קטנים, תוצאות גדולות. קם מוקדם, קורא הרבה, רושם כל הוצאה.' },
 ]
 
 type DemoPost = {
@@ -167,6 +168,53 @@ function jpegSize(b: Buffer): { width: number; height: number } | null {
   return null
 }
 
+type DemoProduct = { by: Key; daysAgo: number; title: string; description: string; priceIls: number; image: string; link?: string }
+
+// Market products (no payment in the club: a product may link to the seller). The demo links go to example.com.
+const PRODUCTS: DemoProduct[] = [
+  { by: 'maya', daysAgo: 6, title: 'הדפס קנבס: שקיעה בדיונות', description: 'הדפס קנבס איכותי של צילום מקורי מהמדבר. 40x60 ס"מ, מוכן לתלייה.', priceIls: 290, image: 'dunes.jpg', link: 'https://example.com' },
+  { by: 'maya', daysAgo: 3, title: 'סדנת צילום טבע ליום אחד', description: 'יוצאים לצפון עם המצלמה (או הטלפון). קומפוזיציה, אור ועריכה בסיסית. קבוצה קטנה, עד 8 משתתפים.', priceIls: 450, image: 'mountains.jpg' },
+  { by: 'daniel', daysAgo: 5, title: 'נרות ריחניים בעבודת יד', description: 'סט של 3 נרות משעוות סויה, בריחות וניל, לבנדר ועצי הדר. מכינים בבית, בכמויות קטנות.', priceIls: 89, image: 'bokeh.jpg', link: 'https://example.com' },
+  { by: 'daniel', daysAgo: 2, title: 'שיחת ייעוץ: עסק קטן מהבית', description: 'שעה בזום על הצעדים הראשונים: רעיון, תמחור, ספקים ולקוחות ראשונים. מהניסיון שלי, בלי סיסמאות.', priceIls: 350, image: 'city.jpg' },
+  { by: 'shira', daysAgo: 4, title: 'שיעור יוגה פרטי בטבע', description: 'שיעור אישי של שעה ליד המים, מותאם לכל רמה. מזרן עליי.', priceIls: 180, image: 'lake.jpg' },
+  { by: 'omer', daysAgo: 1, title: 'מחברת הרגלים ל-90 יום', description: 'מחברת מודפסת למעקב יומי אחרי הרגלים והוצאות. עמוד אחד ביום, חמש דקות כתיבה.', priceIls: 79, image: 'sunrise.jpg' },
+]
+
+/** Adds the market products of the demo members. Their pictures go to the bucket like post pictures. */
+async function seedProducts(dir: string, ids: Partial<Record<Key, string>>): Promise<number> {
+  let count = 0
+  for (const p of PRODUCTS) {
+    const ownerId = ids[p.by]
+    if (!ownerId) continue
+    const key = `posts/${ownerId}/${randomPart()}.jpg`
+    await putObject(key, await readFile(path.join(dir, p.image)), 'image/jpeg')
+    const createdAt = new Date(Date.now() - p.daysAgo * 24 * 3600_000)
+    await prisma.product.create({
+      data: { ownerId, title: p.title + DEMO_MARK, description: p.description, priceIls: p.priceIls, imageUrl: postMediaUrl(key), link: p.link ?? null, createdAt },
+    })
+    console.log(`product: ${p.title}`)
+    count += 1
+  }
+  return count
+}
+
+/** The products mode: demo members that exist already get the products (once). */
+async function addProducts(dir: string): Promise<void> {
+  if (!storageEnabled) throw new Error('Storage is not configured.')
+  const users = await prisma.user.findMany({ where: demoWhere, select: { id: true, email: true } })
+  if (!users.length) throw new Error('No demo members. Run "seed" first.')
+  if (await prisma.product.count({ where: { ownerId: { in: users.map((u) => u.id) } } })) throw new Error('Demo products exist already.')
+  const ids: Partial<Record<Key, string>> = {}
+  for (const m of MEMBERS) {
+    const u = users.find((x) => x.email === `${EMAIL_PREFIX}${m.key}${EMAIL_DOMAIN}`)
+    if (!u) continue
+    ids[m.key] = u.id
+    // Demo members seeded before bios existed get theirs here.
+    await prisma.user.update({ where: { id: u.id }, data: { bio: m.bio } })
+  }
+  console.log(`done: ${await seedProducts(dir, ids)} products`)
+}
+
 async function seed(dir: string): Promise<void> {
   if (!storageEnabled) throw new Error('Storage is not configured.')
   if (await prisma.user.count({ where: demoWhere })) throw new Error('Demo members exist already. Run "remove" first.')
@@ -182,6 +230,7 @@ async function seed(dir: string): Promise<void> {
       data: {
         email: `${EMAIL_PREFIX}${m.key}${EMAIL_DOMAIN}`,
         fullName: m.name + DEMO_MARK,
+        bio: m.bio,
         passwordHash: await hashPassword(randomBytes(32).toString('base64url')),
         notifyEventReminders: false,
         notifyComeback: false,
@@ -231,7 +280,8 @@ async function seed(dir: string): Promise<void> {
     }
     console.log(`post: ${p.body.split('\n')[0]!.slice(0, 40)}`)
   }
-  console.log(`done: ${MEMBERS.length} members, ${POSTS.length} posts`)
+  const products = await seedProducts(dir, ids)
+  console.log(`done: ${MEMBERS.length} members, ${POSTS.length} posts, ${products} products`)
 }
 
 async function remove(): Promise<void> {
@@ -239,20 +289,26 @@ async function remove(): Promise<void> {
   if (!users.length) return console.log('No demo members.')
   const userIds = users.map((u) => u.id)
   const media = await prisma.postMedia.findMany({ where: { ownerId: { in: userIds } }, select: { storageKey: true, videoGuid: true } })
+  // Products go with their owner (cascade); their pictures and videos are removed here.
+  const products = await prisma.product.findMany({ where: { ownerId: { in: userIds } }, select: { imageUrl: true, videoGuid: true } })
+  for (const p of products) {
+    media.push({ storageKey: p.imageUrl.startsWith(POST_MEDIA_PATH) ? `posts/${p.imageUrl.slice(POST_MEDIA_PATH.length)}` : null, videoGuid: p.videoGuid })
+  }
   await prisma.user.deleteMany({ where: { id: { in: userIds } } })
   await deleteMediaFiles(media)
   for (const u of users) {
     const key = u.avatarUrl ? avatarKeyOf(u.avatarUrl) : null
     if (key) await deleteObject(key).catch((err: unknown) => console.warn(`Could not delete ${key}`, err))
   }
-  console.log(`removed: ${users.length} members, ${media.length} files`)
+  console.log(`removed: ${users.length} members, ${products.length} products, ${media.length} files`)
 }
 
 const [mode, dir] = process.argv.slice(2)
 try {
   if (mode === 'seed' && dir) await seed(dir)
   else if (mode === 'remove') await remove()
-  else console.log('Usage: node dist/demo-social.js seed <folder> | remove')
+  else if (mode === 'products' && dir) await addProducts(dir)
+  else console.log('Usage: node dist/demo-social.js seed <folder> | remove | products <folder>')
 } finally {
   await prisma.$disconnect()
 }

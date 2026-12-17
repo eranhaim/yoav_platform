@@ -122,6 +122,10 @@ export default function CommunityPage() {
           <h1 className="page__title">קהילה</h1>
           <p className="muted">חדרי צ׳אט חיים, פוסטים עם תגובות, וסרטונים קצרים. מכבדים, משתפים ולומדים ביחד.</p>
         </div>
+        <Link to="/app/market" className="btn btn--sm btn--line">
+          <Icon name="briefcase" size={18} />
+          מרקטפלייס הקהילה
+        </Link>
       </header>
 
       <nav className="ctabs" role="tablist" aria-label="אזורי הקהילה">

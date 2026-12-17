@@ -127,6 +127,7 @@ model User {
   disabledAt           DateTime?
   verifiedAt           DateTime? // blue check, given by an admin
   avatarUrl            String? // profile photo: /api/media/avatars/<userId>/<file>
+  bio                  String? // a short "about me" on the member page (300 characters at most)
   createdAt            DateTime  @default(now())
 
   sessions          Session[]
@@ -136,6 +137,7 @@ model User {
   progress          LessonProgress[]
   posts             Post[]
   postMedia         PostMedia[]
+  products          Product[]
   postLikes         PostLike[]
   comments          Comment[]
   messages          Message[]
@@ -697,4 +699,24 @@ model Reel {
 
   @@index([status, createdAt])
   @@index([creatorId, createdAt])
+}
+
+/// A product a member offers in the club marketplace, on their member page. There is no payment in the club:
+/// the optional link leads to the seller (a site, WhatsApp...).
+model Product {
+  id          String      @id @default(cuid())
+  ownerId     String
+  owner       User        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title       String // 60 characters at most
+  description String // 280 characters at most
+  priceIls    Int // whole shekels
+  imageUrl    String // /api/media/posts/<userId>/<file>, uploaded like a post picture
+  videoGuid   String?     @unique // optional Bunny Stream video that plays on hover
+  videoStatus VideoStatus @default(NONE)
+  link        String? // https only
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([ownerId, createdAt])
+  @@index([createdAt])
 }

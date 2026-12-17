@@ -3,7 +3,6 @@ import { api, errorMessage } from '../lib/api'
 import { isImageFile, squareImage } from '../lib/image'
 import { useSession } from '../lib/session'
 import { Spinner } from '../ui/bits'
-import { Icon } from '../ui/Icon'
 import { useToast } from '../ui/kit'
 import { Avatar } from './parts'
 import './community.css'
@@ -54,6 +53,16 @@ export function useAvatarUpload() {
   return { me, busy, upload, remove }
 }
 
+/** A camera, drawn like the icons in ../ui/Icon (that set has no camera). */
+function Camera() {
+  return (
+    <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinejoin="miter" aria-hidden="true" focusable="false">
+      <path d="M3 8h4l2-3h6l2 3h4v11H3z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </svg>
+  )
+}
+
 /** The photo with a camera button on it; a tap opens the file picker. */
 export function AvatarEditor({ size = 128, withActions = true, onUploaded }: { size?: number; withActions?: boolean; onUploaded?: () => void }) {
   const { me, busy, upload, remove } = useAvatarUpload()
@@ -66,7 +75,7 @@ export function AvatarEditor({ size = 128, withActions = true, onUploaded }: { s
       <button type="button" className="aved__photo" onClick={pick} disabled={busy} aria-label={me.avatarUrl ? 'החלפת תמונת הפרופיל' : 'הוספת תמונת פרופיל'}>
         <Avatar name={me.fullName} src={me.avatarUrl} size={size} />
         <span className="aved__cam" aria-hidden="true">
-          {busy ? <Spinner small /> : <Icon name="image" size={18} />}
+          {busy ? <Spinner small /> : <Camera />}
         </span>
       </button>
       <input

@@ -419,10 +419,16 @@ function Identity({ data }: { data: Account }) {
           {data.profile.createdAt && <span className="faint">במועדון מ־{formatDate(data.profile.createdAt)}</span>}
         </p>
       </div>
-      {!data.hasAccess && (
+      {!data.hasAccess ? (
         <Link to="/subscribe" className="btn btn--accent acct__join">
           לבחירת מנוי
         </Link>
+      ) : (
+        me && (
+          <Link to={`/app/members/${me.id}`} className="btn btn--line btn--sm acct__join">
+            לעמוד הפרופיל
+          </Link>
+        )
       )}
     </section>
   )
