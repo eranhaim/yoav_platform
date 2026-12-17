@@ -194,7 +194,7 @@ export default function SubscribePage() {
             </>
           ) : !me ? (
             <Link to={`/register?next=${back}`} className="btn btn--accent btn--lg btn--block">
-              המשך: יצירת חשבון
+              צור חשבון
               <Icon name="chevronLeft" size={20} />
             </Link>
           ) : (
