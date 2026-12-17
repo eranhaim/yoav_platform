@@ -28,7 +28,7 @@ type TrackRow = {
   readyVideos: number
   canEdit: boolean
 }
-type TracksOut = { tracks: TrackRow[]; canCreate: boolean; canPublish: boolean }
+type TracksOut = { tracks: TrackRow[]; canCreate: boolean; canReorder: boolean; canPublish: boolean }
 
 const FILTERS = [
   { value: '', label: 'הכול' },
@@ -64,7 +64,7 @@ export default function ContentPage() {
     { lessons: 0, published: 0, videos: 0 },
   )
   const filtered = shown.length !== data.tracks.length
-  const canMove = data.canCreate && !filtered && data.tracks.length > 1
+  const canMove = data.canReorder && !filtered && data.tracks.length > 1
 
   const move = async (index: number, delta: number) => {
     const next = moved(data.tracks, index, delta)

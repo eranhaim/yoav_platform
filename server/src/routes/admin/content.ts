@@ -207,7 +207,9 @@ router.get('/tracks', async (_req, res) => {
       readyVideos: byTrack.get(t.id)?.videos ?? 0,
       canEdit: canEditTrack(v, t.id),
     })),
-    canCreate: contentTeam(v),
+    // Creators open their own new courses; only the content team orders the whole catalog.
+    canCreate: contentTeam(v) || !!v.creatorId,
+    canReorder: contentTeam(v),
     canPublish: canPublish(v),
   })
 })
@@ -264,15 +266,33 @@ async function freeSlug(title: string): Promise<string> {
   return `course-${randomBytes(6).toString('hex')}`
 }
 
-router.post('/tracks', requireRole('ADMIN', 'CONTENT'), async (req, res) => {
+/**
+ * A new course (always a draft). The content team opens any course. A creator opens a course of their own:
+ * the course gets the creator's profile and an INSTRUCTOR grant, so the creator edits it like any instructor.
+ * Publishing stays with the content team (canPublish).
+ */
+router.post('/tracks', async (req, res) => {
+  const v = viewerOf(res)
+  const team = contentTeam(v)
+  if (!team && !v.creatorId) throw forbidden()
   const body = parseBody(trackCreateSchema, req, res)
   if (!body) return
-  const slug = body.slug ?? (await freeSlug(body.title))
-  if (body.slug) await assertSlugFree(body.slug, null)
+  // Only the content team chooses the address; a creator's course gets one from the title.
+  const ownSlug = team ? body.slug : undefined
+  const slug = ownSlug ?? (await freeSlug(body.title))
+  if (ownSlug) await assertSlugFree(ownSlug, null)
   const last = await prisma.track.aggregate({ _max: { order: true } })
+  const data = { ...body, slug, order: (last._max.order ?? -1) + 1 }
+  const creatorId = team ? null : v.creatorId
   try {
-    const track = await prisma.track.create({ data: { ...body, slug, order: (last._max.order ?? -1) + 1 } })
-    await audit(req, res, 'track.create', 'Track', track.id, { slug: track.slug })
+    const track = creatorId
+      ? await prisma.$transaction(async (tx) => {
+          const created = await tx.track.create({ data: { ...data, instructors: { connect: { id: creatorId } } } })
+          await tx.roleAssignment.create({ data: { userId: v.id, role: 'INSTRUCTOR', trackId: created.id, grantedById: v.id } })
+          return created
+        })
+      : await prisma.track.create({ data })
+    await audit(req, res, 'track.create', 'Track', track.id, { slug: track.slug, ...(creatorId ? { creatorId } : {}) })
     res.status(201).json({ track })
   } catch (err) {
     // Two requests at the same moment can both pass the check above.
@@ -1242,10 +1262,10 @@ const MENTORING_MESSAGES: Partial<Record<MentoringStatus, (r: { offerScope: stri
   CLOSED: () => ({ title: 'בקשת הליווי נסגרה', body: 'הבקשה נסגרה. אפשר לשלוח בקשה חדשה בכל עת.' }),
 }
 
-/** Staff (admin, support, content) see the whole queue. Instructors see requests assigned to their profile. */
+/** Staff (admin, support, content) see the whole queue. Instructors and creators see requests assigned to their profile. */
 function mentoringScope(v: Viewer): Prisma.MentoringRequestWhereInput | null {
   if (v.isStaff) return {}
-  if (hasRole(v, 'INSTRUCTOR')) return { instructor: { userId: v.id } }
+  if (hasRole(v, 'INSTRUCTOR') || v.creatorId) return { instructor: { userId: v.id } }
   return null
 }
 

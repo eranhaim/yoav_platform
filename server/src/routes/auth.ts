@@ -24,6 +24,7 @@ function mePayload(viewer: Viewer) {
     roles: viewer.roles,
     isStaff: viewer.isStaff,
     canAdmin: canOpenAdmin(viewer),
+    creatorId: viewer.creatorId,
     hasAccess: viewer.hasAccess,
     subscription: viewer.subscription,
     firstLoginAt: viewer.firstLoginAt,

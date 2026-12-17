@@ -15,6 +15,8 @@ export type Viewer = {
   hasAccess: boolean
   subscription: Pick<Subscription, 'id' | 'status' | 'currentPeriodEnd' | 'accessEndsAt'> | null
   firstLoginAt: Date | null
+  /** The linked creator (InstructorProfile) id. A creator builds own courses and reels in the creator studio. */
+  creatorId: string | null
 }
 
 /** Does this subscription open the club right now? */
@@ -64,9 +66,14 @@ export function canSeeDrafts(viewer: Viewer | null, trackId: string): boolean {
   return canEditTrack(viewer, trackId)
 }
 
-/** Staff roles that may open the admin area at all. Instructors see a reduced admin (their tracks/events). */
+/** Is the viewer a creator (a user linked to a creator profile)? Creators upload reels and open their own courses. */
+export function isCreator(viewer: Viewer | null): boolean {
+  return !!viewer?.creatorId
+}
+
+/** Staff roles and creators may open the admin area at all. Instructors and creators see a reduced admin (the creator studio). */
 export function canOpenAdmin(viewer: Viewer | null): boolean {
-  return !!viewer?.roles.some((r) => r.role !== 'GUEST_INSTRUCTOR')
+  return isCreator(viewer) || !!viewer?.roles.some((r) => r.role !== 'GUEST_INSTRUCTOR')
 }
 
 /** Is a lesson visible to members now? Published, or scheduled with a publish time in the past. */
