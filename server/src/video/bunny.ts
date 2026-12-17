@@ -53,6 +53,18 @@ export async function createVideo(title: string): Promise<BunnyVideo> {
   return call<BunnyVideo>('POST', '/videos', { title: title.slice(0, 200) })
 }
 
+/** Uploads a whole file from the server (scripts only: members upload from the browser with TUS). */
+export async function uploadVideo(guid: string, bytes: Buffer): Promise<void> {
+  if (!bunnyEnabled) throw new Error('Bunny Stream is not configured.')
+  const res = await fetch(`${API}/library/${libraryId}/videos/${guid}`, {
+    method: 'PUT',
+    headers: { AccessKey: apiKey!, 'Content-Type': 'application/octet-stream' },
+    body: new Uint8Array(bytes),
+    signal: AbortSignal.timeout(300_000),
+  })
+  if (!res.ok) throw new Error(`Bunny PUT /videos/${guid}: HTTP ${res.status}`)
+}
+
 export async function getVideo(guid: string): Promise<BunnyVideo | null> {
   try {
     return await call<BunnyVideo>('GET', `/videos/${guid}`)
