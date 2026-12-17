@@ -17,6 +17,7 @@ import { router as bunnyRouter } from './routes/bunny.ts'
 import { router as learnRouter } from './routes/learn.ts'
 import { router as mediaRouter } from './routes/media.ts'
 import { router as mentoringRouter } from './routes/mentoring.ts'
+import { router as profileRouter } from './routes/profile.ts'
 import { router as publicRouter } from './routes/public.ts'
 
 const app = express()
@@ -46,6 +47,7 @@ app.use('/api', learnRouter)
 app.use('/api', communityRouter)
 app.use('/api', mentoringRouter)
 app.use('/api', accountRouter)
+app.use('/api', profileRouter)
 app.use('/api', articlesRouter)
 app.use('/api/admin', requireAdminArea, adminOpsRouter)
 app.use('/api/admin', requireAdminArea, adminContentRouter)

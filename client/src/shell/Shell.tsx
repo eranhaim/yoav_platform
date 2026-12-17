@@ -112,7 +112,7 @@ function Profile() {
   return (
     <div className="nprofile" ref={box}>
       <button type="button" className="nprofile__btn" aria-haspopup="menu" aria-expanded={open} aria-label="החשבון שלי" onClick={() => setOpen((o) => !o)}>
-        <span className="avatar">{me.fullName.trim().slice(0, 1) || '?'}</span>
+        {me.avatarUrl ? <img className="avatar avatar--img" src={me.avatarUrl} alt="" width={32} height={32} /> : <span className="avatar">{me.fullName.trim().slice(0, 1) || '?'}</span>}
         <Icon name="chevronDown" size={14} className="nprofile__caret" />
       </button>
       {open && (

@@ -75,7 +75,8 @@ export default function RegisterPage() {
       })
       setMe(out.user)
       if (adminNext) window.location.assign(next)
-      else navigate(next, { replace: true })
+      // Step 2: a profile photo (can be skipped), then on to payment.
+      else navigate(`/photo?next=${encodeURIComponent(next)}`, { replace: true })
     } catch (err) {
       setError(errorMessage(err))
       setFields(fieldErrors(err))
@@ -107,10 +108,10 @@ export default function RegisterPage() {
           <b>1</b> חשבון
         </li>
         <li>
-          <b>2</b> תשלום
+          <b>2</b> תמונה
         </li>
         <li>
-          <b>3</b> צפייה
+          <b>3</b> תשלום
         </li>
       </ol>
       <h1 className="auth__title">צור חשבון</h1>

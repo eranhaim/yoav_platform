@@ -39,7 +39,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   return (text ? JSON.parse(text) : {}) as T
 }
 
-export type BunnyVideo = { guid: string; title: string; status: number; length: number; encodeProgress: number }
+export type BunnyVideo = { guid: string; title: string; status: number; length: number; encodeProgress: number; width?: number; height?: number }
 
 /** Bunny's status codes: 0 created, 1 uploaded, 2 processing, 3 transcoding, 4 finished, 5 error, 6 upload failed. */
 export function stateOf(v: BunnyVideo): 'WAITING' | 'PROCESSING' | 'READY' | 'FAILED' {

@@ -3,12 +3,14 @@ import { Link, useParams } from 'react-router'
 import { formatDate, formatNumber } from '../lib/format'
 import { Icon } from '../ui/Icon'
 import { Empty, LoadError } from '../ui/kit'
+import { AvatarEditor } from './AvatarEditor'
 import { AuthorBadge, Avatar, usePostFeed, type Author, type FeedPage } from './parts'
 import { PostComposer, PostList, PostSkeletons } from './posts'
 import '../member/member.css'
 import './community.css'
 
-// A member's page: name, badge, member since, and their posts. Never e-mail or phone.
+// A member's page, Facebook-like: a cover, the photo, name, badge, member since, and their posts.
+// Never e-mail or phone. The member changes their own photo here with a tap on it.
 
 type Member = Author & { memberSince: string; postCount: number; isMe: boolean }
 type MemberFeed = FeedPage & { member: Member }
@@ -41,36 +43,49 @@ function MemberView({ id }: { id: string }) {
 
   return (
     <>
-      <header className="memberhead">
-        {member ? <Avatar name={member.fullName} size={96} /> : <div className="shimmer" style={{ width: 96, height: 96, borderRadius: '50%' }} />}
-        <div>
-          <p className="memberhead__label">{member?.isMe ? 'העמוד שלי' : 'חבר/ת מועדון'}</p>
-          {member ? (
-            <h1>
-              {member.fullName} <AuthorBadge author={member} />
-            </h1>
-          ) : (
-            <div className="shimmer" style={{ height: 40, width: 220 }} />
-          )}
-          {member && (
-            <p className="muted">
-              חבר/ה מאז {formatDate(member.memberSince)} · <span className="num">{formatNumber(member.postCount)}</span> {member.postCount === 1 ? 'פוסט' : 'פוסטים'}
-            </p>
-          )}
+      <section className="profile__head">
+        <div className="profile__cover" aria-hidden="true" />
+        <div className="profile__id">
+          <div className="profile__photo">
+            {!member ? (
+              <div className="shimmer profile__ph" />
+            ) : member.isMe ? (
+              <AvatarEditor size={148} withActions={false} />
+            ) : (
+              <Avatar name={member.fullName} src={member.avatarUrl} size={148} />
+            )}
+          </div>
+          <div className="profile__text">
+            {member ? (
+              <h1 className="profile__name">
+                {member.fullName} <AuthorBadge author={member} />
+              </h1>
+            ) : (
+              <div className="shimmer" style={{ height: 38, width: 220 }} />
+            )}
+            {member && (
+              <p className="profile__meta">
+                חבר/ה מאז {formatDate(member.memberSince)} · <span className="num">{formatNumber(member.postCount)}</span> {member.postCount === 1 ? 'פוסט' : 'פוסטים'}
+              </p>
+            )}
+          </div>
         </div>
-      </header>
+      </section>
 
-      {member?.isMe && <PostComposer onOptimistic={feed.add} onSettled={feed.settle} />}
+      <div className="profile__feed">
+        <h2 className="profile__h2">{member?.isMe ? 'הפוסטים שלי' : 'פוסטים'}</h2>
+        {member?.isMe && <PostComposer onOptimistic={feed.add} onSettled={feed.settle} />}
 
-      {!feed.data ? (
-        <PostSkeletons />
-      ) : feed.data.posts.length === 0 ? (
-        <Empty icon="edit" title={member?.isMe ? 'עוד לא פרסמת פוסטים' : 'עוד אין כאן פוסטים'}>
-          {member?.isMe ? 'הפוסטים שלך יופיעו כאן ובעמוד הקהילה.' : 'הפוסטים של החבר/ה יופיעו כאן.'}
-        </Empty>
-      ) : (
-        <PostList posts={feed.data.posts} hasMore={feed.data.hasMore} loadingMore={feed.loadingMore} onLoadMore={feed.loadMore} onRemoved={feed.remove} />
-      )}
+        {!feed.data ? (
+          <PostSkeletons />
+        ) : feed.data.posts.length === 0 ? (
+          <Empty icon="edit" title={member?.isMe ? 'עוד לא פרסמת פוסטים' : 'עוד אין כאן פוסטים'}>
+            {member?.isMe ? 'הפוסטים שלך יופיעו כאן ובפיד של הקהילה.' : 'הפוסטים של החבר/ה יופיעו כאן.'}
+          </Empty>
+        ) : (
+          <PostList posts={feed.data.posts} hasMore={feed.data.hasMore} loadingMore={feed.loadingMore} onLoadMore={feed.loadMore} onRemoved={feed.remove} />
+        )}
+      </div>
     </>
   )
 }
@@ -78,8 +93,8 @@ function MemberView({ id }: { id: string }) {
 export default function MemberPage() {
   const { id = '' } = useParams()
   return (
-    <main id="main" className="page page--narrow">
-      <Link to="/app/community" className="backlink">
+    <main id="main" className="page profile">
+      <Link to="/app/community?tab=posts" className="backlink">
         <Icon name="chevronRight" size={18} /> הקהילה
       </Link>
       {/* A new member id starts a fresh page (no data of the previous member). */}

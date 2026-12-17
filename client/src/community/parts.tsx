@@ -11,6 +11,7 @@ export type PostKind = "QUESTION" | "POST";
 export type Author = {
   id: string;
   fullName: string;
+  avatarUrl?: string | null;
   badge?: "TEAM" | "INSTRUCTOR" | "CREATOR" | null;
   verified?: boolean;
 };
@@ -27,6 +28,18 @@ export type ChatMessage = {
   pending?: boolean;
 };
 
+/** A picture or a video on a post. A video has no url until Bunny finishes processing it. */
+export type PostMedia = {
+  id: string;
+  kind: "IMAGE" | "VIDEO";
+  status: "READY" | "PROCESSING" | "FAILED";
+  url: string | null;
+  poster: string | null;
+  width: number | null;
+  height: number | null;
+  durationSec: number | null;
+};
+
 export type FeedPost = {
   id: string;
   kind: PostKind;
@@ -35,7 +48,10 @@ export type FeedPost = {
   pinned: boolean;
   createdAt: string;
   author: Author;
+  media: PostMedia[];
   commentCount: number;
+  likeCount: number;
+  liked: boolean;
   isMine: boolean;
   hidden?: boolean;
   pending?: boolean;
@@ -137,9 +153,33 @@ const AVATAR_COLORS = [
   "#c2410c",
 ];
 
-export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
+export function Avatar({
+  name,
+  src,
+  size = 40,
+}: {
+  name: string;
+  src?: string | null;
+  size?: number;
+}) {
+  const [broken, setBroken] = useState<string | null>(null);
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.codePointAt(0)!) >>> 0;
+  if (src && broken !== src) {
+    return (
+      <img
+        className="avatar avatar--img"
+        src={src}
+        alt=""
+        width={size}
+        height={size}
+        style={{ width: size, height: size }}
+        loading="lazy"
+        decoding="async"
+        onError={() => setBroken(src)}
+      />
+    );
+  }
   return (
     <span
       className="avatar"
@@ -171,7 +211,7 @@ export function AuthorLine({
   return (
     <div className="byline">
       <Link to={memberPath(author.id)} tabIndex={-1} aria-hidden="true">
-        <Avatar name={author.fullName} size={size} />
+        <Avatar name={author.fullName} src={author.avatarUrl} size={size} />
       </Link>
       <div className="byline__text">
         <span className="byline__name">

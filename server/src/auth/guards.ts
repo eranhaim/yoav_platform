@@ -38,6 +38,7 @@ export async function viewerForSession(session: { userId: string; fingerprint: s
     hasAccess: isStaff || !!user.instructorProfile || user.roles.some((r) => r.role === 'INSTRUCTOR') || subscriptionGivesAccess(subscription),
     subscription,
     firstLoginAt: user.firstLoginAt,
+    avatarUrl: user.avatarUrl,
   }
 }
 

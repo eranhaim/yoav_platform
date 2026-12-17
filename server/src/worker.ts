@@ -3,6 +3,7 @@ import { prisma } from './db.ts'
 import { env } from './env.ts'
 import { sendEmail } from './email.ts'
 import { activeMemberIds, notify, notifyMany } from './notify.ts'
+import { maintainPostMedia } from './social/media.ts'
 import { storageEnabled } from './storage.ts'
 import { FAILED_MESSAGE, killActiveTranscode, processVideoJob } from './video/transcode.ts'
 
@@ -238,6 +239,7 @@ const MAINTENANCE_TASKS: [string, () => Promise<void>][] = [
   ['subscriptions', expireSubscriptions],
   ['reminders', sendEventReminders],
   ['outbox', sendOutbox],
+  ['post media', maintainPostMedia],
 ]
 
 async function maintenance(): Promise<void> {

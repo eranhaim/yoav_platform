@@ -161,7 +161,7 @@ function MessageRow({
       <div className="msg__gutter">
         {head ? (
           <Link to={memberPath(m.author.id)} tabIndex={-1} aria-hidden="true">
-            <Avatar name={m.author.fullName} size={38} />
+            <Avatar name={m.author.fullName} src={m.author.avatarUrl} size={38} />
           </Link>
         ) : (
           <time
@@ -322,7 +322,7 @@ function PersonRow({ p, online }: { p: Person; online: boolean }) {
     <li>
       <Link to={memberPath(p.id)} className="ppl__row">
         <span className="ppl__avatar">
-          <Avatar name={p.fullName} size={32} />
+          <Avatar name={p.fullName} src={p.avatarUrl} size={32} />
           {online && <span className="ppl__dot" aria-label="מחובר/ת" />}
         </span>
         <span className="ppl__name">{p.fullName}</span>

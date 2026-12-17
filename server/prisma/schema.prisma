@@ -126,6 +126,7 @@ model User {
   lastLoginAt          DateTime?
   disabledAt           DateTime?
   verifiedAt           DateTime? // blue check, given by an admin
+  avatarUrl            String? // profile photo: /api/media/avatars/<userId>/<file>
   createdAt            DateTime  @default(now())
 
   sessions          Session[]
@@ -134,6 +135,8 @@ model User {
   subscriptions     Subscription[]
   progress          LessonProgress[]
   posts             Post[]
+  postMedia         PostMedia[]
+  postLikes         PostLike[]
   comments          Comment[]
   messages          Message[]
   mentoring         MentoringRequest[]
@@ -449,19 +452,21 @@ model Room {
 }
 
 model Post {
-  id         String    @id @default(cuid())
+  id         String      @id @default(cuid())
   roomId     String
-  room       Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  room       Room        @relation(fields: [roomId], references: [id], onDelete: Cascade)
   authorId   String
-  author     User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  kind       PostKind  @default(POST)
+  author     User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  kind       PostKind    @default(POST)
   title      String?
   body       String
-  pinned     Boolean   @default(false)
+  pinned     Boolean     @default(false)
   hiddenAt   DateTime?
   hiddenById String?
   comments   Comment[]
-  createdAt  DateTime  @default(now())
+  media      PostMedia[]
+  likes      PostLike[]
+  createdAt  DateTime    @default(now())
 
   @@index([roomId, createdAt])
 }
@@ -496,6 +501,46 @@ model Comment {
   createdAt  DateTime  @default(now())
 
   @@index([postId, createdAt])
+}
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+}
+
+/// A picture or a video on a post. The member uploads it first (postId null) and the post takes it when it is published.
+/// Unattached rows older than a day are removed by the worker.
+model PostMedia {
+  id          String      @id @default(cuid())
+  ownerId     String
+  owner       User        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  postId      String?
+  post        Post?       @relation(fields: [postId], references: [id], onDelete: Cascade)
+  kind        MediaKind
+  storageKey  String? // IMAGE: the bucket key under posts/
+  videoGuid   String?     @unique // VIDEO: the Bunny Stream video
+  status      VideoStatus @default(READY)
+  width       Int?
+  height      Int?
+  durationSec Int?
+  order       Int         @default(0)
+  createdAt   DateTime    @default(now())
+
+  @@index([postId, order])
+  @@index([ownerId, postId])
+  @@index([postId, createdAt])
+}
+
+/// One like per member per post.
+model PostLike {
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([postId, userId])
+  @@index([userId])
 }
 
 model Subscription {

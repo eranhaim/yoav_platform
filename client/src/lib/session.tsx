@@ -7,6 +7,8 @@ export type Me = {
   id: string
   email: string
   fullName: string
+  /** The profile photo, or null for initials. */
+  avatarUrl: string | null
   roles: RoleGrant[]
   isStaff: boolean
   canAdmin: boolean

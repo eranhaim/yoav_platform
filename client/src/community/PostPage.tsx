@@ -1,81 +1,22 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { api, errorMessage, fieldErrors } from '../lib/api'
-import { useSession } from '../lib/session'
+import { api, errorMessage } from '../lib/api'
 import { useApi } from '../lib/useApi'
 import { Icon } from '../ui/Icon'
-import { Badge, Empty, LoadError, useToast } from '../ui/kit'
-import { AuthorLine, Avatar, ConfirmDelete, PostBadges, RichText, type FeedComment, type FeedPost } from './parts'
+import { Empty, LoadError, useToast } from '../ui/kit'
+import { ConfirmDelete, type FeedComment, type FeedPost } from './parts'
+import { PostCard } from './posts'
 import '../member/member.css'
 import './community.css'
+
+// One post with all its comments (the link in notifications goes here).
 
 type PostDetail = FeedPost & { room: { slug: string; title: string; isLobby: boolean } }
 type Thread = { post: PostDetail; comments: FeedComment[]; truncated: boolean }
 
-const COMMENT_MAX = 3000
-
-function CommentComposer({ postId, onOptimistic, onSettled }: { postId: string; onOptimistic: (c: FeedComment) => void; onSettled: (tempId: string, c: FeedComment | null) => void }) {
-  const { me } = useSession()
-  const toast = useToast()
-  const [body, setBody] = useState('')
-  const [error, setError] = useState<string | null>(null)
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    const text = body.trim()
-    if (!me || !text) return
-    const tempId = `tmp-${Date.now()}`
-    onOptimistic({ id: tempId, body: text, createdAt: new Date().toISOString(), author: { id: me.id, fullName: me.fullName }, isMine: true, pending: true })
-    setBody('')
-    setError(null)
-    try {
-      const out = await api<{ comment: FeedComment }>(`/posts/${postId}/comments`, { body: { body: text } })
-      onSettled(tempId, out.comment)
-    } catch (err) {
-      onSettled(tempId, null)
-      setBody(text)
-      setError(fieldErrors(err).body ?? errorMessage(err))
-      toast(errorMessage(err), 'error')
-    }
-  }
-
-  return (
-    <form className="composer is-open" onSubmit={submit} aria-label="כתיבת תגובה">
-      {me && <Avatar name={me.fullName} size={36} />}
-      <div className="composer__main">
-        <textarea
-          className="composer__input"
-          rows={3}
-          maxLength={COMMENT_MAX}
-          placeholder="להוסיף תגובה מכבדת ועניינית…"
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          aria-label="התגובה שלך"
-          aria-invalid={error ? true : undefined}
-          onKeyDown={(e) => {
-            // Ctrl/Cmd + Enter sends.
-            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.form?.requestSubmit()
-          }}
-        />
-        {error && (
-          <span className="field__error" role="alert">
-            {error}
-          </span>
-        )}
-        <div className="composer__foot">
-          <span className="fine">{body.length > COMMENT_MAX * 0.8 ? `${body.length}/${COMMENT_MAX}` : 'Ctrl+Enter לשליחה'}</span>
-          <button type="submit" className="btn btn--sm btn--play" disabled={!body.trim()}>
-            תגובה
-          </button>
-        </div>
-      </div>
-    </form>
-  )
-}
-
 function Back() {
   return (
-    <Link to="/app/community" className="backlink">
+    <Link to="/app/community?tab=posts" className="backlink">
       <Icon name="chevronRight" size={18} /> הקהילה
     </Link>
   )
@@ -85,8 +26,8 @@ export default function PostPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const toast = useToast()
-  const { data, error, status, loading, reload, setData } = useApi<Thread>(`/posts/${encodeURIComponent(id)}`)
-  const [toDelete, setToDelete] = useState<{ what: 'post' } | { what: 'comment'; id: string } | null>(null)
+  const { data, error, status, loading, reload } = useApi<Thread>(`/posts/${encodeURIComponent(id)}`)
+  const [confirm, setConfirm] = useState(false)
 
   useEffect(() => {
     document.title = 'פוסט · הבריחה מהמטריקס'
@@ -108,14 +49,14 @@ export default function PostPage() {
         {status === 404 ? (
           <Empty
             icon="chat"
-            title="השיחה לא נמצאה"
+            title="הפוסט לא נמצא"
             action={
-              <Link to="/app/community" className="btn btn--line btn--sm">
+              <Link to="/app/community?tab=posts" className="btn btn--line btn--sm">
                 חזרה לקהילה
               </Link>
             }
           >
-            ייתכן שהשיחה נמחקה או הוסתרה.
+            ייתכן שהפוסט נמחק או הוסתר.
           </Empty>
         ) : (
           <LoadError message={error ?? 'משהו השתבש'} onRetry={reload} />
@@ -124,31 +65,12 @@ export default function PostPage() {
     )
   }
 
-  const { post, comments, truncated } = data
-
-  const addOptimistic = (c: FeedComment) => setData((prev) => ({ ...prev!, comments: [...prev!.comments, c], post: { ...prev!.post, commentCount: prev!.post.commentCount + 1 } }))
-  const settle = (tempId: string, c: FeedComment | null) =>
-    setData((prev) => ({
-      ...prev!,
-      comments: c ? prev!.comments.map((x) => (x.id === tempId ? c : x)) : prev!.comments.filter((x) => x.id !== tempId),
-      post: c ? prev!.post : { ...prev!.post, commentCount: prev!.post.commentCount - 1 },
-    }))
-
-  const confirmDelete = async () => {
-    if (!toDelete) return
+  const deletePost = async () => {
     try {
-      if (toDelete.what === 'post') {
-        await api(`/posts/${post.id}`, { method: 'DELETE' })
-        toast('הפוסט נמחק')
-        setToDelete(null)
-        navigate('/app/community', { replace: true })
-        return
-      }
-      const commentId = toDelete.id
-      await api(`/comments/${commentId}`, { method: 'DELETE' })
-      setData((prev) => ({ ...prev!, comments: prev!.comments.filter((c) => c.id !== commentId), post: { ...prev!.post, commentCount: Math.max(0, prev!.post.commentCount - 1) } }))
-      toast('התגובה נמחקה')
-      setToDelete(null)
+      await api(`/posts/${data.post.id}`, { method: 'DELETE' })
+      toast('הפוסט נמחק')
+      setConfirm(false)
+      navigate('/app/community?tab=posts', { replace: true })
     } catch (err) {
       toast(errorMessage(err), 'error')
     }
@@ -157,51 +79,8 @@ export default function PostPage() {
   return (
     <main id="main" className="page page--narrow">
       <Back />
-
-      <article className={`post post--full${post.pinned ? ' post--pinned' : ''}`}>
-        <header className="post__head">
-          <AuthorLine author={post.author} createdAt={post.createdAt} size={46} />
-          <PostBadges post={post} />
-        </header>
-        {post.title && <h1 className="post__title">{post.title}</h1>}
-        <RichText text={post.body} className="rich--lg" />
-        <footer className="post__foot">
-          <span className="post__act is-static">
-            <Icon name="chat" size={17} />
-            {post.commentCount === 0 ? 'עוד אין תגובות' : post.commentCount === 1 ? 'תגובה אחת' : `${post.commentCount} תגובות`}
-          </span>
-          {post.isMine && (
-            <button type="button" className="post__act post__act--quiet" onClick={() => setToDelete({ what: 'post' })}>
-              <Icon name="trash" size={16} /> מחיקה
-            </button>
-          )}
-        </footer>
-      </article>
-
-      <section className="comments" aria-label="תגובות">
-        {comments.length > 0 && (
-          <ol className="comments__list">
-            {comments.map((c) => (
-              <li key={c.id} className={`comment${c.pending ? ' is-pending' : ''}${c.hidden ? ' is-hidden' : ''}`}>
-                <div className="comment__head">
-                  <AuthorLine author={c.author} createdAt={c.createdAt} pending={c.pending} size={34} />
-                  {!c.pending && c.isMine && (
-                    <button type="button" className="post__act post__act--quiet" onClick={() => setToDelete({ what: 'comment', id: c.id })} aria-label="מחיקת התגובה">
-                      <Icon name="trash" size={15} />
-                    </button>
-                  )}
-                </div>
-                {c.hidden && <Badge tone="danger">מוסתרת מהחברים</Badge>}
-                <RichText text={c.body} />
-              </li>
-            ))}
-          </ol>
-        )}
-        {truncated && <p className="fine">מוצגות 200 התגובות הראשונות.</p>}
-        <CommentComposer postId={post.id} onOptimistic={addOptimistic} onSettled={settle} />
-      </section>
-
-      <ConfirmDelete open={!!toDelete} what={toDelete?.what ?? 'comment'} onCancel={() => setToDelete(null)} onConfirm={confirmDelete} />
+      <PostCard key={data.post.id} post={data.post} full initialComments={{ comments: data.comments, truncated: data.truncated }} onDelete={() => setConfirm(true)} />
+      <ConfirmDelete open={confirm} what="post" onCancel={() => setConfirm(false)} onConfirm={deletePost} />
     </main>
   )
 }

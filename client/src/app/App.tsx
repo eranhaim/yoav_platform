@@ -13,6 +13,7 @@ const LoginPage = lazy(() => import('../public/LoginPage'))
 const ForgotPage = lazy(() => import('../public/ForgotPage'))
 const ResetPage = lazy(() => import('../public/ResetPage'))
 const RegisterPage = lazy(() => import('../public/RegisterPage'))
+const PhotoStepPage = lazy(() => import('../public/PhotoStepPage'))
 const SubscribePage = lazy(() => import('../public/SubscribePage'))
 const JoinPage = lazy(() => import('../public/JoinPage'))
 const BillingReturnPage = lazy(() => import('../public/BillingReturnPage'))
@@ -90,6 +91,7 @@ export default function App() {
           <Route path="/reset" element={<ResetPage />} />
           <Route path="/offer" element={<Navigate to="/" replace />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/photo" element={<RequireUser><PhotoStepPage /></RequireUser>} />
           <Route path="/legal/:doc" element={<LegalPage />} />
           <Route path="/cancel" element={<CancelPage />} />
           <Route path="/join" element={<JoinPage />} />

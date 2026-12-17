@@ -27,6 +27,7 @@ function mePayload(viewer: Viewer) {
     hasAccess: viewer.hasAccess,
     subscription: viewer.subscription,
     firstLoginAt: viewer.firstLoginAt,
+    avatarUrl: viewer.avatarUrl,
   }
 }
 

@@ -15,6 +15,8 @@ export type Viewer = {
   hasAccess: boolean
   subscription: Pick<Subscription, 'id' | 'status' | 'currentPeriodEnd' | 'accessEndsAt'> | null
   firstLoginAt: Date | null
+  /** The profile photo URL, or null. */
+  avatarUrl: string | null
 }
 
 /** Does this subscription open the club right now? */

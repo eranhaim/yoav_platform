@@ -557,6 +557,15 @@
 .steps-line .is-done {
   color: var(--text-2);
 }
+.steps-line .is-done b {
+  background: rgba(224, 181, 83, 0.18);
+  color: var(--accent);
+}
+.photostep {
+  display: grid;
+  place-items: center;
+  padding: 18px 0 22px;
+}
 .plan--flat {
   padding: 20px;
   gap: 12px;

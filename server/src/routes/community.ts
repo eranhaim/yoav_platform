@@ -1,5 +1,6 @@
+import { randomBytes } from 'node:crypto'
 import type { Prisma } from '@prisma/client'
-import { Router } from 'express'
+import express, { Router } from 'express'
 import { z } from 'zod'
 import { instructorTrackIds, type Viewer } from '../access.ts'
 import { requireMember, viewerOf } from '../auth/guards.ts'
@@ -7,12 +8,18 @@ import { prisma } from '../db.ts'
 import { forbidden, formRateLimit, HttpError, notFound, pageOf, param, parseBody, parseQuery } from '../http.ts'
 import { notify } from '../notify.ts'
 import { publish } from '../realtime.ts'
+import { deleteMediaFiles, MAX_POST_MEDIA, mediaOut, mediaSelect, syncPostVideo } from '../social/media.ts'
+import { putObject, storageEnabled } from '../storage.ts'
+import { bunnyEnabled, createVideo, tusAuth } from '../video/bunny.ts'
+import { imageTypeOf } from './media.ts'
+import { IMAGE_TYPES } from './profile.ts'
 
 // Community (spec 04): a general lobby plus one room per track.
 // Rooms are live chats (free messages, polled by the client). Posts are a separate feed: they show on
-// the community page and on the author's member page, and take comments.
+// the community page and on the author's member page, and take pictures or videos, likes and comments.
+// The feed is by time only (pinned posts first), with no ranking.
 // Moderation (hide, restore, pin) lives in the admin content routes.
-// Authors show by name only: never e-mail or phone.
+// Authors show by name and profile photo only: never e-mail or phone.
 
 export const router = Router()
 
@@ -43,10 +50,24 @@ export async function findRoom(viewer: Viewer, slug: string) {
 }
 
 export const authorSelect = {
-  select: { id: true, fullName: true, verifiedAt: true, roles: { select: { role: true } }, instructorProfile: { select: { id: true } } },
+  select: {
+    id: true,
+    fullName: true,
+    avatarUrl: true,
+    verifiedAt: true,
+    roles: { select: { role: true } },
+    instructorProfile: { select: { id: true } },
+  },
 } as const
 
-type AuthorRow = { id: string; fullName: string; verifiedAt: Date | null; roles: { role: string }[]; instructorProfile: { id: string } | null }
+type AuthorRow = {
+  id: string
+  fullName: string
+  avatarUrl: string | null
+  verifiedAt: Date | null
+  roles: { role: string }[]
+  instructorProfile: { id: string } | null
+}
 
 /** Name, a badge for the team or a creator, and the blue check: never e-mail or phone. */
 export function authorOut(a: AuthorRow) {
@@ -58,23 +79,28 @@ export function authorOut(a: AuthorRow) {
       : roles.includes('INSTRUCTOR')
         ? 'INSTRUCTOR'
         : null
-  return { id: a.id, fullName: a.fullName, badge, verified: !!a.verifiedAt }
+  return { id: a.id, fullName: a.fullName, avatarUrl: a.avatarUrl, badge, verified: !!a.verifiedAt }
 }
 
-const postSelect = {
-  id: true,
-  kind: true,
-  title: true,
-  body: true,
-  pinned: true,
-  hiddenAt: true,
-  createdAt: true,
-  authorId: true,
-  author: authorSelect,
-  _count: { select: { comments: { where: { hiddenAt: null } } } },
-} satisfies Prisma.PostSelect
+/** A post with its media, counts, and whether this viewer liked it. */
+function postSelect(viewer: Viewer) {
+  return {
+    id: true,
+    kind: true,
+    title: true,
+    body: true,
+    pinned: true,
+    hiddenAt: true,
+    createdAt: true,
+    authorId: true,
+    author: authorSelect,
+    media: { orderBy: { order: 'asc' }, select: mediaSelect },
+    likes: { where: { userId: viewer.id }, select: { userId: true }, take: 1 },
+    _count: { select: { comments: { where: { hiddenAt: null } }, likes: true } },
+  } satisfies Prisma.PostSelect
+}
 
-type PostRow = Prisma.PostGetPayload<{ select: typeof postSelect }>
+type PostRow = Prisma.PostGetPayload<{ select: ReturnType<typeof postSelect> }>
 
 function postOut(p: PostRow, viewer: Viewer) {
   return {
@@ -85,7 +111,10 @@ function postOut(p: PostRow, viewer: Viewer) {
     pinned: p.pinned,
     createdAt: p.createdAt,
     author: authorOut(p.author),
+    media: p.media.map(mediaOut),
     commentCount: p._count.comments,
+    likeCount: p._count.likes,
+    liked: p.likes.length > 0,
     isMine: p.authorId === viewer.id,
     ...(viewer.isStaff ? { hidden: !!p.hiddenAt } : {}),
   }
@@ -289,26 +318,126 @@ router.get('/posts', requireMember, async (req, res) => {
     orderBy: [{ pinned: 'desc' }, { createdAt: 'desc' }],
     skip: (page - 1) * FEED_PAGE,
     take: FEED_PAGE + 1,
-    select: postSelect,
+    select: postSelect(viewer),
   })
   res.json({ posts: rows.slice(0, FEED_PAGE).map((p) => postOut(p, viewer)), page, hasMore: rows.length > FEED_PAGE })
 })
 
-const postSchema = z.object({
-  body: z.string().trim().min(2, 'נא לכתוב לפחות שני תווים').max(5000, 'עד 5000 תווים'),
+// ---------- Post media: the member uploads first, then publishes the post with the media ids ----------
+
+const randomPart = () => randomBytes(9).toString('base64url')
+/** Unattached uploads one member may hold at a time (old ones are removed by the worker). */
+const MAX_PENDING_MEDIA = 30
+const MAX_POST_VIDEO_BYTES = 2 * 1024 ** 3
+
+async function checkPendingMedia(viewer: Viewer): Promise<void> {
+  const pending = await prisma.postMedia.count({ where: { ownerId: viewer.id, postId: null } })
+  if (pending >= MAX_PENDING_MEDIA) throw new HttpError(429, 'יש יותר מדי קבצים שעוד לא פורסמו. פרסמו את הפוסט או נסו שוב מחר.')
+}
+
+const sizeQuery = z.object({
+  w: z.coerce.number().int().min(1).max(20000).optional(),
+  h: z.coerce.number().int().min(1).max(20000).optional(),
 })
+
+router.post(
+  '/posts/media/image',
+  requireMember,
+  formRateLimit(60, 10),
+  express.raw({ type: IMAGE_TYPES, limit: '6mb' }),
+  async (req, res) => {
+    const viewer = viewerOf(res)
+    if (!storageEnabled) throw new HttpError(503, 'אחסון הקבצים לא מוגדר')
+    const size = parseQuery(sizeQuery, req)
+    const bytes = Buffer.isBuffer(req.body) ? req.body : null
+    const type = bytes ? imageTypeOf(bytes) : null
+    if (!bytes || !type) throw new HttpError(400, 'יש לבחור תמונה מסוג JPG, PNG או WEBP')
+    await checkPendingMedia(viewer)
+    const key = `posts/${viewer.id}/${randomPart()}.${type.ext}`
+    await putObject(key, bytes, type.mime)
+    const media = await prisma.postMedia.create({
+      data: { ownerId: viewer.id, kind: 'IMAGE', storageKey: key, status: 'READY', width: size.w ?? null, height: size.h ?? null },
+      select: mediaSelect,
+    })
+    res.status(201).json({ media: mediaOut(media) })
+  },
+)
+
+const videoTicketSchema = z.object({
+  sizeBytes: z.number().int().min(1).max(MAX_POST_VIDEO_BYTES, 'הסרטון גדול מדי (עד 2GB)'),
+  contentType: z.string().regex(/^video\/[a-z0-9.+-]+$/i, 'יש לבחור קובץ וידאו'),
+})
+
+router.post('/posts/media/video', requireMember, formRateLimit(20, 10), async (req, res) => {
+  const viewer = viewerOf(res)
+  const body = parseBody(videoTicketSchema, req, res)
+  if (!body) return
+  if (!bunnyEnabled) throw new HttpError(503, 'העלאת סרטונים לא מוגדרת כרגע')
+  await checkPendingMedia(viewer)
+  const video = await createVideo(`post [${viewer.id}]`)
+  const media = await prisma.postMedia.create({
+    data: { ownerId: viewer.id, kind: 'VIDEO', videoGuid: video.guid, status: 'QUEUED' },
+    select: { id: true },
+  })
+  res.status(201).json({ media: { id: media.id }, tus: tusAuth(video.guid) })
+})
+
+router.delete('/posts/media/:id', requireMember, async (req, res) => {
+  const viewer = viewerOf(res)
+  const media = await prisma.postMedia.findUnique({
+    where: { id: param(req, 'id') },
+    select: { id: true, ownerId: true, postId: true, storageKey: true, videoGuid: true },
+  })
+  if (!media) throw notFound('הקובץ')
+  if (media.ownerId !== viewer.id) throw forbidden()
+  if (media.postId) throw new HttpError(409, 'הקובץ כבר פורסם בפוסט')
+  await prisma.postMedia.delete({ where: { id: media.id } })
+  await deleteMediaFiles([media])
+  res.json({ ok: true })
+})
+
+const postSchema = z
+  .object({
+    body: z.string().trim().max(5000, 'עד 5000 תווים').default(''),
+    mediaIds: z.array(z.string().min(1).max(40)).max(MAX_POST_MEDIA, `עד ${MAX_POST_MEDIA} תמונות וסרטונים בפוסט`).default([]),
+  })
+  .refine((p) => p.body.length >= 2 || p.mediaIds.length > 0, { message: 'נא לכתוב לפחות שני תווים או להוסיף תמונה', path: ['body'] })
 
 router.post('/posts', requireMember, formRateLimit(10, 10), async (req, res) => {
   const viewer = viewerOf(res)
   const body = parseBody(postSchema, req, res)
   if (!body) return
+  const mediaIds = [...new Set(body.mediaIds)]
   // New posts belong to the general lobby room.
   const lobby = await prisma.room.findFirst({ where: { trackId: null }, orderBy: [{ order: 'asc' }, { createdAt: 'asc' }], select: { id: true } })
   if (!lobby) throw new HttpError(409, 'הקהילה עוד לא נפתחה')
-  const post = await prisma.post.create({
-    data: { roomId: lobby.id, authorId: viewer.id, kind: 'POST', body: body.body },
-    select: postSelect,
+  const media = mediaIds.length
+    ? await prisma.postMedia.findMany({
+        where: { id: { in: mediaIds }, ownerId: viewer.id, postId: null },
+        select: { id: true, kind: true, status: true, videoGuid: true },
+      })
+    : []
+  if (media.length !== mediaIds.length) throw new HttpError(409, 'חלק מהקבצים כבר לא זמינים. העלו אותם שוב.')
+  const postId = await prisma.$transaction(async (tx) => {
+    const post = await tx.post.create({
+      data: { roomId: lobby.id, authorId: viewer.id, kind: 'POST', body: body.body },
+      select: { id: true },
+    })
+    for (const [order, id] of mediaIds.entries()) {
+      const row = media.find((m) => m.id === id)!
+      const claimed = await tx.postMedia.updateMany({
+        where: { id, ownerId: viewer.id, postId: null },
+        data: { postId: post.id, order, ...(row.kind === 'VIDEO' && row.status === 'QUEUED' ? { status: 'PROCESSING' } : {}) },
+      })
+      if (claimed.count !== 1) throw new HttpError(409, 'חלק מהקבצים כבר לא זמינים. העלו אותם שוב.')
+    }
+    return post.id
   })
+  // The upload just ended: ask Bunny for the state now, without waiting (the webhook and the worker also update it).
+  for (const m of media) {
+    if (m.kind === 'VIDEO' && m.videoGuid) void syncPostVideo(m.videoGuid).catch((err: unknown) => console.warn('post video sync', err))
+  }
+  const post = await prisma.post.findUniqueOrThrow({ where: { id: postId }, select: postSelect(viewer) })
   res.status(201).json({ post: postOut(post, viewer) })
 })
 
@@ -319,7 +448,7 @@ router.get('/members/:id', requireMember, async (req, res) => {
   const { page } = pageOf(req, FEED_PAGE)
   const member = await prisma.user.findFirst({
     where: { id: param(req, 'id'), disabledAt: null },
-    select: { id: true, fullName: true, createdAt: true, verifiedAt: true, roles: { select: { role: true } }, instructorProfile: { select: { id: true } } },
+    select: { ...authorSelect.select, createdAt: true },
   })
   if (!member) throw notFound('החבר')
   const where: Prisma.PostWhereInput = { AND: [{ authorId: member.id }, visiblePosts(viewer)] }
@@ -329,7 +458,7 @@ router.get('/members/:id', requireMember, async (req, res) => {
       orderBy: { createdAt: 'desc' },
       skip: (page - 1) * FEED_PAGE,
       take: FEED_PAGE + 1,
-      select: postSelect,
+      select: postSelect(viewer),
     }),
     prisma.post.count({ where }),
   ])
@@ -347,7 +476,7 @@ router.get('/members/:id', requireMember, async (req, res) => {
 async function readablePost(viewer: Viewer, id: string) {
   const post = await prisma.post.findFirst({
     where: { id, room: roomWhere(viewer), ...(viewer.isStaff ? {} : { hiddenAt: null }) },
-    select: { ...postSelect, room: { select: { slug: true, title: true, trackId: true } } },
+    select: { ...postSelect(viewer), room: { select: { slug: true, title: true, trackId: true } } },
   })
   if (!post) throw notFound('הפוסט')
   return post
@@ -407,12 +536,47 @@ router.post('/posts/:id/comments', requireMember, formRateLimit(30, 10), async (
   res.status(201).json({ comment: { ...comment, author: authorOut(comment.author), isMine: true } })
 })
 
+// ---------- Likes (on posts only) ----------
+
+async function likeCount(postId: string): Promise<number> {
+  return prisma.postLike.count({ where: { postId } })
+}
+
+router.put('/posts/:id/like', requireMember, formRateLimit(120, 10), async (req, res) => {
+  const viewer = viewerOf(res)
+  const post = await readablePost(viewer, param(req, 'id'))
+  if (post.hiddenAt) throw new HttpError(409, 'הפוסט מוסתר')
+  const added = await prisma.postLike.createMany({ data: [{ postId: post.id, userId: viewer.id }], skipDuplicates: true })
+  if (added.count && post.authorId !== viewer.id) {
+    await notify({
+      userId: post.authorId,
+      kind: 'community.like',
+      title: 'לייק לפוסט שלך',
+      body: `${viewer.fullName} סימן/ה לייק לפוסט שלך`,
+      link: `/app/community/post/${post.id}`,
+      dedupeKey: `like:${post.id}:${viewer.id}`,
+    })
+  }
+  res.json({ liked: true, likeCount: await likeCount(post.id) })
+})
+
+router.delete('/posts/:id/like', requireMember, async (req, res) => {
+  const viewer = viewerOf(res)
+  const post = await readablePost(viewer, param(req, 'id'))
+  await prisma.postLike.deleteMany({ where: { postId: post.id, userId: viewer.id } })
+  res.json({ liked: false, likeCount: await likeCount(post.id) })
+})
+
 router.delete('/posts/:id', requireMember, async (req, res) => {
   const viewer = viewerOf(res)
-  const post = await prisma.post.findUnique({ where: { id: param(req, 'id') }, select: { id: true, authorId: true } })
+  const post = await prisma.post.findUnique({
+    where: { id: param(req, 'id') },
+    select: { id: true, authorId: true, media: { select: { storageKey: true, videoGuid: true } } },
+  })
   if (!post) throw notFound('הפוסט')
   if (post.authorId !== viewer.id) throw forbidden()
   await prisma.post.delete({ where: { id: post.id } })
+  await deleteMediaFiles(post.media).catch((err: unknown) => console.warn('post media delete', err))
   res.json({ ok: true })
 })
 

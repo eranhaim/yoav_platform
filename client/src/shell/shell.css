@@ -151,6 +151,10 @@
   font-size: 0.95rem;
   line-height: 1;
 }
+.avatar--img {
+  object-fit: cover;
+  background: #2a2a2a;
+}
 .nprofile {
   position: relative;
 }
