@@ -9,6 +9,7 @@ import { endSession, startSession } from '../auth/session.ts'
 import { launchSettings } from '../billing/service.ts'
 import { isUniqueViolation, prisma } from '../db.ts'
 import { sendEmail } from '../email.ts'
+import { frameOf } from '../frames.ts'
 import { formRateLimit, loginRateLimit, parseBody } from '../http.ts'
 import { attributionSchema, normalizeEmail, onboardingData, onboardingSchema, phoneSchema, saveAttribution } from '../leads.ts'
 
@@ -29,6 +30,8 @@ function mePayload(viewer: Viewer) {
     subscription: viewer.subscription,
     firstLoginAt: viewer.firstLoginAt,
     avatarUrl: viewer.avatarUrl,
+    bannerUrl: viewer.bannerUrl,
+    frame: frameOf(viewer.joinedAt),
   }
 }
 

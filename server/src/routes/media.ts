@@ -38,6 +38,15 @@ export function avatarKeyOf(url: string): string | null {
   return m ? `avatars/${m[1]}/${m[2]}` : null
 }
 
+export const BANNER_PATH = '/api/media/banners/'
+const BANNER_RE = /^\/api\/media\/banners\/([a-z0-9]{10,40})\/([A-Za-z0-9_-]{8,40}\.(?:jpg|png|webp))$/
+
+/** The bucket key of a profile cover picture URL we made, or null. */
+export function bannerKeyOf(url: string): string | null {
+  const m = BANNER_RE.exec(url)
+  return m ? `banners/${m[1]}/${m[2]}` : null
+}
+
 export const POST_MEDIA_PATH = '/api/media/posts/'
 const POST_MEDIA_RE = /^\/api\/media\/posts\/([a-z0-9]{10,40})\/([A-Za-z0-9_-]{8,40}\.(?:jpg|png|webp))$/
 
@@ -80,6 +89,14 @@ router.get('/media/avatars/:user/:file', async (req, res) => {
     return
   }
   await sendImage(res, avatarKeyOf(pathOf(req.originalUrl)), 'private, max-age=31536000, immutable')
+})
+
+router.get('/media/banners/:user/:file', async (req, res) => {
+  if (!viewerOrNull(res)) {
+    res.status(401).end()
+    return
+  }
+  await sendImage(res, bannerKeyOf(pathOf(req.originalUrl)), 'private, max-age=31536000, immutable')
 })
 
 router.get('/media/posts/:user/:file', async (req, res) => {

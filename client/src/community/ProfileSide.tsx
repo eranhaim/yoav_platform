@@ -7,7 +7,8 @@ import { Icon, type IconName } from '../ui/Icon'
 import { memberPath, type ProfileSection } from './parts'
 
 // The side of my own profile: short cards with the state of my subscription and my alerts. They
-// open the sections of the same profile (/app/members/<my id>/...), and the mentoring.
+// open my account sections of the same profile (/app/members/<my id>/...), and the mentoring. The
+// profile tabs hold only the posts and the shop. On phones and tablets the cards sit above the tabs.
 
 type Sub = { status: string; currentPeriodEnd: string | null; accessEndsAt: string | null; renewalStoppedAt: string | null }
 type AccountBits = { subscription: Sub | null; hasAccess: boolean }
@@ -25,9 +26,16 @@ function subLine(data: AccountBits | null): { text: string; warn?: boolean } {
   return { text: sub.currentPeriodEnd ? `פעיל · מתחדש ב־${formatDate(sub.currentPeriodEnd)}` : 'פעיל' }
 }
 
-function SideLink({ to, icon, title, line, warn, count, on }: { to: string; icon: IconName; title: string; line: string; warn?: boolean; count?: number; on?: boolean }) {
+/** A link to a section of my profile (in place, like the tabs) or, with away, to another page. */
+function SideLink({ to, icon, title, line, warn, count, on, away }: { to: string; icon: IconName; title: string; line: string; warn?: boolean; count?: number; on?: boolean; away?: boolean }) {
   return (
-    <Link to={to} className={`pside__link${on ? ' is-on' : ''}`} aria-current={on ? 'page' : undefined}>
+    <Link
+      to={to}
+      replace={!away}
+      state={away ? undefined : { keepScroll: true }}
+      className={`pside__link${on ? ' is-on' : ''}`}
+      aria-current={on ? 'page' : undefined}
+    >
       <span className="pside__icon">
         <Icon name={icon} size={20} />
         {!!count && <span className="pside__dot num">{count > 99 ? '99+' : count}</span>}
@@ -65,7 +73,7 @@ export function ProfileSide({ id, section, account }: { id: string; section: Pro
         <SideLink to={memberPath(id, 'membership')} on={section === 'membership'} icon="card" title="המנוי שלי" line={sub.text} warn={sub.warn} />
         <SideLink to={memberPath(id, 'notifications')} on={section === 'notifications'} icon="bell" title="התראות" line={unread ? `${unread > 99 ? '99+' : unread} חדשות` : 'אין התראות חדשות'} count={unread} />
         <SideLink to={memberPath(id, 'settings')} on={section === 'settings'} icon="user" title="הגדרות חשבון" line="פרטים, סיסמה ויציאה" />
-        {me?.hasAccess && <SideLink to="/app/mentoring" icon="compass" title="ליווי אישי" line="שיחה עם מרצה מהמועדון" />}
+        {me?.hasAccess && <SideLink away to="/app/mentoring" icon="compass" title="ליווי אישי" line="שיחה עם מרצה מהמועדון" />}
       </nav>
     </aside>
   )

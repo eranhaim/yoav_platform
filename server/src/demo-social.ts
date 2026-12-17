@@ -3,9 +3,9 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { hashPassword } from './auth/password.ts'
 import { prisma } from './db.ts'
-import { AVATAR_PATH, avatarKeyOf, POST_MEDIA_PATH, postMediaUrl } from './routes/media.ts'
+import { AVATAR_PATH, avatarKeyOf, BANNER_PATH, bannerKeyOf, POST_MEDIA_PATH, postMediaUrl } from './routes/media.ts'
 import { deleteMediaFiles } from './social/media.ts'
-import { deleteObject, putObject, storageEnabled } from './storage.ts'
+import { deleteObject, getObjectBytes, putObject, storageEnabled } from './storage.ts'
 import { bunnyEnabled, createVideo, uploadVideo } from './video/bunny.ts'
 
 // Demo members for the community, so the team sees the feed, the profiles, likes and comments
@@ -14,6 +14,7 @@ import { bunnyEnabled, createVideo, uploadVideo } from './video/bunny.ts'
 //   node dist/demo-social.js remove
 //   node dist/demo-social.js products <folder>   (adds only the market products, to demo members seeded before the market)
 //   node dist/demo-social.js product-categories  (gives the demo products made before market categories their category)
+//   node dist/demo-social.js tenure              (members seeded before the avatar frames: old join dates and cover pictures)
 // Demo members have "(דמו)" in their name, an address at demo.invalid, a password nobody knows,
 // no e-mails, and a free subscription (provider "demo", price 0) that opens the community.
 // "remove" deletes them with all they posted and offered in the market, their files and their videos.
@@ -24,14 +25,29 @@ const DEMO_MARK = ' (דמו)'
 
 type Key = 'noa' | 'itai' | 'maya' | 'daniel' | 'shira' | 'omer'
 
-const MEMBERS: { key: Key; name: string; avatar: string | null; bio: string }[] = [
-  { key: 'noa', name: 'נועה לוי', avatar: 'avatar1.jpg', bio: 'אוהבת ספרים, ריצות בוקר וקפה חזק. לומדת להשקיע ולחסוך בלי לוותר על החיים.' },
-  { key: 'itai', name: 'איתי כהן', avatar: 'avatar2.jpg', bio: 'מפתח תוכנה ביום, לומד שיווק בלילה. מחפש שותפים ללמידה קבועה.' },
-  { key: 'maya', name: 'מאיה פרץ', avatar: 'avatar3.jpg', bio: 'צלמת חובבת ומטיילת בצפון. פה כדי ללמוד לעבוד פחות ולחיות יותר 🌿' },
-  { key: 'daniel', name: 'דניאל אברהם', avatar: 'avatar4.jpg', bio: 'בונה עסק קטן מהבית. משתף מה עובד ומה לא, בלי פילטרים.' },
-  { key: 'shira', name: 'שירה מזרחי', avatar: null, bio: 'אמא לשניים ומורה ליוגה. מאמינה שאפשר להתחיל מחדש בכל גיל.' }, // no photo: shows the initials
-  { key: 'omer', name: 'עומר ביטון', avatar: 'avatar5.jpg', bio: 'הרגלים קטנים, תוצאות גדולות. קם מוקדם, קורא הרבה, רושם כל הוצאה.' },
+// monthsAgo: how long ago they "joined", so the avatar frames show every level (frames.ts):
+// 38 legend, 15 diamond, 8 gold, 4 silver, 2 bronze, 0 none. banner: a cover picture from the demo images.
+const MEMBERS: { key: Key; name: string; avatar: string | null; bio: string; monthsAgo: number; banner?: string }[] = [
+  { key: 'noa', name: 'נועה לוי', avatar: 'avatar1.jpg', bio: 'אוהבת ספרים, ריצות בוקר וקפה חזק. לומדת להשקיע ולחסוך בלי לוותר על החיים.', monthsAgo: 38, banner: 'peaks.jpg' },
+  { key: 'itai', name: 'איתי כהן', avatar: 'avatar2.jpg', bio: 'מפתח תוכנה ביום, לומד שיווק בלילה. מחפש שותפים ללמידה קבועה.', monthsAgo: 15, banner: 'aurora.jpg' },
+  { key: 'maya', name: 'מאיה פרץ', avatar: 'avatar3.jpg', bio: 'צלמת חובבת ומטיילת בצפון. פה כדי ללמוד לעבוד פחות ולחיות יותר 🌿', monthsAgo: 8, banner: 'lake.jpg' },
+  { key: 'daniel', name: 'דניאל אברהם', avatar: 'avatar4.jpg', bio: 'בונה עסק קטן מהבית. משתף מה עובד ומה לא, בלי פילטרים.', monthsAgo: 4 },
+  { key: 'shira', name: 'שירה מזרחי', avatar: null, bio: 'אמא לשניים ומורה ליוגה. מאמינה שאפשר להתחיל מחדש בכל גיל.', monthsAgo: 2 }, // no photo: shows the initials
+  { key: 'omer', name: 'עומר ביטון', avatar: 'avatar5.jpg', bio: 'הרגלים קטנים, תוצאות גדולות. קם מוקדם, קורא הרבה, רושם כל הוצאה.', monthsAgo: 0 },
 ]
+
+/** The join date of a demo member: monthsAgo months before nine days ago. */
+function joinedAt(now: number, monthsAgo: number): Date {
+  const d = new Date(now - 9 * 24 * 3600_000)
+  d.setUTCMonth(d.getUTCMonth() - monthsAgo)
+  return d
+}
+
+async function putBanner(userId: string, bytes: Buffer): Promise<void> {
+  const key = `banners/${userId}/${randomPart()}.jpg`
+  await putObject(key, bytes, 'image/jpeg')
+  await prisma.user.update({ where: { id: userId }, data: { bannerUrl: `${BANNER_PATH}${key.slice('banners/'.length)}` } })
+}
 
 type DemoPost = {
   by: Key
@@ -254,7 +270,7 @@ async function seed(dir: string): Promise<void> {
         notifyEventReminders: false,
         notifyComeback: false,
         marketingOptIn: false,
-        createdAt: at(24 * 9),
+        createdAt: joinedAt(now, m.monthsAgo),
         subscriptions: {
           create: { status: 'ACTIVE', provider: 'demo', priceAgorot: 0, currentPeriodStart: new Date(now), currentPeriodEnd: new Date(now + 60 * 24 * 3600_000) },
         },
@@ -267,6 +283,7 @@ async function seed(dir: string): Promise<void> {
       await putObject(key, await readFile(path.join(dir, m.avatar)), 'image/jpeg')
       await prisma.user.update({ where: { id: user.id }, data: { avatarUrl: `${AVATAR_PATH}${key.slice('avatars/'.length)}` } })
     }
+    if (m.banner) await putBanner(user.id, await readFile(path.join(dir, m.banner)))
     console.log(`member: ${m.name}`)
   }
 
@@ -303,8 +320,35 @@ async function seed(dir: string): Promise<void> {
   console.log(`done: ${MEMBERS.length} members, ${POSTS.length} posts, ${products} products`)
 }
 
+/** Old join dates and cover pictures for demo members seeded before the avatar frames. */
+async function tenure(): Promise<void> {
+  const now = Date.now()
+  const users = await prisma.user.findMany({ where: demoWhere, select: { id: true, email: true, bannerUrl: true } })
+  if (!users.length) return console.log('No demo members.')
+  const byEmail = new Map(users.map((u) => [u.email, u]))
+  // The cover pictures come from the landscapes of the demo posts, which are already in the bucket.
+  const pictures = await prisma.postMedia.findMany({
+    where: { ownerId: { in: users.map((u) => u.id) }, kind: 'IMAGE', storageKey: { not: null } },
+    orderBy: { createdAt: 'asc' },
+    select: { storageKey: true },
+  })
+  let next = 0
+  for (const m of MEMBERS) {
+    const u = byEmail.get(`${EMAIL_PREFIX}${m.key}${EMAIL_DOMAIN}`)
+    if (!u) continue
+    await prisma.user.update({ where: { id: u.id }, data: { createdAt: joinedAt(now, m.monthsAgo) } })
+    if (m.banner && !u.bannerUrl && storageEnabled) {
+      const key = pictures[next++]?.storageKey
+      const bytes = key ? await getObjectBytes(key) : null
+      if (bytes) await putBanner(u.id, bytes)
+    }
+    console.log(`member: ${m.name}, joined ${m.monthsAgo} months ago`)
+  }
+  console.log('done')
+}
+
 async function remove(): Promise<void> {
-  const users = await prisma.user.findMany({ where: demoWhere, select: { id: true, avatarUrl: true } })
+  const users = await prisma.user.findMany({ where: demoWhere, select: { id: true, avatarUrl: true, bannerUrl: true } })
   if (!users.length) return console.log('No demo members.')
   const userIds = users.map((u) => u.id)
   const media = await prisma.postMedia.findMany({ where: { ownerId: { in: userIds } }, select: { storageKey: true, videoGuid: true } })
@@ -316,8 +360,9 @@ async function remove(): Promise<void> {
   await prisma.user.deleteMany({ where: { id: { in: userIds } } })
   await deleteMediaFiles(media)
   for (const u of users) {
-    const key = u.avatarUrl ? avatarKeyOf(u.avatarUrl) : null
-    if (key) await deleteObject(key).catch((err: unknown) => console.warn(`Could not delete ${key}`, err))
+    for (const key of [u.avatarUrl ? avatarKeyOf(u.avatarUrl) : null, u.bannerUrl ? bannerKeyOf(u.bannerUrl) : null]) {
+      if (key) await deleteObject(key).catch((err: unknown) => console.warn(`Could not delete ${key}`, err))
+    }
   }
   console.log(`removed: ${users.length} members, ${products.length} products, ${media.length} files`)
 }
@@ -328,7 +373,8 @@ try {
   else if (mode === 'remove') await remove()
   else if (mode === 'products' && dir) await addProducts(dir)
   else if (mode === 'product-categories') await addProductCategories()
-  else console.log('Usage: node dist/demo-social.js seed <folder> | remove | products <folder> | product-categories')
+  else if (mode === 'tenure') await tenure()
+  else console.log('Usage: node dist/demo-social.js seed <folder> | remove | products <folder> | product-categories | tenure')
 } finally {
   await prisma.$disconnect()
 }

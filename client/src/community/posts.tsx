@@ -152,7 +152,7 @@ export function PostComposer({ onOptimistic, onSettled }: { onOptimistic: (post:
     // A text-only post shows at once; a post with media waits for the server (it has the picture links).
     if (mediaIds.length === 0) {
       const tempId = `tmp-${Date.now()}`
-      onOptimistic({ id: tempId, kind: 'POST', title: null, body: text, pinned: false, createdAt: new Date().toISOString(), author: { id: me.id, fullName: me.fullName, avatarUrl: me.avatarUrl }, media: [], commentCount: 0, likeCount: 0, liked: false, isMine: true, pending: true })
+      onOptimistic({ id: tempId, kind: 'POST', title: null, body: text, pinned: false, createdAt: new Date().toISOString(), author: { id: me.id, fullName: me.fullName, avatarUrl: me.avatarUrl, frame: me.frame }, media: [], commentCount: 0, likeCount: 0, liked: false, isMine: true, pending: true })
       setBody('')
       setOpen(false)
       try {
@@ -186,7 +186,7 @@ export function PostComposer({ onOptimistic, onSettled }: { onOptimistic: (post:
   return (
     <form className={`composer${open || drafts.length ? ' is-open' : ''}`} onSubmit={submit} aria-label="כתיבת פוסט">
       <div className="composer__top">
-        <Avatar name={me.fullName} src={me.avatarUrl} size={40} />
+        <Avatar name={me.fullName} src={me.avatarUrl} size={40} frame={me.frame} />
         <textarea
           className="composer__input"
           placeholder={`על מה את/ה חושב/ת, ${me.fullName.split(' ')[0]}?`}

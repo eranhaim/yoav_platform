@@ -9,6 +9,10 @@ export type Me = {
   fullName: string
   /** The profile photo, or null for initials. */
   avatarUrl: string | null
+  /** The profile cover picture, or null. */
+  bannerUrl?: string | null
+  /** The avatar frame for time in the club, 0 to 5. */
+  frame?: number
   roles: RoleGrant[]
   isStaff: boolean
   canAdmin: boolean

@@ -127,6 +127,7 @@ model User {
   disabledAt           DateTime?
   verifiedAt           DateTime? // blue check, given by an admin
   avatarUrl            String? // profile photo: /api/media/avatars/<userId>/<file>
+  bannerUrl            String? // profile cover picture: /api/media/banners/<userId>/<file>
   bio                  String? // a short "about me" on the member page (300 characters at most)
   createdAt            DateTime  @default(now())
 

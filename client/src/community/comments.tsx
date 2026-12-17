@@ -37,7 +37,7 @@ function CommentInput({ postId, autoFocus, onOptimistic, onSettled }: { postId: 
     const text = body.trim()
     if (!me || !text) return
     const tempId = `tmp-${Date.now()}`
-    onOptimistic({ id: tempId, body: text, createdAt: new Date().toISOString(), author: { id: me.id, fullName: me.fullName, avatarUrl: me.avatarUrl }, isMine: true, pending: true })
+    onOptimistic({ id: tempId, body: text, createdAt: new Date().toISOString(), author: { id: me.id, fullName: me.fullName, avatarUrl: me.avatarUrl, frame: me.frame }, isMine: true, pending: true })
     setBody('')
     setError(null)
     try {
@@ -54,7 +54,7 @@ function CommentInput({ postId, autoFocus, onOptimistic, onSettled }: { postId: 
   if (!me) return null
   return (
     <form className="cmt-input" onSubmit={submit} aria-label="כתיבת תגובה">
-      <Avatar name={me.fullName} src={me.avatarUrl} size={32} />
+      <Avatar name={me.fullName} src={me.avatarUrl} size={32} frame={me.frame} />
       <div className="cmt-input__box">
         <textarea
           ref={box}
@@ -90,7 +90,7 @@ function CommentItem({ c, onDelete }: { c: FeedComment; onDelete: () => void }) 
   return (
     <li className={`cmt${c.pending ? ' is-pending' : ''}${c.hidden ? ' is-hidden' : ''}`}>
       <Link to={memberPath(c.author.id)} tabIndex={-1} aria-hidden="true">
-        <Avatar name={c.author.fullName} src={c.author.avatarUrl} size={32} />
+        <Avatar name={c.author.fullName} src={c.author.avatarUrl} size={32} frame={c.author.frame} />
       </Link>
       <div className="cmt__main">
         <div className="cmt__bubble">

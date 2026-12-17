@@ -54,7 +54,7 @@ export function useAvatarUpload() {
 }
 
 /** A camera, drawn like the icons in ../ui/Icon (that set has no camera). */
-function Camera() {
+export function Camera() {
   return (
     <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinejoin="miter" aria-hidden="true" focusable="false">
       <path d="M3 8h4l2-3h6l2 3h4v11H3z" />
@@ -73,7 +73,7 @@ export function AvatarEditor({ size = 128, withActions = true, onUploaded }: { s
   return (
     <div className="aved">
       <button type="button" className="aved__photo" onClick={pick} disabled={busy} aria-label={me.avatarUrl ? 'החלפת תמונת הפרופיל' : 'הוספת תמונת פרופיל'}>
-        <Avatar name={me.fullName} src={me.avatarUrl} size={size} />
+        <Avatar name={me.fullName} src={me.avatarUrl} size={size} frame={me.frame} />
         <span className="aved__cam" aria-hidden="true">
           {busy ? <Spinner small /> : <Camera />}
         </span>

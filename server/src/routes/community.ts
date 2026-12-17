@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { instructorTrackIds, type Viewer } from '../access.ts'
 import { requireMember, viewerOf } from '../auth/guards.ts'
 import { prisma } from '../db.ts'
+import { frameOf, nextFrameAt } from '../frames.ts'
 import { forbidden, formRateLimit, HttpError, notFound, pageOf, param, parseBody, parseQuery } from '../http.ts'
 import { notify } from '../notify.ts'
 import { publish } from '../realtime.ts'
@@ -59,6 +60,7 @@ export const authorSelect = {
     fullName: true,
     avatarUrl: true,
     verifiedAt: true,
+    createdAt: true,
     roles: { select: { role: true } },
     instructorProfile: { select: { id: true } },
   },
@@ -69,11 +71,12 @@ type AuthorRow = {
   fullName: string
   avatarUrl: string | null
   verifiedAt: Date | null
+  createdAt: Date
   roles: { role: string }[]
   instructorProfile: { id: string } | null
 }
 
-/** Name, a badge for the team or a creator, and the blue check: never e-mail or phone. */
+/** Name, a badge for the team or a creator, the blue check and the frame for time in the club: never e-mail or phone. */
 export function authorOut(a: AuthorRow) {
   const roles = a.roles.map((r) => r.role)
   const badge = roles.some((r) => r === 'ADMIN' || r === 'CONTENT' || r === 'SUPPORT')
@@ -83,7 +86,7 @@ export function authorOut(a: AuthorRow) {
       : roles.includes('INSTRUCTOR')
         ? 'INSTRUCTOR'
         : null
-  return { id: a.id, fullName: a.fullName, avatarUrl: a.avatarUrl, badge, verified: !!a.verifiedAt }
+  return { id: a.id, fullName: a.fullName, avatarUrl: a.avatarUrl, badge, verified: !!a.verifiedAt, frame: frameOf(a.createdAt) }
 }
 
 /** A post with its media, counts, and whether this viewer liked it. */
@@ -465,7 +468,7 @@ router.get('/members/:id', requireMember, async (req, res) => {
   const { page } = pageOf(req, FEED_PAGE)
   const member = await prisma.user.findFirst({
     where: { id: param(req, 'id'), disabledAt: null },
-    select: { ...authorSelect.select, createdAt: true, bio: true },
+    select: { ...authorSelect.select, bio: true, bannerUrl: true },
   })
   if (!member) throw notFound('החבר')
   const where: Prisma.PostWhereInput = { AND: [{ authorId: member.id }, visiblePosts(viewer)] }
@@ -480,7 +483,15 @@ router.get('/members/:id', requireMember, async (req, res) => {
     prisma.post.count({ where }),
   ])
   res.json({
-    member: { ...authorOut(member), bio: member.bio, memberSince: member.createdAt, postCount, isMe: member.id === viewer.id },
+    member: {
+      ...authorOut(member),
+      bio: member.bio,
+      bannerUrl: member.bannerUrl,
+      memberSince: member.createdAt,
+      frameNextAt: nextFrameAt(member.createdAt),
+      postCount,
+      isMe: member.id === viewer.id,
+    },
     posts: rows.slice(0, FEED_PAGE).map((p) => postOut(p, viewer)),
     page,
     hasMore: rows.length > FEED_PAGE,

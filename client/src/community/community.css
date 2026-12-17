@@ -815,7 +815,7 @@
   padding: 0;
   border-radius: 50%;
 }
-.aved__photo .avatar {
+.aved__photo > .avatar {
   box-shadow: 0 0 0 4px var(--surface);
 }
 .aved__cam {
@@ -852,11 +852,50 @@
   overflow: hidden;
 }
 .profile__cover {
+  position: relative;
   height: clamp(130px, 24vw, 240px);
   background:
     radial-gradient(120% 140% at 85% 0%, rgba(224, 181, 83, 0.55), transparent 60%),
     radial-gradient(90% 120% at 10% 100%, rgba(120, 72, 18, 0.6), transparent 65%),
     linear-gradient(135deg, #2b2416, #141414);
+}
+.profile__banner {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The cover buttons on my own page. On phones they go to the top: the photo covers the bottom middle. */
+.pcover__tools {
+  position: absolute;
+  inset-block-end: 14px;
+  inset-inline-end: 14px;
+  display: flex;
+  gap: 8px;
+}
+.pcover__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 7px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: background 0.15s;
+}
+.pcover__btn:hover {
+  background: rgba(0, 0, 0, 0.78);
+}
+.pcover__btn--icon {
+  width: 38px;
+  padding: 0;
 }
 .profile__id {
   display: flex;
@@ -869,7 +908,7 @@
   margin-block-start: -64px;
 }
 .profile__photo > .avatar,
-.profile__photo .aved__photo .avatar {
+.profile__photo .aved__photo > .avatar {
   box-shadow: 0 0 0 5px var(--surface);
 }
 .profile__photo .aved__cam {
@@ -950,9 +989,105 @@
 .profile__meta {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px 8px;
   color: var(--text-3);
   font-size: 0.94rem;
+}
+/* The frame for time in the club: a chip in the meta line, and on my own page all the frames. */
+.pframe {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-weight: 600;
+}
+.pframe__dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--avf-paint, var(--surface-3));
+}
+.pframes {
+  width: min(100%, 680px);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--bg-2);
+  text-align: start;
+}
+.pframes > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 14px;
+  color: var(--text-2);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.pframes > summary::-webkit-details-marker {
+  display: none;
+}
+.pframes > summary > svg:first-child {
+  flex: none;
+  color: var(--accent);
+}
+.pframes__chev {
+  flex: none;
+  margin-inline-start: auto;
+  transition: transform 0.2s;
+}
+.pframes[open] .pframes__chev {
+  transform: rotate(180deg);
+}
+.pframes__lead {
+  padding: 0 14px;
+  color: var(--text-3);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.pframes__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px 16px;
+  list-style: none;
+}
+.pframes__list li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  padding: 18px 6px 10px;
+  border-radius: var(--r);
+  background: var(--surface);
+  text-align: center;
+}
+.pframes__list li.is-now {
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.pframes__list li > .avf,
+.pframes__list li > .avatar {
+  margin-block-end: 4px;
+}
+.pframes__list strong {
+  font-size: 0.92rem;
+}
+.pframes__when {
+  color: var(--text-3);
+  font-size: 0.78rem;
+}
+.pframes__now {
+  margin-block-start: 2px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.68rem;
+  font-weight: 700;
 }
 .pedit {
   display: grid;
@@ -987,6 +1122,18 @@ textarea.pedit__input {
 }
 .profile__tabs {
   margin-block-end: 14px;
+}
+.profile__sect {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 680px;
+  margin: 0 auto 12px;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+.profile__sect > svg {
+  color: var(--accent);
 }
 .profile__count {
   padding: 1px 8px;
@@ -1095,9 +1242,42 @@ textarea.pedit__input {
   }
 }
 
-/* Phones and tablets: the section tabs open the same places, so the side column stays hidden. */
+/* Phones and tablets: the side column goes above the tabs, as small cards side by side. */
 @media (max-width: 999px) {
-  .pside {
+  .pside__title {
+    font-size: 0.92rem;
+  }
+  .pside__list {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+    gap: 8px;
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+  }
+  .pside__link {
+    gap: 10px;
+    min-height: 58px;
+    padding: 9px 10px;
+    border-radius: var(--r);
+    background: var(--surface);
+  }
+  .pside__link + .pside__link {
+    border-block-start: 0;
+  }
+  .pside__link.is-on {
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .pside__icon {
+    width: 34px;
+    height: 34px;
+  }
+  .pside__text span {
+    overflow: hidden;
+    font-size: 0.8rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pside__go {
     display: none;
   }
 }
@@ -1106,6 +1286,10 @@ textarea.pedit__input {
   .profile__head {
     margin-inline: calc(var(--pad) * -1);
     border-radius: 0;
+  }
+  .pcover__tools {
+    inset-block: 10px auto;
+    inset-inline-end: 10px;
   }
   .profile__id {
     flex-direction: column;

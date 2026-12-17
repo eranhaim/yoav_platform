@@ -17,6 +17,10 @@ export type Viewer = {
   firstLoginAt: Date | null
   /** The profile photo URL, or null. */
   avatarUrl: string | null
+  /** The profile cover picture URL, or null. */
+  bannerUrl: string | null
+  /** When the account was made: the avatar frame grows with it (frames.ts). */
+  joinedAt: Date
   /** The linked creator (InstructorProfile) id. A creator builds own courses and reels in the creator studio. */
   creatorId: string | null
 }

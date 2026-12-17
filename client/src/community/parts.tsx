@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 import { api, ApiError, errorMessage } from "../lib/api";
 import { formatDateTime, formatRelative } from "../lib/format";
@@ -6,6 +6,7 @@ import { Icon, type IconName } from "../ui/Icon";
 import { Badge, Modal, useToast } from "../ui/kit";
 import { categoryIcon } from "../browse/Tiles";
 import { memberPath } from "../lib/paths";
+import "./frames.css";
 
 // Shared pieces of the community screens: types, the author line, the feed loader, the delete dialog.
 
@@ -16,6 +17,8 @@ export type Author = {
   avatarUrl?: string | null;
   badge?: "TEAM" | "INSTRUCTOR" | "CREATOR" | null;
   verified?: boolean;
+  /** The avatar frame for time in the club, 0 to 5 (FRAMES). */
+  frame?: number;
 };
 
 export type ChatMessage = {
@@ -162,15 +165,69 @@ const AVATAR_COLORS = [
   "#c2410c",
 ];
 
+/** The avatar frames for time in the club, by level (the server counts the months: frames.ts). */
+export const FRAMES: { name: string; months: number }[] = [
+  { name: "חדש/ה במועדון", months: 0 },
+  { name: "ברונזה", months: 1 },
+  { name: "כסף", months: 3 },
+  { name: "זהב", months: 6 },
+  { name: "יהלום", months: 12 },
+  { name: "אגדה", months: 24 },
+];
+const LEGEND = FRAMES.length - 1;
+
+/** The frame level as a safe index into FRAMES. */
+export function frameLevel(frame: number | null | undefined): number {
+  return Math.max(0, Math.min(LEGEND, Math.floor(frame ?? 0)));
+}
+
+/** The crown on a legend's frame. */
+function Crown() {
+  return (
+    <svg className="avf__crown" viewBox="0 0 32 22" aria-hidden="true" focusable="false">
+      <path d="M2.5 20 4 7.5l6.5 5.8L16 3.8l5.5 9.5L28 7.5 29.5 20z" fill="#fcd34d" stroke="#7c2d12" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M3.4 16.6h25.2v3.4H3.4z" fill="#f59e0b" />
+      <circle cx="4" cy="6.4" r="2" fill="#fff7ae" stroke="#7c2d12" strokeWidth="1" />
+      <circle cx="16" cy="3" r="2.3" fill="#fff7ae" stroke="#7c2d12" strokeWidth="1" />
+      <circle cx="28" cy="6.4" r="2" fill="#fff7ae" stroke="#7c2d12" strokeWidth="1" />
+      <circle cx="16" cy="18.3" r="1.5" fill="#dc2626" />
+    </svg>
+  );
+}
+
+/**
+ * The photo or the initials. With a frame (1 to 5) a ring in the frame's colours goes around it,
+ * in the same size: the photo inside gets smaller.
+ */
 export function Avatar({
   name,
   src,
   size = 40,
+  frame,
 }: {
   name: string;
   src?: string | null;
   size?: number;
+  frame?: number | null;
 }) {
+  const level = frameLevel(frame);
+  if (level === 0) return <AvatarFace name={name} src={src} size={size} />;
+  const legend = level === LEGEND;
+  const ring = Math.round(Math.min(legend ? 11 : 8, Math.max(legend ? 3 : 2, size * (legend ? 0.075 : 0.055))));
+  const gap = Math.max(1, Math.round(size * 0.025));
+  return (
+    <span
+      className={`avf avf--${level}`}
+      style={{ width: size, height: size, "--avf-ring": `${ring}px` } as CSSProperties}
+      title={`מסגרת ${FRAMES[level]!.name}`}
+    >
+      <AvatarFace name={name} src={src} size={size - 2 * (ring + gap)} />
+      {legend && size >= 32 && <Crown />}
+    </span>
+  );
+}
+
+function AvatarFace({ name, src, size }: { name: string; src?: string | null; size: number }) {
   const [broken, setBroken] = useState<string | null>(null);
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.codePointAt(0)!) >>> 0;
@@ -220,7 +277,7 @@ export function AuthorLine({
   return (
     <div className="byline">
       <Link to={memberPath(author.id)} tabIndex={-1} aria-hidden="true">
-        <Avatar name={author.fullName} src={author.avatarUrl} size={size} />
+        <Avatar name={author.fullName} src={author.avatarUrl} size={size} frame={author.frame} />
       </Link>
       <div className="byline__text">
         <span className="byline__name">

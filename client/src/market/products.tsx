@@ -146,7 +146,7 @@ export function ProductCard({
       <div className="mk-card__body">
         {showOwner && (
           <Link to={memberPath(product.owner.id, 'shop')} className="mk-card__owner">
-            <Avatar name={product.owner.fullName} src={product.owner.avatarUrl} size={24} />
+            <Avatar name={product.owner.fullName} src={product.owner.avatarUrl} size={24} frame={product.owner.frame} />
             <span>
               <Hit text={product.owner.fullName} words={words} />
             </span>

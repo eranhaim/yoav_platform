@@ -1,0 +1,112 @@
+/* Avatar frames for time in the club (Avatar in parts.tsx). 1 bronze, 2 silver, 3 gold,
+   4 diamond (turns), 5 legend (turns, glows, wears a crown). */
+
+.avf {
+  --avf-ring: 3px;
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  isolation: isolate;
+  vertical-align: middle;
+}
+.avf::before,
+.avf::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+}
+/* The ring: a disk in the frame's colours ... */
+.avf::before {
+  inset: 0;
+  background: var(--avf-paint);
+}
+/* ... and a dark gap between the ring and the photo. */
+.avf::after {
+  inset: var(--avf-ring);
+  background: #0c0c0c;
+}
+
+/* The colours, also for the frame chip on the member page (.pframe). */
+.avf--1,
+.pframe--1 {
+  --avf-paint: linear-gradient(140deg, #f6c08f 0%, #a8592a 38%, #e3a06a 62%, #6e3412 100%);
+}
+.avf--2,
+.pframe--2 {
+  --avf-paint: linear-gradient(140deg, #ffffff 0%, #8f99a6 36%, #eef1f5 60%, #5f6876 100%);
+}
+.avf--3,
+.pframe--3 {
+  --avf-paint: conic-gradient(from 200deg, #fff3b8, #e0b553, #9c6c17, #f3d688, #c99a3a, #fff3b8);
+}
+.avf--3 {
+  box-shadow: 0 0 12px -3px rgba(224, 181, 83, 0.6);
+}
+.avf--4,
+.pframe--4 {
+  --avf-paint: conic-gradient(#67e8f9, #a78bfa, #f0abfc, #60a5fa, #5eead4, #67e8f9);
+}
+.avf--4 {
+  box-shadow:
+    0 0 14px -3px rgba(129, 140, 248, 0.7),
+    0 0 5px -1px rgba(103, 232, 249, 0.6);
+}
+.avf--4::before {
+  animation: avf-turn 7s linear infinite;
+}
+.avf--5,
+.pframe--5 {
+  --avf-paint: conic-gradient(#fff7ae, #fbbf24, #f97316, #ef4444, #f59e0b, #fde047, #fff7ae, #f97316, #fff7ae);
+}
+.avf--5 {
+  animation: avf-glow 2.6s ease-in-out infinite;
+}
+.avf--5::before {
+  animation: avf-turn 3.6s linear infinite;
+}
+@keyframes avf-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes avf-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 12px -3px rgba(251, 191, 36, 0.65),
+      0 0 26px -8px rgba(249, 115, 22, 0.6);
+  }
+  50% {
+    box-shadow:
+      0 0 18px -1px rgba(251, 191, 36, 0.9),
+      0 0 40px -6px rgba(239, 68, 68, 0.65);
+  }
+}
+
+.avf__crown {
+  position: absolute;
+  inset-block-start: 0;
+  left: 50%;
+  z-index: 1;
+  width: 40%;
+  transform: translate(-50%, -62%);
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 5px rgba(251, 191, 36, 0.75));
+  pointer-events: none;
+}
+
+.pframe--4 {
+  color: #c4b5fd;
+}
+.pframe--5 {
+  color: #fcd34d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avf::before,
+  .avf--5 {
+    animation: none;
+  }
+}
