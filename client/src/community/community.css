@@ -86,6 +86,10 @@
   max-width: 680px;
   margin-inline: auto;
 }
+.comm__reels-wait {
+  height: min(70vh, 640px);
+  border-radius: var(--r);
+}
 .comm__pane {
   display: grid;
   gap: 14px;
@@ -1448,6 +1452,10 @@
   .ctabs {
     border-radius: 0;
     margin-block-end: 10px;
+  }
+  /* The reels feed already spans the screen on a phone. */
+  .comm__body--reels {
+    margin-inline: 0;
   }
   .lightbox__stage {
     inset: 60px 0;

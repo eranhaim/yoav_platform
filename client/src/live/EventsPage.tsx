@@ -4,7 +4,7 @@ import { categoryIcon } from '../browse/Tiles'
 import { api, errorMessage } from '../lib/api'
 import { EVENT_STATUS, formatNumber, formatShortDate, formatTime, TZ } from '../lib/format'
 import { downloadIcs } from '../lib/ics'
-import type { EventsData, LiveData, LiveEvent, LiveHost } from '../lib/learn'
+import type { EventsData, InstructorRef, LiveData, LiveEvent, LiveHost } from '../lib/learn'
 import { eventPhase, JOIN_EARLY_MS, useNow } from '../lib/time'
 import { useApi } from '../lib/useApi'
 import { ScreenLoading, Spinner } from '../ui/bits'
@@ -40,6 +40,16 @@ function viewersLabel(n: number): string {
 
 /** "בקריפטו", "ב-AI וטכנולוגיה" */
 const inCategory = (title: string) => (/^[A-Za-z0-9]/.test(title) ? `ב-${title}` : `ב${title}`)
+
+/** The host's name links to the creator page; events with no host are the club's team. */
+function HostName({ host }: { host: InstructorRef | null }) {
+  if (!host) return <>צוות המועדון</>
+  return (
+    <Link to={`/app/instructors/${host.id}`} className="lv-card__hostlink">
+      {host.displayName}
+    </Link>
+  )
+}
 
 function Face({ host, size, live }: { host: { displayName: string; photoUrl?: string | null } | null; size: number; live?: boolean }) {
   const cls = `lv-face${live ? ' is-live' : ''}`
@@ -151,7 +161,9 @@ function LiveCard({ event, now, onPick }: { event: Live; now: number; onPick: (s
         <Face host={event.instructor} size={46} live />
         <div className="lv-card__text">
           <h3 className="lv-card__title">{event.title}</h3>
-          <p className="lv-card__host">{event.instructor?.displayName ?? 'צוות המועדון'}</p>
+          <p className="lv-card__host">
+            <HostName host={event.instructor} />
+          </p>
           <CategoryTag event={event} onPick={onPick} />
         </div>
       </div>
@@ -184,7 +196,9 @@ function SoonCard({ event, now, onPick }: { event: Live; now: number; onPick: (s
         <Face host={event.instructor} size={40} />
         <div className="lv-card__text">
           <h3 className="lv-card__title">{event.title}</h3>
-          <p className="lv-card__host">{event.instructor?.displayName ?? 'צוות המועדון'}</p>
+          <p className="lv-card__host">
+            <HostName host={event.instructor} />
+          </p>
           <CategoryTag event={event} onPick={onPick} />
         </div>
       </div>
@@ -352,7 +366,7 @@ function Past({ category, now }: { category: string; now: number }) {
               <div className="lv-card__text">
                 <h3 className="lv-card__title">{e.title}</h3>
                 <p className="lv-card__host">
-                  {e.instructor?.displayName ?? 'צוות המועדון'}
+                  <HostName host={e.instructor} />
                   {e.status === 'CANCELLED' ? ' · בוטל' : e.recordingUrl ? ' · יש הקלטה' : ''}
                 </p>
               </div>

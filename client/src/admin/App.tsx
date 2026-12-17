@@ -1,7 +1,7 @@
 import { MotionConfig } from 'motion/react'
 import { lazy, Suspense, useEffect } from 'react'
-import { Route, Routes, useLocation } from 'react-router'
-import { SessionProvider } from '../lib/session'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
+import { SessionProvider, useSession } from '../lib/session'
 import { isAdminPath } from '../routing'
 import { AdminShell } from './components/AdminShell'
 import { RequireAdmin } from './components/guards'
@@ -27,6 +27,13 @@ const ModerationPage = lazy(() => import('./content/ModerationPage'))
 const MentoringQueuePage = lazy(() => import('./content/MentoringQueuePage'))
 const ArticlesAdminPage = lazy(() => import('./content/ArticlesAdminPage'))
 const ArticleEditPage = lazy(() => import('./content/ArticleEditPage'))
+const ReelsAdminPage = lazy(() => import('./content/ReelsAdminPage'))
+
+/** The team starts on the dashboard. Instructors and creators start in their studio: the dashboard is for staff. */
+function AdminHome() {
+  const { me } = useSession()
+  return me?.isStaff ? <DashboardPage /> : <Navigate to="/admin/content" replace />
+}
 
 /** Every other screen belongs to the member app: it loads with a full page load. */
 function useHandOff(): boolean {
@@ -55,7 +62,7 @@ export default function App() {
                   </RequireAdmin>
                 }
               >
-                <Route index element={<DashboardPage />} />
+                <Route index element={<AdminHome />} />
                 <Route path="leads" element={<LeadsPage />} />
                 <Route path="members" element={<MembersPage />} />
                 <Route path="members/:id" element={<MemberPage />} />
@@ -71,7 +78,8 @@ export default function App() {
                 <Route path="mentoring" element={<MentoringQueuePage />} />
                 <Route path="articles" element={<ArticlesAdminPage />} />
                 <Route path="articles/:id" element={<ArticleEditPage />} />
-                <Route path="*" element={<DashboardPage />} />
+                <Route path="reels" element={<ReelsAdminPage />} />
+                <Route path="*" element={<AdminHome />} />
               </Route>
             </Routes>
           </Suspense>

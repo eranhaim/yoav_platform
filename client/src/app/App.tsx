@@ -36,6 +36,7 @@ const EventsPage = lazy(() => import('../live/EventsPage'))
 const ArticlesPage = lazy(() => import('../articles/ArticlesPage'))
 const ArticlePage = lazy(() => import('../articles/ArticlePage'))
 const PlayPage = lazy(() => import('../watch/PlayPage'))
+const ReelsPage = lazy(() => import('../reels/ReelsPage'))
 const WatchPage = lazy(() => import('../watch/WatchPage'))
 const IntroPreview = lazy(() => import('../intro/IntroPreview'))
 const PlayerPreview = lazy(() => import('../watch/PlayerPreview'))
@@ -141,6 +142,7 @@ export default function App() {
             <Route path="notifications" element={<NotificationsPage />} />
           </Route>
           <Route path="/app/play/:slug" element={<RequireMember><PlayPage /></RequireMember>} />
+          <Route path="/app/reels" element={<RequireMember><ReelsPage /></RequireMember>} />
 
           <Route path="*" element={<Fallback />} />
         </Routes>

@@ -494,7 +494,15 @@ router.post('/members/:id/creator', requireRole('ADMIN'), async (req, res) => {
     const p = await prisma.instructorProfile.findUnique({ where: { id: body.profileId }, select: { id: true, userId: true } })
     if (!p) throw notFound('הפרופיל')
     if (p.userId) throw new HttpError(409, 'הפרופיל כבר שייך למשתמש אחר')
-    await prisma.instructorProfile.update({ where: { id: p.id }, data: { userId: id } })
+    // The creator edits the profile's courses: one INSTRUCTOR grant per course, as the instructors page gives.
+    const tracks = await prisma.track.findMany({ where: { instructors: { some: { id: p.id } } }, select: { id: true }, take: 200 })
+    const have = await prisma.roleAssignment.findMany({ where: { userId: id, role: 'INSTRUCTOR', trackId: { in: tracks.map((t) => t.id) } }, select: { trackId: true } })
+    const missing = tracks.map((t) => t.id).filter((t) => !have.some((h) => h.trackId === t))
+    const grantedById = viewerOf(res).id
+    await prisma.$transaction([
+      prisma.instructorProfile.update({ where: { id: p.id }, data: { userId: id } }),
+      prisma.roleAssignment.createMany({ data: missing.map((trackId) => ({ userId: id, role: 'INSTRUCTOR' as const, trackId, grantedById })) }),
+    ])
     profileId = p.id
   } else {
     const p = await prisma.instructorProfile.create({
@@ -508,11 +516,15 @@ router.post('/members/:id/creator', requireRole('ADMIN'), async (req, res) => {
   res.json({ ok: true, profileId })
 })
 
-/** Unlinks the creator profile. The profile and its courses stay. */
+/** Unlinks the creator profile. The profile, its courses and reels stay; the user loses edit rights to those courses. */
 router.delete('/members/:id/creator', requireRole('ADMIN'), async (req, res) => {
   const id = param(req, 'id')
-  const out = await prisma.instructorProfile.updateMany({ where: { userId: id }, data: { userId: null } })
-  if (!out.count) throw notFound('פרופיל היוצר')
+  const profile = await prisma.instructorProfile.findUnique({ where: { userId: id }, select: { id: true, tracks: { select: { id: true }, take: 200 } } })
+  if (!profile) throw notFound('פרופיל היוצר')
+  await prisma.$transaction([
+    prisma.instructorProfile.update({ where: { id: profile.id }, data: { userId: null } }),
+    prisma.roleAssignment.deleteMany({ where: { userId: id, role: 'INSTRUCTOR', trackId: { in: profile.tracks.map((t) => t.id) } } }),
+  ])
   await audit(req, res, 'member.uncreator', 'User', id)
   res.json({ ok: true })
 })

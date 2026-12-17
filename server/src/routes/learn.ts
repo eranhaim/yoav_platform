@@ -734,9 +734,10 @@ router.get('/instructors/:id', requireMember, async (req, res) => {
   })
   if (!profile || (!profile.published && !viewer.isStaff)) throw notFound('המדריך')
 
-  const [tracks, events] = await Promise.all([
+  const [tracks, events, reelCount] = await Promise.all([
     trackOutlines(scope, now, { instructors: { some: { id: profile.id } } }),
     upcomingEvents({ instructorId: profile.id }, now, 6),
+    prisma.reel.count({ where: { creatorId: profile.id, status: 'READY', hiddenAt: null } }),
   ])
   const progress = await progressMap(viewer.id, tracks.flatMap(outlineLessonIds))
   res.json({
@@ -746,6 +747,9 @@ router.get('/instructors/:id', requireMember, async (req, res) => {
       return { slug: t.slug, title: t.title, subtitle: t.subtitle, status: t.status, coverUrl: t.coverUrl, lessonCount: s.lessonCount, totalDurationSec: s.totalDurationSec, progressPct: s.progressPct }
     }),
     events: events.map((e) => eventOut(e, viewer)),
+    reelCount,
+    /** The viewer's own creator page: it shows the way to the creator studio. */
+    isMe: viewer.creatorId === profile.id,
   })
 })
 

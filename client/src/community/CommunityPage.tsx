@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { formatNumber, formatRelative } from '../lib/format'
 import { useApi } from '../lib/useApi'
@@ -95,13 +95,14 @@ function Posts() {
   )
 }
 
+// The reels feed loads only when its tab opens.
+const ReelsTab = lazy(() => import('../reels/ReelsTab'))
+
 function Reels() {
   return (
-    <section className="comm__pane" aria-label="רילס">
-      <Empty icon="video" title="רילס בקרוב">
-        כאן יופיעו סרטונים קצרים מהיוצרים של המועדון.
-      </Empty>
-    </section>
+    <Suspense fallback={<div className="shimmer comm__reels-wait" />}>
+      <ReelsTab />
+    </Suspense>
   )
 }
 

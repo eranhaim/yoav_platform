@@ -15,6 +15,8 @@ export type Me = {
   hasAccess: boolean
   subscription: { id: string; status: string; currentPeriodEnd: string | null; accessEndsAt: string | null } | null
   firstLoginAt: string | null
+  /** The linked creator profile: a creator uploads reels and opens courses in the creator studio. */
+  creatorId?: string | null
 }
 
 type SessionValue = {

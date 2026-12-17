@@ -875,6 +875,15 @@
 .feat__by strong {
   font-size: 1rem;
 }
+.feat__teacher {
+  color: inherit;
+  text-decoration: none;
+}
+.feat__teacher:hover {
+  color: var(--accent-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .feat__meta {
   font-size: 0.88rem;
   color: var(--text-2);

@@ -1,15 +1,22 @@
 import { useEffect, useMemo } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import type { InstructorData, TrackListItem } from '../lib/learn'
 import { useApi } from '../lib/useApi'
+import { ReelGrid } from '../reels/ReelGrid'
 import { ScreenLoading, ScreenMessage } from '../ui/bits'
 import { photo } from '../ui/Cover'
+import { Icon } from '../ui/Icon'
 import { CourseCard, EventCard } from './Row'
 import './browse.css'
 import './track.css'
 
+type Tab = 'courses' | 'reels'
+
+/** The creator's page: who they are, their courses (and live events), and their reels. */
 export default function InstructorPage() {
   const { id = '' } = useParams()
+  const [params, setParams] = useSearchParams()
+  const tab: Tab = params.get('tab') === 'reels' ? 'reels' : 'courses'
   const { data, error, status, loading } = useApi<InstructorData>(`/instructors/${encodeURIComponent(id)}`)
   const all = useApi<{ tracks: TrackListItem[] }>('/tracks')
   useEffect(() => {
@@ -28,6 +35,27 @@ export default function InstructorPage() {
       </ScreenMessage>
     )
   const { instructor, events } = data
+  const reelCount = data.reelCount ?? 0
+
+  const pick = (next: Tab) => {
+    setParams(
+      (p) => {
+        const out = new URLSearchParams(p)
+        if (next === 'reels') out.set('tab', 'reels')
+        else out.delete('tab')
+        return out
+      },
+      { replace: true, preventScrollReset: true },
+    )
+  }
+
+  const uploadReel = (
+    <a href="/admin/reels" className="btn btn--accent btn--sm">
+      <Icon name="plus" size={16} />
+      העלאת ריל
+    </a>
+  )
+
   return (
     <main id="main" className="gridpage">
       <header className="teacher">
@@ -40,29 +68,55 @@ export default function InstructorPage() {
           <h1 className="gridpage__title">{instructor.displayName}</h1>
           {instructor.headline && <p className="teacher__headline">{instructor.headline}</p>}
           {instructor.bio && <p className="track__desc teacher__bio">{instructor.bio}</p>}
+          {data.isMe && (
+            <div className="teacher__studio">
+              <a href="/admin/content" className="btn btn--line btn--sm">
+                <Icon name="edit" size={16} />
+                הסטודיו שלי
+              </a>
+              {uploadReel}
+            </div>
+          )}
         </div>
       </header>
-      {tracks.length > 0 && (
-        <>
-          <h2 className="section-title">קורסים</h2>
-          <div className="grid">
-            {tracks.map((t) => (
-              <CourseCard key={t.slug} track={t} />
-            ))}
-          </div>
-        </>
-      )}
-      {events.length > 0 && (
-        <>
-          <h2 className="section-title">Live</h2>
-          <div className="teacher__events">
-            {events.map((e) => (
-              <EventCard key={e.id} event={e} />
-            ))}
-          </div>
-        </>
-      )}
-      {!tracks.length && !events.length && <p className="muted" style={{ marginBlockStart: 24 }}>עוד אין כאן קורסים.</p>}
+
+      <div className="teacher-tabs" role="tablist" aria-label="התכנים של היוצר">
+        <button type="button" role="tab" id="teacher-tab-courses" aria-controls="teacher-panel" aria-selected={tab === 'courses'} className="teacher-tabs__tab" onClick={() => pick('courses')}>
+          קורסים
+          {tracks.length > 0 && <span className="teacher-tabs__n num">{tracks.length}</span>}
+        </button>
+        <button type="button" role="tab" id="teacher-tab-reels" aria-controls="teacher-panel" aria-selected={tab === 'reels'} className="teacher-tabs__tab" onClick={() => pick('reels')}>
+          רילס
+          {reelCount > 0 && <span className="teacher-tabs__n num">{reelCount}</span>}
+        </button>
+      </div>
+
+      <section id="teacher-panel" role="tabpanel" aria-labelledby={`teacher-tab-${tab}`}>
+        {tab === 'reels' ? (
+          <ReelGrid creator={instructor.id} emptyAction={data.isMe ? uploadReel : undefined} />
+        ) : (
+          <>
+            {tracks.length > 0 && (
+              <div className="grid">
+                {tracks.map((t) => (
+                  <CourseCard key={t.slug} track={t} />
+                ))}
+              </div>
+            )}
+            {events.length > 0 && (
+              <>
+                <h2 className="section-title">Live</h2>
+                <div className="teacher__events">
+                  {events.map((e) => (
+                    <EventCard key={e.id} event={e} />
+                  ))}
+                </div>
+              </>
+            )}
+            {!tracks.length && !events.length && <p className="muted" style={{ marginBlockStart: 24 }}>עוד אין כאן קורסים.</p>}
+          </>
+        )}
+      </section>
     </main>
   )
 }

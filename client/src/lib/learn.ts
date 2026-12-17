@@ -138,6 +138,10 @@ export type InstructorData = {
   instructor: { id: string; displayName: string; headline: string | null; bio: string | null; photoUrl: string | null; published: boolean }
   tracks: { slug: string; title: string; subtitle: string | null; status: ContentStatus; lessonCount: number; totalDurationSec: number; progressPct: number }[]
   events: LiveEvent[]
+  /** Reels the members can watch. */
+  reelCount?: number
+  /** The viewer is this creator (sees the way to the creator studio). */
+  isMe?: boolean
 }
 
 export type SearchData = {

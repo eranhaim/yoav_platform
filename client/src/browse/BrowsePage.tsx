@@ -32,7 +32,9 @@ function Feature({ t }: { t: TrackListItem }) {
           <p className="feat__by">
             {teacher.photoUrl && <img src={photo(teacher.photoUrl, 112, 112)} alt="" width={56} height={56} loading="lazy" />}
             <span>
-              <strong>עם {teacher.displayName}</strong>
+              <strong>
+                עם <Link to={`/app/instructors/${teacher.id}`} className="feat__teacher">{teacher.displayName}</Link>
+              </strong>
               <span className="feat__meta">{teacher.headline ?? courseMeta(t)}</span>
             </span>
           </p>

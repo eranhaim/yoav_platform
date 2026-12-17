@@ -39,6 +39,7 @@ export async function viewerForSession(session: { userId: string; fingerprint: s
     subscription,
     firstLoginAt: user.firstLoginAt,
     avatarUrl: user.avatarUrl,
+    creatorId: user.instructorProfile?.id ?? null,
   }
 }
 
