@@ -69,6 +69,7 @@
   align-items: center;
   height: 40px;
   border: 1px solid transparent;
+  border-radius: var(--r);
   transition: border-color 0.25s, background 0.25s;
 }
 .nsearch.is-open {
@@ -115,7 +116,6 @@
     margin-inline: auto;
     height: 44px;
     border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: var(--r-md);
     background: rgba(255, 255, 255, 0.06);
   }
   .nsearch.is-open {
