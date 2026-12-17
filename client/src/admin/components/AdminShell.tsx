@@ -5,7 +5,15 @@ import { Icon, type IconName } from './Icon'
 import { CoinMark } from '../../ui/bits'
 import './Shell.css'
 
-type Item = { to: string; label: string; icon: IconName; end?: boolean; roles?: ('ADMIN' | 'SUPPORT' | 'CONTENT' | 'INSTRUCTOR')[] }
+type Item = {
+  to: string
+  label: string
+  icon: IconName
+  end?: boolean
+  roles?: ('ADMIN' | 'SUPPORT' | 'CONTENT' | 'INSTRUCTOR')[]
+  /** Creators (a user linked to a creator profile) see it too. */
+  creator?: boolean
+}
 
 // Each item lists who sees it. The server checks every request again.
 const GROUPS: { title: string; items: Item[] }[] = [
@@ -22,13 +30,14 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { to: '/admin/leads', label: 'רשימת המתנה', icon: 'inbox', roles: ['ADMIN', 'SUPPORT'] },
       { to: '/admin/members', label: 'מנויים', icon: 'users', roles: ['ADMIN', 'SUPPORT'] },
       { to: '/admin/billing', label: 'חיובים וביטולים', icon: 'wallet', roles: ['ADMIN', 'SUPPORT'] },
-      { to: '/admin/mentoring', label: 'בקשות ליווי', icon: 'compass', roles: ['ADMIN', 'SUPPORT', 'CONTENT', 'INSTRUCTOR'] },
+      { to: '/admin/mentoring', label: 'בקשות ליווי', icon: 'compass', roles: ['ADMIN', 'SUPPORT', 'CONTENT', 'INSTRUCTOR'], creator: true },
     ],
   },
   {
     title: 'תוכן',
     items: [
       { to: '/admin/content', label: 'קורסים ותכנים', icon: 'layers' },
+      { to: '/admin/reels', label: 'רילס', icon: 'reel', roles: ['ADMIN', 'CONTENT', 'SUPPORT'], creator: true },
       { to: '/admin/events', label: 'שיעורים חיים', icon: 'video' },
       { to: '/admin/articles', label: 'מאמרים', icon: 'file', roles: ['ADMIN', 'CONTENT'] },
       { to: '/admin/instructors', label: 'מדריכים', icon: 'star', roles: ['ADMIN', 'CONTENT'] },
@@ -59,7 +68,8 @@ export function AdminShell() {
   const location = useLocation()
   useEffect(() => setOpen(false), [location.pathname])
 
-  const visible = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !i.roles || hasRole(me, ...i.roles)) })).filter((g) => g.items.length)
+  const sees = (i: Item) => !i.roles || hasRole(me, ...i.roles) || (!!i.creator && !!me?.creatorId)
+  const visible = GROUPS.map((g) => ({ ...g, items: g.items.filter(sees) })).filter((g) => g.items.length)
 
   return (
     <div className="admin">

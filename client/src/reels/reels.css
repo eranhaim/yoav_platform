@@ -1,0 +1,490 @@
+/* Reels: short vertical videos by the club's creators. One reel fills the feed; the feed snaps reel by reel. */
+
+.reels {
+  position: relative;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+}
+.reels--page {
+  height: 100%;
+}
+.reels--tab {
+  height: min(calc(100dvh - var(--nav-h) - 48px), 900px);
+  min-height: 440px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+
+.reels__scroll {
+  position: relative;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+.reels--tab .reels__scroll {
+  /* at the ends of the feed the page scrolls on */
+  overscroll-behavior-y: auto;
+}
+.reels__scroll::-webkit-scrollbar {
+  display: none;
+}
+.reels__scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.reels__state {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 24px;
+}
+.reels__more {
+  display: grid;
+  place-items: center;
+  height: 72px;
+  scroll-snap-align: end;
+}
+
+.reels__top {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline: 12px;
+  z-index: 3;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+.reels--page .reels__top {
+  inset-block-start: calc(12px + env(safe-area-inset-top));
+  justify-content: space-between;
+}
+.reels__chip {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+.reels__chip:hover {
+  border-color: var(--accent);
+  background: rgba(0, 0, 0, 0.65);
+}
+.reels__chip--icon {
+  justify-content: center;
+  width: 40px;
+  padding: 0;
+}
+
+/* ---------- One reel ---------- */
+.reel {
+  position: relative;
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  display: grid;
+  place-items: center;
+}
+.reel__stage {
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  width: 100%;
+  background: #000;
+}
+@media (min-width: 640px) {
+  .reel__stage {
+    width: auto;
+    max-width: 100%;
+    aspect-ratio: 9 / 16;
+  }
+}
+.reel__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #000;
+}
+.reel__video.is-wide {
+  object-fit: contain;
+}
+.reel__tap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.reel__tap:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+.reel__shade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0) 18%),
+    linear-gradient(0deg, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.35) 26%, rgba(0, 0, 0, 0) 46%);
+}
+
+.reel__big,
+.reel__wait,
+.reel__flash,
+.reel__note {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  z-index: 2;
+  translate: 50% -50%;
+  pointer-events: none;
+}
+[dir='ltr'] .reel__big,
+[dir='ltr'] .reel__wait,
+[dir='ltr'] .reel__flash,
+[dir='ltr'] .reel__note {
+  translate: -50% -50%;
+}
+.reel__big,
+.reel__flash {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(6px);
+  color: #fff;
+}
+.reel__flash {
+  animation: reel-flash 0.7s var(--ease) forwards;
+}
+@keyframes reel-flash {
+  0% {
+    opacity: 0;
+    scale: 0.7;
+  }
+  25% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.1;
+  }
+}
+.reel__note {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(80%, 280px);
+  padding: 16px;
+  border-radius: var(--r);
+  background: rgba(0, 0, 0, 0.6);
+  text-align: center;
+  color: var(--text-2);
+}
+
+.reel__side {
+  position: absolute;
+  inset-inline-end: 10px;
+  inset-block-end: 96px;
+  z-index: 2;
+  display: grid;
+  gap: 10px;
+}
+.reel__btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+.reel__btn:hover {
+  border-color: var(--accent);
+}
+.reel__btn[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.reel__info {
+  position: absolute;
+  inset-inline: 14px 68px;
+  inset-block-end: 18px;
+  z-index: 2;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.reels--page .reel__info {
+  inset-block-end: calc(18px + env(safe-area-inset-bottom));
+}
+.reel__creator {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  color: #fff;
+  text-decoration: none;
+}
+.reel__creator:hover b {
+  color: var(--accent-2);
+}
+.reel__avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-2);
+  color: var(--accent);
+  font-weight: 700;
+}
+.reel__who {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+.reel__who b {
+  overflow: hidden;
+  font-size: 0.98rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: color 0.2s;
+}
+.reel__who small {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.78rem;
+}
+.reel__caption {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 100%;
+  margin: 0;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-size: 0.93rem;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.reel__caption.is-open {
+  display: block;
+  max-height: 40vh;
+  overflow-y: auto;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+}
+.reel__more {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.8);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.reel__more:hover {
+  color: var(--accent-2);
+}
+
+.reel__bar {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 2;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+}
+.reel__bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: right;
+}
+[dir='ltr'] .reel__bar > span {
+  transform-origin: left;
+}
+
+/* ---------- Full-screen page ---------- */
+.reels-page {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: #000;
+}
+
+/* ---------- Phones: the tab fills the screen between the top bar and the tab bar ---------- */
+@media (max-width: 880px) {
+  .reels-tab {
+    margin-inline: calc(-1 * var(--pad));
+  }
+  .reels--tab {
+    height: calc(100dvh - var(--nav-h) - var(--tab-h) - env(safe-area-inset-bottom));
+    min-height: 360px;
+    border: 0;
+    border-radius: 0;
+  }
+}
+
+/* ---------- Creator page: tabs and the reels grid ---------- */
+.teacher-tabs {
+  display: flex;
+  gap: 4px;
+  margin-block: 24px 24px;
+  border-block-end: 1px solid var(--line);
+}
+.teacher-tabs__tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.teacher-tabs__tab:hover {
+  color: var(--text);
+}
+.teacher-tabs__tab[aria-selected='true'] {
+  color: var(--text);
+}
+.teacher-tabs__tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset-inline: 10px;
+  inset-block-end: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.teacher-tabs__n {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 0.78rem;
+  text-align: center;
+}
+.teacher__studio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 14px;
+}
+
+.rgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rgrid__item {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 9 / 16;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+.rgrid__item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 0.35s var(--ease);
+}
+.rgrid__item:hover img {
+  scale: 1.04;
+}
+.rgrid__item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.rgrid__meta {
+  position: absolute;
+  inset-inline-start: 8px;
+  inset-block-end: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+.rgrid__state {
+  display: grid;
+  place-items: center;
+  min-height: 200px;
+}
+.rgrid__more {
+  display: flex;
+  justify-content: center;
+  margin-block-start: 16px;
+}
+@media (max-width: 640px) {
+  .rgrid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+  }
+  .rgrid__item {
+    border-radius: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reel__flash {
+    animation: none;
+  }
+  .rgrid__item img,
+  .reels__chip,
+  .reel__btn {
+    transition: none;
+  }
+  .rgrid__item:hover img {
+    scale: none;
+  }
+}
