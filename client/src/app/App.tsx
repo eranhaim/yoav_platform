@@ -5,7 +5,7 @@ import { isAdminPath } from '../routing'
 import { Shell } from '../shell/Shell'
 import { ScreenLoading } from '../ui/bits'
 import { ToastProvider } from '../ui/kit'
-import { HardRedirect, RequireMember, RequireUser } from './guards'
+import { HardRedirect, MembersOnly, RequireMember, RequireUser } from './guards'
 import { CommunityHome, MyProfile, OldAccount, OldMarket, OldPost, OldRoom } from './redirects'
 
 const HomePage = lazy(() => import('../public/HomePage'))
@@ -105,39 +105,8 @@ export default function App() {
           {import.meta.env.DEV && <Route path="/dev/teaser" element={<WaitingPage force="TEASER" />} />}
           {import.meta.env.DEV && <Route path="/dev/landing" element={<HomePage force="SALE_OPEN" />} />}
 
-          <Route
-            path="/app"
-            element={
-              <RequireMember>
-                <Shell />
-              </RequireMember>
-            }
-          >
-            <Route index element={<BrowsePage />} />
-            <Route path="tracks" element={<TracksPage />} />
-            <Route path="tracks/:slug" element={<TrackPage />} />
-            <Route path="search" element={<SearchPage />} />
-            <Route path="events" element={<EventsPage />} />
-            <Route path="articles" element={<ArticlesPage />} />
-            <Route path="articles/:slug" element={<ArticlePage />} />
-            <Route path="instructors/:id" element={<InstructorPage />} />
-            <Route path="instructors/:id/reels" element={<InstructorPage tab="reels" />} />
-            <Route path="mentoring" element={<MentoringPage />} />
-            {/* The community: one address per section, room and post. */}
-            <Route path="community" element={<CommunityHome />} />
-            <Route path="community/posts" element={<CommunityPage tab="posts" />} />
-            <Route path="community/rooms" element={<CommunityPage tab="rooms" />} />
-            <Route path="community/reels" element={<CommunityPage tab="reels" />} />
-            <Route path="community/market" element={<CommunityPage tab="market" />} />
-            <Route path="community/posts/:id" element={<PostPage />} />
-            <Route path="community/rooms/:slug" element={<RoomPage />} />
-            <Route path="community/post/:id" element={<OldPost />} />
-            <Route path="community/:slug" element={<OldRoom />} />
-            <Route path="market" element={<OldMarket />} />
-            <Route path="lessons/:id" element={<WatchPage />} />
-          </Route>
-          {/* The profile holds my account, so it stays open to people without access (for example after a
-              failed renewal): the page itself shows them only their own account sections. */}
+          {/* One Shell for all of /app: two sibling layouts rebuilt the whole screen (top bar included) on each
+              move between them, which looked like a page refresh (for example the bell from the community). */}
           <Route
             path="/app"
             element={
@@ -146,6 +115,32 @@ export default function App() {
               </RequireUser>
             }
           >
+            <Route element={<MembersOnly />}>
+              <Route index element={<BrowsePage />} />
+              <Route path="tracks" element={<TracksPage />} />
+              <Route path="tracks/:slug" element={<TrackPage />} />
+              <Route path="search" element={<SearchPage />} />
+              <Route path="events" element={<EventsPage />} />
+              <Route path="articles" element={<ArticlesPage />} />
+              <Route path="articles/:slug" element={<ArticlePage />} />
+              <Route path="instructors/:id" element={<InstructorPage />} />
+              <Route path="instructors/:id/reels" element={<InstructorPage tab="reels" />} />
+              <Route path="mentoring" element={<MentoringPage />} />
+              {/* The community: one address per section, room and post. */}
+              <Route path="community" element={<CommunityHome />} />
+              <Route path="community/posts" element={<CommunityPage tab="posts" />} />
+              <Route path="community/rooms" element={<CommunityPage tab="rooms" />} />
+              <Route path="community/reels" element={<CommunityPage tab="reels" />} />
+              <Route path="community/market" element={<CommunityPage tab="market" />} />
+              <Route path="community/posts/:id" element={<PostPage />} />
+              <Route path="community/rooms/:slug" element={<RoomPage />} />
+              <Route path="community/post/:id" element={<OldPost />} />
+              <Route path="community/:slug" element={<OldRoom />} />
+              <Route path="market" element={<OldMarket />} />
+              <Route path="lessons/:id" element={<WatchPage />} />
+            </Route>
+            {/* The profile holds my account, so it stays open to people without access (for example after a
+                failed renewal): the page itself shows them only their own account sections. */}
             <Route path="members/:id" element={<MemberPage />} />
             <Route path="members/:id/:section" element={<MemberPage />} />
             <Route path="me" element={<MyProfile />} />

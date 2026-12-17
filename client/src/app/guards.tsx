@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
-import { Navigate, useLocation } from 'react-router'
+import { Navigate, Outlet, useLocation } from 'react-router'
 import { useSession } from '../lib/session'
 import { ScreenLoading } from '../ui/bits'
 
@@ -27,4 +27,13 @@ export function RequireMember({ children }: { children: ReactNode }) {
   if (!me) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
   if (!me.hasAccess) return <Navigate to="/app/subscribe" replace />
   return children
+}
+
+/** The member pages inside the app's Shell: the Shell stays when a member moves to the profile and back. */
+export function MembersOnly() {
+  return (
+    <RequireMember>
+      <Outlet />
+    </RequireMember>
+  )
 }
