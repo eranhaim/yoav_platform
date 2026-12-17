@@ -176,7 +176,8 @@ const eventSelect = {
   version: true,
   joinUrl: true,
   recordingUrl: true,
-  track: { select: { slug: true, title: true } },
+  track: { select: { slug: true, title: true, coverUrl: true, category: { select: { slug: true, title: true } } } },
+  category: { select: { slug: true, title: true } },
   instructor: { select: { ...publishedInstructorSelect, published: true } },
 } satisfies Prisma.EventSelect
 
@@ -188,13 +189,18 @@ function eventEnd(e: { startsAt: Date; durationMin: number }): Date {
 
 /** The public shape of an event. Never carries the join link. */
 function eventOut(e: EventRow, viewer: Viewer) {
-  const { joinUrl, recordingUrl, instructor, ...rest } = e
+  const { joinUrl, recordingUrl, instructor, track, category, ...rest } = e
   return {
     ...rest,
     endsAt: eventEnd(e),
     joinOpensAt: new Date(e.startsAt.getTime() - JOIN_EARLY_MS),
     hasJoinLink: !!joinUrl,
-    instructor: instructor?.published ? { id: instructor.id, displayName: instructor.displayName, headline: instructor.headline } : null,
+    track: track ? { slug: track.slug, title: track.title, coverUrl: track.coverUrl } : null,
+    // The event's own category, else the category of its course.
+    category: category ?? track?.category ?? null,
+    instructor: instructor?.published
+      ? { id: instructor.id, displayName: instructor.displayName, headline: instructor.headline, photoUrl: instructor.photoUrl }
+      : null,
     recordingUrl: viewer.hasAccess && e.status === 'RECORDING_AVAILABLE' ? recordingUrl : null,
   }
 }
@@ -603,22 +609,27 @@ router.get('/assets/:id/download', requireMember, async (req, res) => {
 
 // ---------- Live events ----------
 
-const eventsQuery = z.object({ scope: z.enum(['upcoming', 'past']).default('upcoming') })
+const eventsQuery = z.object({ scope: z.enum(['upcoming', 'past']).default('upcoming'), category: z.string().trim().max(60).optional() })
+
+/** Events of one category: their own, or (with none of their own) the category of their course. */
+function eventCategoryWhere(slug: string | undefined): Prisma.EventWhereInput {
+  return slug ? { OR: [{ category: { slug } }, { categoryId: null, track: { category: { slug } } }] } : {}
+}
 
 /** The schedule. Signed-in users see it; recordings go to members only; join links never appear here. */
 router.get('/events', requireUser, async (req, res) => {
   const viewer = viewerOf(res)
-  const { scope } = parseQuery(eventsQuery, req)
+  const { scope, category } = parseQuery(eventsQuery, req)
   const { skip, take: requested, page } = pageOf(req, 20)
   const take = Math.min(50, requested)
   const now = new Date()
 
   let events: EventRow[]
   if (scope === 'upcoming') {
-    events = await upcomingEvents({}, now, take + 1, skip)
+    events = await upcomingEvents(eventCategoryWhere(category), now, take + 1, skip)
   } else {
     const rows = await prisma.event.findMany({
-      where: { published: true, startsAt: { lt: now } },
+      where: { AND: [{ published: true, startsAt: { lt: now } }, eventCategoryWhere(category)] },
       orderBy: { startsAt: 'desc' },
       skip,
       take: take + 1,
@@ -629,6 +640,52 @@ router.get('/events', requireUser, async (req, res) => {
   }
   res.set('Cache-Control', 'private, no-store')
   res.json({ events: events.slice(0, take).map((e) => eventOut(e, viewer)), page, hasMore: events.length > take, serverNow: now })
+})
+
+/**
+ * The Live page: what is on now and next (the page splits them by the clock), the categories for the
+ * filter, and the hosts. "viewers" is the number of people who joined a live event from the platform.
+ */
+router.get('/live', requireUser, async (_req, res) => {
+  const viewer = viewerOf(res)
+  const now = new Date()
+  const [events, categories, hosts] = await Promise.all([
+    upcomingEvents({}, now, 60),
+    prisma.category.findMany({ orderBy: [{ order: 'asc' }, { createdAt: 'asc' }], take: 60, select: { slug: true, title: true, icon: true } }),
+    prisma.instructorProfile.findMany({
+      where: { published: true },
+      orderBy: { displayName: 'asc' },
+      take: 200,
+      select: { ...publishedInstructorSelect, tracks: { where: { status: 'PUBLISHED' }, select: { category: { select: { slug: true } } } } },
+    }),
+  ])
+  const liveIds = events.filter((e) => e.status !== 'CANCELLED' && e.startsAt <= now).map((e) => e.id)
+  const joins = liveIds.length
+    ? await prisma.analyticsEvent.groupBy({ by: ['source'], where: { name: 'event_join', source: { in: liveIds } }, _count: { _all: true } })
+    : []
+  const viewers = new Map(joins.map((j) => [j.source, j._count._all]))
+  const out = events.map((e) => ({ ...eventOut(e, viewer), viewers: viewers.get(e.id) ?? 0 }))
+
+  // A host belongs to the categories of their courses and of their events.
+  const hostCategories = new Map<string, Set<string>>()
+  for (const e of out) {
+    if (e.instructor && e.category) {
+      const set = hostCategories.get(e.instructor.id) ?? new Set<string>()
+      set.add(e.category.slug)
+      hostCategories.set(e.instructor.id, set)
+    }
+  }
+  res.set('Cache-Control', 'private, no-store')
+  res.json({
+    serverNow: now,
+    events: out,
+    categories,
+    hosts: hosts.map(({ tracks, ...h }) => {
+      const set = hostCategories.get(h.id) ?? new Set<string>()
+      for (const t of tracks) if (t.category) set.add(t.category.slug)
+      return { ...h, categories: [...set] }
+    }),
+  })
 })
 
 /**

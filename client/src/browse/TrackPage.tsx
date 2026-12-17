@@ -194,7 +194,7 @@ export default function TrackPage() {
           )}
           {events.length > 0 && (
             <div>
-              <h2 className="track__sidetitle">שיעורים חיים בקורס</h2>
+              <h2 className="track__sidetitle">Live בקורס</h2>
               <ul className="people">
                 {events.map((e) => (
                   <li key={e.id}>

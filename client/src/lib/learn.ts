@@ -19,9 +19,20 @@ export type LiveEvent = {
   status: EventStatus
   version: number
   hasJoinLink: boolean
-  track: { slug: string; title: string } | null
+  track: { slug: string; title: string; coverUrl?: string | null } | null
+  category?: CategoryRef | null
   instructor: InstructorRef | null
   recordingUrl: string | null
+}
+
+/** A host on the Live page: a published instructor and the categories they teach in. */
+export type LiveHost = { id: string; displayName: string; headline: string | null; photoUrl: string | null; categories: string[] }
+/** GET /live: what is on now and next; "viewers" counts the people who joined from the platform. */
+export type LiveData = {
+  serverNow: string
+  events: (LiveEvent & { viewers: number })[]
+  categories: { slug: string; title: string; icon: string }[]
+  hosts: LiveHost[]
 }
 
 export type TodayData = {

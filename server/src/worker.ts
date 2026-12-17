@@ -185,7 +185,7 @@ async function sendEventReminders(): Promise<void> {
             userId: uid,
             kind: 'event.reminder',
             title: `מתחילים בקרוב: ${ev.title}`,
-            body: `השיעור החי מתחיל היום ב־${time} (שעון ישראל). הקישור לזום מחכה לך בעמוד השיעורים החיים.`,
+            body: `השיעור החי מתחיל היום ב־${time} (שעון ישראל). הקישור לזום מחכה לך בעמוד ה-Live.`,
             link: '/app/events',
             dedupeKey: keyOf(uid),
           }
@@ -193,7 +193,7 @@ async function sendEventReminders(): Promise<void> {
             userId: uid,
             kind: 'event.reminder',
             title: `תזכורת: ${ev.title}`,
-            body: `השיעור החי מתקיים ב${day} בשעה ${time} (שעון ישראל). הקישור לזום יופיע בעמוד השיעורים החיים.`,
+            body: `השיעור החי מתקיים ב${day} בשעה ${time} (שעון ישראל). הקישור לזום יופיע בעמוד ה-Live.`,
             link: '/app/events',
             dedupeKey: keyOf(uid),
             email: true,

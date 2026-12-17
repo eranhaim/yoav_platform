@@ -16,6 +16,7 @@ type EventRow = {
   id: string
   trackId: string | null
   instructorId: string | null
+  categoryId: string | null
   title: string
   description: string | null
   startsAt: string
@@ -33,7 +34,8 @@ type EventRow = {
   instructor: { id: string; displayName: string } | null
   canEdit: boolean
 }
-type EventsOut = { events: EventRow[]; tracks: { id: string; title: string }[]; instructors: { id: string; displayName: string }[]; canCreate: boolean }
+type Option = { id: string; title: string }
+type EventsOut = { events: EventRow[]; tracks: Option[]; instructors: { id: string; displayName: string }[]; categories: Option[]; canCreate: boolean }
 type SaveOut = { event: EventRow; notified: number | null; notifyFailed: boolean }
 
 const dayFmt = new Intl.DateTimeFormat('he-IL', { timeZone: TZ, day: 'numeric' })
@@ -167,6 +169,7 @@ export default function EventsAdminPage() {
           event={editing === 'new' ? null : editing}
           tracks={data.tracks}
           instructors={data.instructors}
+          categories={data.categories}
           allowGeneral={contentTeam}
           onClose={() => setEditing(null)}
           onSaved={saved}
@@ -182,6 +185,7 @@ type Form = {
   description: string
   trackId: string
   instructorId: string
+  categoryId: string
   startsAt: string
   durationMin: string
   capacity: string
@@ -200,6 +204,7 @@ function formOf(e: EventRow | null, defaultTrack: string): Form {
     description: e?.description ?? '',
     trackId: e ? (e.trackId ?? '') : defaultTrack,
     instructorId: e?.instructorId ?? '',
+    categoryId: e?.categoryId ?? '',
     startsAt: toIsraelInput(e?.startsAt),
     durationMin: String(e?.durationMin ?? 60),
     capacity: e?.capacity !== null && e?.capacity !== undefined ? String(e.capacity) : '',
@@ -217,13 +222,15 @@ function EventModal({
   event,
   tracks,
   instructors,
+  categories,
   allowGeneral,
   onClose,
   onSaved,
 }: {
   event: EventRow | null
-  tracks: { id: string; title: string }[]
+  tracks: Option[]
   instructors: { id: string; displayName: string }[]
+  categories: Option[]
   allowGeneral: boolean
   onClose: () => void
   onSaved: (out: SaveOut, created: boolean) => void
@@ -242,6 +249,7 @@ function EventModal({
     switch (key) {
       case 'trackId':
       case 'instructorId':
+      case 'categoryId':
         return form[key] || null
       case 'startsAt':
         return fromIsraelInput(form.startsAt)
@@ -290,6 +298,7 @@ function EventModal({
 
   const trackOptions = [...(allowGeneral ? [{ value: '', label: 'כללי (כל המנויים)' }] : []), ...tracks.map((t) => ({ value: t.id, label: t.title }))]
   const instructorOptions = [{ value: '', label: 'ללא מדריך' }, ...instructors.map((x) => ({ value: x.id, label: x.displayName }))]
+  const categoryOptions = [{ value: '', label: 'לפי הקורס' }, ...categories.map((c) => ({ value: c.id, label: c.title }))]
   const statusOptions = Object.entries(EVENT_STATUS).map(([value, label]) => ({ value, label }))
 
   return (
@@ -318,6 +327,7 @@ function EventModal({
           <TextField label="משך בדקות" type="number" inputMode="numeric" min={10} max={600} ltr value={form.durationMin} onChange={set('durationMin')} error={errors.durationMin} />
           <Select label="קורס" value={form.trackId} onChange={set('trackId')} options={trackOptions} error={errors.trackId} />
           <Select label="מדריך" value={form.instructorId} onChange={set('instructorId')} options={instructorOptions} error={errors.instructorId} />
+          <Select label="קטגוריה בעמוד Live" value={form.categoryId} onChange={set('categoryId')} options={categoryOptions} error={errors.categoryId} />
           <TextField label="מספר משתתפים מרבי" type="number" inputMode="numeric" min={1} ltr value={form.capacity} onChange={set('capacity')} error={errors.capacity} hint="ריק: ללא הגבלה" />
           <TextField label="מארח אחראי" value={form.hostName} onChange={set('hostName')} error={errors.hostName} maxLength={80} />
         </div>

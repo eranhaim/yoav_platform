@@ -167,7 +167,7 @@ export default function BrowsePage() {
                 </Row>
               )}
               {upcoming.length > 0 && (
-                <Row title="שיעורים חיים קרובים" to="/app/events">
+                <Row title="Live · בקרוב" to="/app/events">
                   {upcoming.map((e) => (
                     <EventCard key={e.id} event={e} live={eventPhase(e, now) === 'live'} />
                   ))}

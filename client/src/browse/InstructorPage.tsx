@@ -54,7 +54,7 @@ export default function InstructorPage() {
       )}
       {events.length > 0 && (
         <>
-          <h2 className="section-title">שיעורים חיים</h2>
+          <h2 className="section-title">Live</h2>
           <div className="teacher__events">
             {events.map((e) => (
               <EventCard key={e.id} event={e} />

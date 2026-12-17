@@ -12,7 +12,7 @@ import './shell.css'
 const NAV: { to: string; label: string; end?: boolean }[] = [
   { to: '/app', label: 'בית', end: true },
   { to: '/app/tracks', label: 'קורסים' },
-  { to: '/app/events', label: 'שיעורים חיים' },
+  { to: '/app/events', label: 'Live' },
   { to: '/app/community', label: 'קהילה' },
   { to: '/app/articles', label: 'מאמרים' },
 ]
@@ -20,7 +20,7 @@ const NAV: { to: string; label: string; end?: boolean }[] = [
 const TABS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/app', label: 'בית', icon: 'home', end: true },
   { to: '/app/tracks', label: 'קורסים', icon: 'grid' },
-  { to: '/app/events', label: 'חיים', icon: 'live' },
+  { to: '/app/events', label: 'Live', icon: 'live' },
   { to: '/app/community', label: 'קהילה', icon: 'chat' },
   { to: '/app/articles', label: 'מאמרים', icon: 'file' },
 ]

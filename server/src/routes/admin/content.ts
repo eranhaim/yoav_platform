@@ -891,6 +891,7 @@ const eventFields = {
   description: optText(4000),
   trackId: idSchema.nullable().optional(),
   instructorId: idSchema.nullable().optional(),
+  categoryId: idSchema.nullable().optional(),
   startsAt: isoDate,
   durationMin: z.number().int().min(10, 'לפחות 10 דקות').max(600, 'עד 10 שעות'),
   joinUrl: httpsUrl,
@@ -904,7 +905,14 @@ const eventFields = {
 const eventInclude = {
   track: { select: { id: true, title: true } },
   instructor: { select: { id: true, displayName: true } },
+  category: { select: { id: true, title: true } },
 } as const
+
+async function assertEventCategory(categoryId: string | null | undefined): Promise<void> {
+  if (!categoryId) return
+  const found = await prisma.category.findUnique({ where: { id: categoryId }, select: { id: true } })
+  if (!found) throw new HttpError(400, 'הקטגוריה לא נמצאה', { categoryId: 'הקטגוריה לא נמצאה' })
+}
 
 router.get('/events', async (req, res) => {
   const v = viewerOf(res)
@@ -919,7 +927,7 @@ router.get('/events', async (req, res) => {
     take: 100,
     include: eventInclude,
   })
-  const [tracks, instructors] = await Promise.all([
+  const [tracks, instructors, categories] = await Promise.all([
     prisma.track.findMany({
       where: contentTeam(v) ? {} : { id: { in: ownTracks } },
       orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
@@ -927,11 +935,13 @@ router.get('/events', async (req, res) => {
       select: { id: true, title: true },
     }),
     prisma.instructorProfile.findMany({ orderBy: { displayName: 'asc' }, take: 200, select: { id: true, displayName: true } }),
+    prisma.category.findMany({ orderBy: [{ order: 'asc' }, { createdAt: 'asc' }], take: 60, select: { id: true, title: true } }),
   ])
   res.json({
     events: events.map((e) => ({ ...e, canEdit: canManageEvent(v, e.trackId) })),
     tracks,
     instructors,
+    categories,
     canCreate: contentTeam(v) || ownTracks.length > 0,
   })
 })
@@ -943,6 +953,7 @@ router.post('/events', async (req, res) => {
   if (!canManageEvent(v, body.trackId ?? null)) throw forbidden()
   await assertTrack(body.trackId)
   await assertInstructor(body.instructorId)
+  await assertEventCategory(body.categoryId)
   const event = await prisma.event.create({ data: body, include: eventInclude })
   await audit(req, res, 'event.create', 'Event', event.id, { startsAt: event.startsAt.toISOString(), published: event.published })
   res.status(201).json({ event: { ...event, canEdit: true } })
@@ -964,6 +975,7 @@ router.patch('/events/:id', async (req, res) => {
   if (body.trackId !== undefined && body.trackId !== current.trackId && !canManageEvent(v, body.trackId)) throw forbidden()
   await assertTrack(body.trackId)
   await assertInstructor(body.instructorId)
+  await assertEventCategory(body.categoryId)
 
   const data: Prisma.EventUncheckedUpdateManyInput = { ...body }
   const rescheduled = current.published && !!body.startsAt && body.startsAt.getTime() !== current.startsAt.getTime()

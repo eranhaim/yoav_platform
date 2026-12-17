@@ -290,6 +290,7 @@ model Category {
   order     Int      @default(0)
   demo      Boolean  @default(false) // made by scripts/demo.ts
   tracks    Track[]
+  events    Event[]
   createdAt DateTime @default(now())
 }
 
@@ -420,6 +421,8 @@ model Event {
   track           Track?             @relation(fields: [trackId], references: [id], onDelete: SetNull)
   instructorId    String?
   instructor      InstructorProfile? @relation(fields: [instructorId], references: [id], onDelete: SetNull)
+  categoryId      String? // the Live page filter; empty: the category of the course
+  category        Category?          @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   title           String
   description     String?
   startsAt        DateTime

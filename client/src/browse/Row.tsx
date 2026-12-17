@@ -157,7 +157,7 @@ export function EventCard({ event, live }: { event: Pick<LiveEvent, 'id' | 'titl
       </span>
       <span className="ecard__body">
         <span className="ecard__when">
-          {live ? <span className="tag tag--live">חי עכשיו</span> : null}
+          {live ? <span className="tag tag--live">LIVE</span> : null}
           {weekdayFmt.format(d)} · <span className="num">{formatTime(d)}</span>
         </span>
         <span className="ecard__title">{event.title}</span>
