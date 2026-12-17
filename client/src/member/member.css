@@ -261,6 +261,22 @@
 }
 
 /* ---------- Notifications ---------- */
+/* My alerts, as a section of my profile. */
+.notes-pane {
+  display: grid;
+  gap: 14px;
+}
+.notes-pane__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.notes-pane__title {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
 .notes {
   display: grid;
   gap: 2px;

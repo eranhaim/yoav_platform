@@ -4,9 +4,10 @@ import { formatDate } from '../lib/format'
 import { useSession } from '../lib/session'
 import { useApi } from '../lib/useApi'
 import { Icon, type IconName } from '../ui/Icon'
+import { memberPath, type ProfileSection } from './parts'
 
-// The side of my own profile: short cards that open the subscription, the notifications, the
-// account settings and the mentoring. Only a summary: the work itself stays on those pages.
+// The side of my own profile: short cards with the state of my subscription and my alerts. They
+// open the sections of the same profile (/app/members/<my id>/...), and the mentoring.
 
 type Sub = { status: string; currentPeriodEnd: string | null; accessEndsAt: string | null; renewalStoppedAt: string | null }
 type AccountBits = { subscription: Sub | null; hasAccess: boolean }
@@ -24,9 +25,9 @@ function subLine(data: AccountBits | null): { text: string; warn?: boolean } {
   return { text: sub.currentPeriodEnd ? `פעיל · מתחדש ב־${formatDate(sub.currentPeriodEnd)}` : 'פעיל' }
 }
 
-function SideLink({ to, icon, title, line, warn, count }: { to: string; icon: IconName; title: string; line: string; warn?: boolean; count?: number }) {
+function SideLink({ to, icon, title, line, warn, count, on }: { to: string; icon: IconName; title: string; line: string; warn?: boolean; count?: number; on?: boolean }) {
   return (
-    <Link to={to} className="pside__link">
+    <Link to={to} className={`pside__link${on ? ' is-on' : ''}`} aria-current={on ? 'page' : undefined}>
       <span className="pside__icon">
         <Icon name={icon} size={20} />
         {!!count && <span className="pside__dot num">{count > 99 ? '99+' : count}</span>}
@@ -40,15 +41,14 @@ function SideLink({ to, icon, title, line, warn, count }: { to: string; icon: Ic
   )
 }
 
-export function ProfileSide() {
+export function ProfileSide({ id, section, account }: { id: string; section: ProfileSection; account: AccountBits | null }) {
   const { me } = useSession()
-  const account = useApi<AccountBits>('/me/account')
   const unreadApi = useApi<{ count: number }>('/notifications/unread-count')
   const unread = unreadApi.data?.count ?? 0
   const reloadUnread = unreadApi.reload
   // The session already knows the status: show it at once, then the full account data.
   const quick: AccountBits | null = me ? { hasAccess: me.hasAccess, subscription: me.subscription && { ...me.subscription, renewalStoppedAt: null } } : null
-  const sub = subLine(account.data ?? quick)
+  const sub = subLine(account ?? quick)
 
   // The notifications page reports when it marks items as read.
   useEffect(() => {
@@ -62,10 +62,10 @@ export function ProfileSide() {
         החשבון שלי
       </h2>
       <nav className="pside__list" aria-label="החשבון שלי">
-        <SideLink to="/app/account?tab=membership" icon="card" title="המנוי שלי" line={sub.text} warn={sub.warn} />
-        <SideLink to="/app/notifications" icon="bell" title="התראות" line={unread ? `${unread > 99 ? '99+' : unread} חדשות` : 'אין התראות חדשות'} count={unread} />
-        <SideLink to="/app/account" icon="user" title="הגדרות חשבון" line="פרטים, סיסמה והעדפות" />
-        <SideLink to="/app/mentoring" icon="compass" title="ליווי אישי" line="שיחה עם מרצה מהמועדון" />
+        <SideLink to={memberPath(id, 'membership')} on={section === 'membership'} icon="card" title="המנוי שלי" line={sub.text} warn={sub.warn} />
+        <SideLink to={memberPath(id, 'notifications')} on={section === 'notifications'} icon="bell" title="התראות" line={unread ? `${unread > 99 ? '99+' : unread} חדשות` : 'אין התראות חדשות'} count={unread} />
+        <SideLink to={memberPath(id, 'settings')} on={section === 'settings'} icon="user" title="הגדרות חשבון" line="פרטים, סיסמה ויציאה" />
+        {me?.hasAccess && <SideLink to="/app/mentoring" icon="compass" title="ליווי אישי" line="שיחה עם מרצה מהמועדון" />}
       </nav>
     </aside>
   )

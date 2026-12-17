@@ -28,7 +28,7 @@ export default function ReelsPage() {
 
   const close = () => {
     if (location.key !== 'default') navigate(-1)
-    else navigate(creator ? `/app/instructors/${creator}?tab=reels` : '/app/community')
+    else navigate(creator ? `/app/instructors/${encodeURIComponent(creator)}/reels` : '/app/community/reels')
   }
 
   useEffect(() => {

@@ -56,7 +56,7 @@ export default function MarketPage() {
           <p className="muted">מוצרים ושירותים של חברי המועדון. מתחברים, מתייעצים וקונים ישירות מהחברים. אין תשלום דרך המועדון.</p>
         </div>
         {me && (
-          <Link to={`${memberPath(me.id)}?tab=shop`} className="btn btn--sm btn--line">
+          <Link to={memberPath(me.id, 'shop')} className="btn btn--sm btn--line">
             <Icon name="briefcase" size={18} />
             החנות שלי
           </Link>

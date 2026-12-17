@@ -27,6 +27,7 @@ import {
   AuthorBadge,
   ConfirmDelete,
   memberPath,
+  roomPath,
   roomIcon,
   roomIconOf,
   type Author,
@@ -297,14 +298,14 @@ function RoomList() {
   const { data } = useApi<RoomsOut>("/rooms");
   const loose = (data?.rooms ?? []).filter((r) => !r.category);
   const link = (r: RoomSummary) => (
-    <NavLink key={r.id} to={`/app/community/${r.slug}`} className="chat__room">
+    <NavLink key={r.id} to={roomPath(r.slug)} className="chat__room">
       <Icon name={roomIconOf(r)} size={18} />
       <span>{r.title}</span>
     </NavLink>
   );
   return (
     <aside className="chat__rooms">
-      <Link to="/app/community" className="chat__all">
+      <Link to="/app/community/rooms" className="chat__all">
         <Icon name="chevronRight" size={18} /> הקהילה
       </Link>
       <p className="chat__rooms-title">חדרי צ׳אט</p>
@@ -673,7 +674,7 @@ function Room({ slug }: { slug: string }) {
   if (error && !loaded) {
     return (
       <main id="main" className="page page--narrow">
-        <Link to="/app/community" className="backlink">
+        <Link to="/app/community/rooms" className="backlink">
           <Icon name="chevronRight" size={18} /> כל החדרים
         </Link>
         {error.status === 404 ? (
@@ -681,7 +682,7 @@ function Room({ slug }: { slug: string }) {
             icon="chat"
             title="החדר לא נמצא"
             action={
-              <Link to="/app/community" className="btn btn--line btn--sm">
+              <Link to="/app/community/rooms" className="btn btn--line btn--sm">
                 לכל החדרים
               </Link>
             }
@@ -705,7 +706,7 @@ function Room({ slug }: { slug: string }) {
         <section className="chat__pane">
           <header className="chat__head">
             <Link
-              to="/app/community"
+              to="/app/community/rooms"
               className="chat__back"
               aria-label="כל החדרים"
             >

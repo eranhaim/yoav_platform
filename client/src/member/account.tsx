@@ -1,27 +1,30 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { api, errorMessage, fieldErrors } from '../lib/api'
 import { formatDate, formatPrice, SUBSCRIPTION_STATUS } from '../lib/format'
 import { useSession } from '../lib/session'
-import { useApi } from '../lib/useApi'
 import { PasswordField, TextField } from '../ui/bits'
-import { Icon, type IconName } from '../ui/Icon'
-import { LoadError, Notice, StatusBadge, useToast } from '../ui/kit'
+import { Icon } from '../ui/Icon'
+import { Notice, StatusBadge, useToast } from '../ui/kit'
 import './member.css'
 
-type Profile = {
+// The account parts of my profile: the subscription and its billing, the account details, the
+// password and the notification preferences. The profile page (/app/members/<my id>/...) shows them.
+
+export type Profile = {
   createdAt?: string
   fullName: string
   email: string
   phone: string | null
+  bio?: string | null
   notifyEventReminders: boolean
   notifyComeback: boolean
   marketingOptIn: boolean
 }
 
-type Subscription = { status: string; priceAgorot: number; currentPeriodEnd: string | null; accessEndsAt: string | null; renewalStoppedAt: string | null }
+export type Subscription = { status: string; priceAgorot: number; currentPeriodEnd: string | null; accessEndsAt: string | null; renewalStoppedAt: string | null }
 
-type Account = {
+export type Account = {
   profile: Profile
   subscription: Subscription | null
   hasAccess: boolean
@@ -29,7 +32,7 @@ type Account = {
   cancellations: { id: string; channel: string; status: string; effectiveEndAt: string | null; createdAt: string; processedAt: string | null }[]
 }
 
-type Prefs = Pick<Profile, 'notifyEventReminders' | 'notifyComeback' | 'marketingOptIn'>
+export type Prefs = Pick<Profile, 'notifyEventReminders' | 'notifyComeback' | 'marketingOptIn'>
 
 const BILLING_LABEL: Record<string, string> = {
   payment_succeeded: 'תשלום',
@@ -52,15 +55,9 @@ const PREFS: { key: keyof Prefs; title: string; text: string }[] = [
   { key: 'marketingOptIn', title: 'עדכונים והטבות במייל', text: 'חדשות מהמועדון ומבצעים. אפשר להפסיק בכל זמן.' },
 ]
 
-const TABS: { id: string; label: string; icon: IconName }[] = [
-  { id: 'account', label: 'חשבון', icon: 'user' },
-  { id: 'notifications', label: 'התראות', icon: 'bell' },
-  { id: 'membership', label: 'מנוי וחיובים', icon: 'card' },
-]
-
 // ---------- Subscription ----------
 
-function Plan({ sub, cancellations }: { sub: Subscription | null; cancellations: Account['cancellations'] }) {
+export function Plan({ sub, cancellations }: { sub: Subscription | null; cancellations: Account['cancellations'] }) {
   if (!sub || sub.status === 'ENDED' || sub.status === 'REFUNDED') {
     return (
       <section className="acct__card" aria-labelledby="acc-sub-title">
@@ -136,7 +133,7 @@ function Plan({ sub, cancellations }: { sub: Subscription | null; cancellations:
   )
 }
 
-function Billing({ rows, cancellations }: { rows: Account['billingHistory']; cancellations: Account['cancellations'] }) {
+export function Billing({ rows, cancellations }: { rows: Account['billingHistory']; cancellations: Account['cancellations'] }) {
   return (
     <section className="acct__card" aria-labelledby="acc-billing-title">
       <div className="acct__card-head">
@@ -273,7 +270,7 @@ function FieldEdit({
   )
 }
 
-function AccountDetails({ profile, onSaved }: { profile: Profile; onSaved: (p: Profile) => void }) {
+export function AccountDetails({ profile, onSaved }: { profile: Profile; onSaved: (p: Profile) => void }) {
   return (
     <section className="acct__card" aria-labelledby="acc-details-title">
       <div className="acct__card-head">
@@ -298,7 +295,7 @@ function AccountDetails({ profile, onSaved }: { profile: Profile; onSaved: (p: P
   )
 }
 
-function Preferences({ profile, onPatch }: { profile: Profile; onPatch: (patch: Partial<Prefs>) => void }) {
+export function Preferences({ profile, onPatch }: { profile: Profile; onPatch: (patch: Partial<Prefs>) => void }) {
   const toast = useToast()
   const [busyKey, setBusyKey] = useState<keyof Prefs | null>(null)
 
@@ -321,7 +318,7 @@ function Preferences({ profile, onPatch }: { profile: Profile; onPatch: (patch: 
   return (
     <section className="acct__card" aria-labelledby="acc-prefs-title">
       <div className="acct__card-head">
-        <h2 id="acc-prefs-title">העדפות</h2>
+        <h2 id="acc-prefs-title">העדפות התראות</h2>
       </div>
       <div className="acct__switches">
         {PREFS.map((p) => (
@@ -388,115 +385,5 @@ function PasswordForm({ onDone }: { onDone?: () => void }) {
         </button>
       </div>
     </form>
-  )
-}
-
-// ---------- Page ----------
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '?'
-}
-
-/** The member's card at the top: the initials, the name, the e-mail and the membership. */
-function Identity({ data }: { data: Account }) {
-  const { me } = useSession()
-  const sub = data.subscription
-  const staff = !!me?.roles?.length
-  const label = data.hasAccess ? (staff && !sub ? 'צוות המועדון' : 'חבר/ת מועדון') : sub ? (SUBSCRIPTION_STATUS[sub.status] ?? sub.status) : 'ללא מנוי'
-  return (
-    <section className="acct__id" aria-label="הפרופיל שלי">
-      <span className="acct__avatar" aria-hidden="true">
-        {initials(data.profile.fullName)}
-      </span>
-      <div className="acct__who">
-        <h1 className="acct__name">{data.profile.fullName}</h1>
-        <p className="muted">
-          <bdi>{data.profile.email}</bdi>
-        </p>
-        <p className="acct__badges">
-          <span className={`acct__badge${data.hasAccess ? ' is-on' : ''}`}>{label}</span>
-          {data.profile.createdAt && <span className="faint">במועדון מ־{formatDate(data.profile.createdAt)}</span>}
-        </p>
-      </div>
-      {!data.hasAccess ? (
-        <Link to="/subscribe" className="btn btn--accent acct__join">
-          לבחירת מנוי
-        </Link>
-      ) : (
-        me && (
-          <Link to={`/app/members/${me.id}`} className="btn btn--line btn--sm acct__join">
-            לעמוד הפרופיל
-          </Link>
-        )
-      )}
-    </section>
-  )
-}
-
-export default function AccountPage() {
-  const navigate = useNavigate()
-  const { logout } = useSession()
-  const { data, error, loading, reload, setData } = useApi<Account>('/me/account')
-  const [leaving, setLeaving] = useState(false)
-  const [params, setParams] = useSearchParams()
-  const asked = params.get('tab')
-  const tab = TABS.some((t) => t.id === asked) ? asked! : asked === 'plan' ? 'membership' : asked === 'prefs' ? 'notifications' : 'account'
-
-  useEffect(() => {
-    document.title = 'החשבון שלי · הבריחה מהמטריקס'
-  }, [])
-
-  // The learning-profile tab was removed: an old link to it opens the account tab.
-  useEffect(() => {
-    if (asked === 'profile') setParams({}, { replace: true })
-  }, [asked, setParams])
-
-  const saveProfile = (profile: Profile) => setData((prev) => ({ ...prev!, profile }))
-  const patchPrefs = (patch: Partial<Prefs>) => setData((prev) => ({ ...prev!, profile: { ...prev!.profile, ...patch } }))
-
-  const signOut = async () => {
-    setLeaving(true)
-    await logout()
-    navigate('/', { replace: true })
-  }
-
-  return (
-    <main id="main" className="page acct">
-      {data ? <Identity data={data} /> : <div className="acct__id shimmer" style={{ minHeight: 120 }} aria-busy="true" />}
-
-      <div className="acct__layout">
-        <nav className="acct__nav" aria-label="הגדרות החשבון">
-          <p className="acct__navtitle">הגדרות</p>
-          {TABS.map((t) => (
-            <button key={t.id} type="button" className="acct__tab" aria-current={tab === t.id ? 'page' : undefined} onClick={() => setParams(t.id === 'account' ? {} : { tab: t.id }, { replace: true })}>
-              <Icon name={t.icon} size={20} />
-              {t.label}
-            </button>
-          ))}
-          <button type="button" className="acct__tab acct__tab--out" onClick={() => void signOut()} disabled={leaving}>
-            <Icon name="logout" size={20} />
-            התנתקות
-          </button>
-        </nav>
-
-        <div className="acct__main">
-          {loading && !data ? (
-            <div className="acct__card shimmer" style={{ minHeight: 260 }} aria-busy="true" />
-          ) : !data ? (
-            <LoadError message={error ?? 'משהו השתבש'} onRetry={reload} />
-          ) : tab === 'account' ? (
-            <AccountDetails profile={data.profile} onSaved={saveProfile} />
-          ) : tab === 'membership' ? (
-            <>
-              <Plan sub={data.subscription} cancellations={data.cancellations} />
-              <Billing rows={data.billingHistory} cancellations={data.cancellations} />
-            </>
-          ) : (
-            <Preferences profile={data.profile} onPatch={patchPrefs} />
-          )}
-        </div>
-      </div>
-    </main>
   )
 }

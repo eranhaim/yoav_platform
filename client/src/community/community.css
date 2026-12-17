@@ -1023,6 +1023,10 @@ textarea.pedit__input {
 .pside__link:hover {
   background: var(--surface-2);
 }
+.pside__link.is-on {
+  background: var(--surface-2);
+  box-shadow: inset -3px 0 0 var(--accent);
+}
 .pside__icon {
   position: relative;
   flex: none;
@@ -1082,45 +1086,10 @@ textarea.pedit__input {
   }
 }
 
-/* Phones: the side column becomes four tiles above the tabs. */
+/* Phones and tablets: the section tabs open the same places, so the side column stays hidden. */
 @media (max-width: 999px) {
   .pside {
-    max-width: 680px;
-    width: 100%;
-    margin-inline: auto;
-  }
-  .pside__title {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .pside__list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    background: none;
-  }
-  .pside__link {
-    min-height: 0;
-    gap: 10px;
-    padding: 12px;
-    border-radius: var(--r);
-    background: var(--surface);
-  }
-  .pside__link + .pside__link {
-    border: 0;
-  }
-  .pside__icon {
-    width: 36px;
-    height: 36px;
-  }
-  .pside__go {
     display: none;
-  }
-  .pside__text span {
-    font-size: 0.8rem;
-    line-height: 1.3;
   }
 }
 
@@ -1148,8 +1117,14 @@ textarea.pedit__input {
   .profile__feed {
     margin-inline: calc(var(--pad) * -1);
   }
+  /* The account sections are cards with their own corners: no full-width bleed. */
+  .profile__feed--notifications,
+  .profile__feed--membership,
+  .profile__feed--settings {
+    margin-inline: 0;
+  }
   /* Two tabs: icon and label side by side, unlike the community's three. */
-  .profile__tabs .ctabs__tab {
+  .profile__tabs--two .ctabs__tab {
     flex-direction: row;
     gap: 8px;
     font-size: 0.95rem;

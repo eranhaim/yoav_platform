@@ -7,6 +7,7 @@ import { Go } from '../ui/Go'
 import { Icon, type IconName } from '../ui/Icon'
 import { preloadIntro } from '../intro/preload'
 import { Backdrop } from './Backdrop'
+import { memberPath } from '../lib/paths'
 import './shell.css'
 
 const NAV: { to: string; label: string; end?: boolean }[] = [
@@ -121,15 +122,15 @@ function Profile() {
             <strong>{me.fullName}</strong>
             <span className="num">{me.email}</span>
           </div>
-          <Link role="menuitem" to={`/app/members/${me.id}`} onClick={() => setOpen(false)}>
+          <Link role="menuitem" to={memberPath(me.id)} onClick={() => setOpen(false)}>
             <Icon name="user" size={18} /> הפרופיל שלי
           </Link>
-          <a role="menuitem" href="/app/account">
-            <Icon name="gauge" size={18} /> החשבון שלי
-          </a>
-          <a role="menuitem" href="/app/notifications">
-            <Icon name="bell" size={18} /> התראות
-          </a>
+          <Link role="menuitem" to={memberPath(me.id, 'membership')} onClick={() => setOpen(false)}>
+            <Icon name="card" size={18} /> המנוי שלי
+          </Link>
+          <Link role="menuitem" to={memberPath(me.id, 'settings')} onClick={() => setOpen(false)}>
+            <Icon name="gauge" size={18} /> הגדרות חשבון
+          </Link>
           {me.canAdmin && (
             <a role="menuitem" href="/admin">
               <Icon name="shield" size={18} /> ניהול
@@ -170,9 +171,11 @@ export function Shell() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
   useEffect(preloadIntro, [])
+  // A new page opens at the top. A tab of the same page (state.keepScroll) keeps the place.
+  const keepScroll = !!(location.state as { keepScroll?: boolean } | null)?.keepScroll
   useEffect(() => {
-    if (location.pathname !== '/app/search') window.scrollTo({ top: 0 })
-  }, [location.pathname])
+    if (location.pathname !== '/app/search' && !keepScroll) window.scrollTo({ top: 0 })
+  }, [location.pathname, keepScroll])
 
   return (
     <div className="shell">
@@ -191,10 +194,10 @@ export function Shell() {
         </nav>
         <SearchBox />
         <div className="nav__end">
-          <a href="/app/notifications" className="nav__icon" aria-label={unread ? `התראות, ${unread} חדשות` : 'התראות'}>
+          <Link to="/app/me/notifications" className="nav__icon" aria-label={unread ? `התראות, ${unread} חדשות` : 'התראות'}>
             <Icon name="bell" size={21} />
             {unread > 0 && <span className="nav__dot num">{unread > 9 ? '9+' : unread}</span>}
-          </a>
+          </Link>
           <Profile />
         </div>
       </header>

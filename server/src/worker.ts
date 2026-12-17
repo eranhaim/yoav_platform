@@ -133,9 +133,9 @@ async function expireSubscriptions(): Promise<void> {
       kind: 'billing.ended',
       title: 'המנוי שלך הסתיים',
       body: afterFailure
-        ? 'לא הצלחנו לחדש את התשלום, ולכן הגישה למועדון הסתיימה. אפשר לחזור בכל עת מעמוד החשבון.'
+        ? 'לא הצלחנו לחדש את התשלום, ולכן הגישה למועדון הסתיימה. אפשר לחזור בכל עת מעמוד המנוי בפרופיל.'
         : 'תקופת המנוי הסתיימה כפי שביקשת. תודה שהיית איתנו. הדלת פתוחה כשתרצו לחזור.',
-      link: '/app/account',
+      link: '/app/me/membership',
       dedupeKey: `sub-ended:${sub.id}`,
       email: true,
     })

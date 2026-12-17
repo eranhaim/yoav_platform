@@ -96,7 +96,7 @@ function RoomLine({ room, lobby = false, onEdit, onDelete }: { room: Room; lobby
         </span>
         {room.description && <span className="tiny muted">{room.description}</span>}
         <span className="tiny faint">
-          {formatNumber(room.messageCount)} הודעות · <a className="cms-link" href={`/app/community/${room.slug}`} target="_blank" rel="noreferrer">פתיחה</a>
+          {formatNumber(room.messageCount)} הודעות · <a className="cms-link" href={`/app/community/rooms/${room.slug}`} target="_blank" rel="noreferrer">פתיחה</a>
         </span>
       </div>
       <button type="button" className="btn btn--sm btn--ghost" onClick={onEdit} aria-label={`עריכת ${room.title}`}>

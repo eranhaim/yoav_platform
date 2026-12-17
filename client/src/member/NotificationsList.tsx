@@ -36,7 +36,8 @@ function internal(link: string | null): string | null {
   return link && link.startsWith('/') && !link.startsWith('//') ? link : null
 }
 
-export default function NotificationsPage() {
+/** My notifications, newest first. A tap marks one as read and opens its link. */
+export function NotificationsList() {
   const toast = useToast()
   const navigate = useNavigate()
   const [data, setData] = useState<PageOf | null>(null)
@@ -44,10 +45,6 @@ export default function NotificationsPage() {
   const [tick, setTick] = useState(0)
   const [loadingMore, setLoadingMore] = useState(false)
   const [marking, setMarking] = useState(false)
-
-  useEffect(() => {
-    document.title = 'התראות · הבריחה מהמטריקס'
-  }, [])
 
   useEffect(() => {
     const ctrl = new AbortController()
@@ -112,10 +109,10 @@ export default function NotificationsPage() {
   const unread = data?.items.filter((n) => !n.readAt).length ?? 0
 
   return (
-    <main id="main" className="page page--narrow">
-      <header className="page__head">
+    <section className="notes-pane" aria-labelledby="notes-title">
+      <header className="notes-pane__head">
         <div>
-          <h1 className="page__title">התראות</h1>
+          <h2 id="notes-title" className="notes-pane__title">התראות</h2>
           {data && <p className="muted">{unread > 0 ? `${unread} שלא נקראו` : 'הכול נקרא'}</p>}
         </div>
         {unread > 0 && (
@@ -173,6 +170,6 @@ export default function NotificationsPage() {
           )}
         </>
       )}
-    </main>
+    </section>
   )
 }

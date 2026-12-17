@@ -546,7 +546,7 @@ router.post('/posts/:id/comments', requireMember, formRateLimit(30, 10), async (
       kind: 'community.comment',
       title: 'תגובה חדשה לפוסט שלך',
       body: `${viewer.fullName}: ${snippet}`,
-      link: `/app/community/post/${post.id}`,
+      link: `/app/community/posts/${post.id}`,
       dedupeKey: `comment:${comment.id}`,
     })
   }
@@ -570,7 +570,7 @@ router.put('/posts/:id/like', requireMember, formRateLimit(120, 10), async (req,
       kind: 'community.like',
       title: 'לייק לפוסט שלך',
       body: `${viewer.fullName} סימן/ה לייק לפוסט שלך`,
-      link: `/app/community/post/${post.id}`,
+      link: `/app/community/posts/${post.id}`,
       dedupeKey: `like:${post.id}:${viewer.id}`,
     })
   }

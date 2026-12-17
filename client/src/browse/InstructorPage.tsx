@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import type { InstructorData, TrackListItem } from '../lib/learn'
 import { useApi } from '../lib/useApi'
 import { ReelGrid } from '../reels/ReelGrid'
@@ -12,11 +12,13 @@ import './track.css'
 
 type Tab = 'courses' | 'reels'
 
-/** The creator's page: who they are, their courses (and live events), and their reels. */
-export default function InstructorPage() {
+/** The creator's page: who they are, their courses (and live events), and their reels.
+ *  /app/instructors/<id> shows the courses; /app/instructors/<id>/reels the reels. */
+export default function InstructorPage({ tab = 'courses' }: { tab?: Tab }) {
   const { id = '' } = useParams()
-  const [params, setParams] = useSearchParams()
-  const tab: Tab = params.get('tab') === 'reels' ? 'reels' : 'courses'
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const base = `/app/instructors/${encodeURIComponent(id)}`
   const { data, error, status, loading } = useApi<InstructorData>(`/instructors/${encodeURIComponent(id)}`)
   const all = useApi<{ tracks: TrackListItem[] }>('/tracks')
   useEffect(() => {
@@ -27,6 +29,8 @@ export default function InstructorPage() {
     return (data?.tracks ?? []).map((t) => bySlug.get(t.slug)).filter((t): t is TrackListItem => !!t)
   }, [data, all.data])
 
+  // The old address of the reels (?tab=reels).
+  if (params.get('tab') === 'reels' && tab !== 'reels') return <Navigate to={`${base}/reels`} replace />
   if (loading && !data) return <ScreenLoading />
   if (error || !data)
     return (
@@ -37,17 +41,7 @@ export default function InstructorPage() {
   const { instructor, events } = data
   const reelCount = data.reelCount ?? 0
 
-  const pick = (next: Tab) => {
-    setParams(
-      (p) => {
-        const out = new URLSearchParams(p)
-        if (next === 'reels') out.set('tab', 'reels')
-        else out.delete('tab')
-        return out
-      },
-      { replace: true, preventScrollReset: true },
-    )
-  }
+  const pick = (next: Tab) => navigate(next === 'reels' ? `${base}/reels` : base, { replace: true, state: { keepScroll: true } })
 
   const uploadReel = (
     <a href="/admin/reels" className="btn btn--accent btn--sm">

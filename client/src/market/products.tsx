@@ -94,7 +94,7 @@ export function ProductCard({ product, showOwner, onEdit, onDelete }: { product:
       </div>
       <div className="mk-card__body">
         {showOwner && (
-          <Link to={`${memberPath(product.owner.id)}?tab=shop`} className="mk-card__owner">
+          <Link to={memberPath(product.owner.id, 'shop')} className="mk-card__owner">
             <Avatar name={product.owner.fullName} src={product.owner.avatarUrl} size={24} />
             <span>{product.owner.fullName}</span>
             <AuthorBadge author={product.owner} />

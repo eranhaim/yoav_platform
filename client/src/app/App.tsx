@@ -6,6 +6,7 @@ import { Shell } from '../shell/Shell'
 import { ScreenLoading } from '../ui/bits'
 import { ToastProvider } from '../ui/kit'
 import { HardRedirect, RequireMember, RequireUser } from './guards'
+import { CommunityHome, MyProfile, OldAccount, OldPost, OldRoom } from './redirects'
 
 const HomePage = lazy(() => import('../public/HomePage'))
 const WaitingPage = lazy(() => import('../public/HomePage').then((m) => ({ default: m.WaitingPage })))
@@ -20,8 +21,6 @@ const BillingReturnPage = lazy(() => import('../public/BillingReturnPage'))
 const TestCheckoutPage = lazy(() => import('../public/TestCheckoutPage'))
 const LegalPage = lazy(() => import('../public/LegalPage'))
 const CancelPage = lazy(() => import('../public/CancelPage'))
-const AccountPage = lazy(() => import('../member/AccountPage'))
-const NotificationsPage = lazy(() => import('../member/NotificationsPage'))
 const MentoringPage = lazy(() => import('../member/MentoringPage'))
 const CommunityPage = lazy(() => import('../community/CommunityPage'))
 const RoomPage = lazy(() => import('../community/RoomPage'))
@@ -123,15 +122,22 @@ export default function App() {
             <Route path="articles" element={<ArticlesPage />} />
             <Route path="articles/:slug" element={<ArticlePage />} />
             <Route path="instructors/:id" element={<InstructorPage />} />
+            <Route path="instructors/:id/reels" element={<InstructorPage tab="reels" />} />
             <Route path="mentoring" element={<MentoringPage />} />
-            <Route path="community" element={<CommunityPage />} />
-            <Route path="community/post/:id" element={<PostPage />} />
-            <Route path="community/:slug" element={<RoomPage />} />
-            <Route path="members/:id" element={<MemberPage />} />
+            {/* The community: one address per section, room and post. */}
+            <Route path="community" element={<CommunityHome />} />
+            <Route path="community/posts" element={<CommunityPage tab="posts" />} />
+            <Route path="community/rooms" element={<CommunityPage tab="rooms" />} />
+            <Route path="community/reels" element={<CommunityPage tab="reels" />} />
+            <Route path="community/posts/:id" element={<PostPage />} />
+            <Route path="community/rooms/:slug" element={<RoomPage />} />
+            <Route path="community/post/:id" element={<OldPost />} />
+            <Route path="community/:slug" element={<OldRoom />} />
             <Route path="market" element={<MarketPage />} />
             <Route path="lessons/:id" element={<WatchPage />} />
           </Route>
-          {/* Account and notifications stay open to people without access (for example after a failed renewal). */}
+          {/* The profile holds my account, so it stays open to people without access (for example after a
+              failed renewal): the page itself shows them only their own account sections. */}
           <Route
             path="/app"
             element={
@@ -140,8 +146,12 @@ export default function App() {
               </RequireUser>
             }
           >
-            <Route path="account" element={<AccountPage />} />
-            <Route path="notifications" element={<NotificationsPage />} />
+            <Route path="members/:id" element={<MemberPage />} />
+            <Route path="members/:id/:section" element={<MemberPage />} />
+            <Route path="me" element={<MyProfile />} />
+            <Route path="me/:section" element={<MyProfile />} />
+            <Route path="account" element={<OldAccount />} />
+            <Route path="notifications" element={<MyProfile section="notifications" />} />
           </Route>
           <Route path="/app/play/:slug" element={<RequireMember><PlayPage /></RequireMember>} />
           <Route path="/app/reels" element={<RequireMember><ReelsPage /></RequireMember>} />

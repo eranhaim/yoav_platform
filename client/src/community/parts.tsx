@@ -5,6 +5,7 @@ import { formatDateTime, formatRelative } from "../lib/format";
 import { Icon, type IconName } from "../ui/Icon";
 import { Badge, Modal, useToast } from "../ui/kit";
 import { categoryIcon } from "../browse/Tiles";
+import { memberPath } from "../lib/paths";
 
 // Shared pieces of the community screens: types, the author line, the feed loader, the delete dialog.
 
@@ -84,8 +85,7 @@ export type RoomDrawer = { slug: string; title: string; icon: string; rooms: Roo
 export type RoomsOut = { rooms: RoomSummary[]; drawers: RoomDrawer[] };
 
 /** A member's page: their name and their posts. */
-export const memberPath = (id: string) =>
-  `/app/members/${encodeURIComponent(id)}`;
+export { memberPath, roomPath, type ProfileSection } from "../lib/paths";
 
 const ROOM_ICON: Record<string, IconName> = {
   general: "chat",
@@ -278,7 +278,8 @@ export function RichText({
 
 export type FeedPage = { posts: FeedPost[]; page: number; hasMore: boolean };
 
-export function usePostFeed<T extends FeedPage>(path: string) {
+/** Loads a post feed page by page. A null path loads nothing. */
+export function usePostFeed<T extends FeedPage>(path: string | null) {
   const toast = useToast();
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<{
@@ -289,6 +290,7 @@ export function usePostFeed<T extends FeedPage>(path: string) {
   const [loadingMore, setLoadingMore] = useState(false);
 
   useEffect(() => {
+    if (path === null) return;
     const ctrl = new AbortController();
     api<T>(`${path}?page=1`, { signal: ctrl.signal })
       .then((out) => {
@@ -308,7 +310,7 @@ export function usePostFeed<T extends FeedPage>(path: string) {
   const reload = useCallback(() => setTick((t) => t + 1), []);
 
   const loadMore = async () => {
-    if (!data) return;
+    if (!data || path === null) return;
     setLoadingMore(true);
     try {
       const next = await api<T>(`${path}?page=${data.page + 1}`);

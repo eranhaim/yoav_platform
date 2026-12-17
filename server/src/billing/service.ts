@@ -83,7 +83,7 @@ function transition(sub: Subscription, ev: ProviderEvent): Transition | string {
       return {
         status: 'RENEWAL_FAILED',
         data: {},
-        notice: { kind: 'billing.renewal_failed', title: 'החידוש החודשי לא עבר', body: 'כדי לשמור על הגישה, עדכנו את אמצעי התשלום אצל ספק הסליקה.', link: '/app/account' },
+        notice: { kind: 'billing.renewal_failed', title: 'החידוש החודשי לא עבר', body: 'כדי לשמור על הגישה, עדכנו את אמצעי התשלום אצל ספק הסליקה.', link: '/app/me/membership' },
       }
     case 'renewal_cancelled':
       if (sub.status !== 'ACTIVE' && sub.status !== 'RENEWAL_FAILED') return `not cancellable (${sub.status})`
@@ -104,7 +104,7 @@ function transition(sub: Subscription, ev: ProviderEvent): Transition | string {
       return {
         status: 'REFUNDED',
         data: { accessEndsAt: ev.occurredAt },
-        notice: { kind: 'billing.refunded', title: 'בוצע החזר', body: 'ההחזר בוצע והגישה למועדון נסגרה.', link: '/app/account' },
+        notice: { kind: 'billing.refunded', title: 'בוצע החזר', body: 'ההחזר בוצע והגישה למועדון נסגרה.', link: '/app/me/membership' },
       }
   }
 }
@@ -207,7 +207,7 @@ export async function requestCancelFromAccount(userId: string, reason: string | 
     kind: 'billing.cancel_received',
     title: 'בקשת הביטול התקבלה',
     body: 'נציג מהצוות יחזור אליך בקרוב. הבקשה תטופל תוך 3 ימי עסקים לכל המאוחר.',
-    link: '/app/account?tab=membership',
+    link: '/app/me/membership',
     dedupeKey: `cancel:${req.id}`,
     email: true,
   })
@@ -228,7 +228,7 @@ export async function cancelFromAccount(userId: string, reason: string | null): 
     kind: 'billing.cancel_confirmed',
     title: 'קיבלנו את בקשת הביטול',
     body: 'החידוש החודשי הופסק. הגישה נשארת פתוחה עד סוף התקופה ששולמה.',
-    link: '/app/account',
+    link: '/app/me/membership',
     dedupeKey: `cancel:${req.id}`,
     email: true,
   })
@@ -252,7 +252,7 @@ export async function cancelFromPublicLink(email: string, reason: string | null,
       kind: 'billing.cancel_received',
       title: 'בקשת הביטול התקבלה',
       body: 'צוות התמיכה יטפל בבקשה ויעדכן אותך במייל.',
-      link: '/app/account',
+      link: '/app/me/membership',
       dedupeKey: `cancel:${req.id}`,
       email: true,
     })
@@ -274,7 +274,7 @@ export async function processCancellation(requestId: string): Promise<{ effectiv
       kind: 'billing.cancel_confirmed',
       title: 'הביטול טופל',
       body: effectiveEndAt ? 'החידוש החודשי הופסק. הגישה נשארת פתוחה עד סוף התקופה ששולמה.' : 'לא נמצא מנוי פעיל לחשבון.',
-      link: '/app/account',
+      link: '/app/me/membership',
       dedupeKey: `cancel:${req.id}:processed`,
       email: true,
     })

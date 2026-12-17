@@ -1,17 +1,17 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
 import { formatNumber, formatRelative } from '../lib/format'
 import { useApi } from '../lib/useApi'
 import { Icon, type IconName } from '../ui/Icon'
 import { Empty, LoadError } from '../ui/kit'
 import { categoryIcon } from '../browse/Tiles'
-import { roomIconOf, usePostFeed, type FeedPage, type RoomDrawer, type RoomsOut, type RoomSummary } from './parts'
+import { roomIconOf, roomPath, usePostFeed, type FeedPage, type RoomDrawer, type RoomsOut, type RoomSummary } from './parts'
 import { PostComposer, PostList, PostSkeletons } from './posts'
 import '../member/member.css'
 import './community.css'
 
-// The community has three drawers: the chat rooms, the posts feed (by time, no ranking), and reels.
-// The open drawer is in the address (?tab=), so a link or the back button returns to it.
+// The community has three sections: the chat rooms, the posts feed (by time, no ranking), and reels.
+// Each has its own address: /app/community/rooms, /app/community/posts, /app/community/reels.
 
 type Tab = 'rooms' | 'posts' | 'reels'
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -19,11 +19,10 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'posts', label: 'פוסטים מהקהילה', icon: 'edit' },
   { id: 'reels', label: 'רילס', icon: 'video' },
 ]
-const DEFAULT_TAB: Tab = 'posts'
 
 function RoomRow({ room }: { room: RoomSummary }) {
   return (
-    <Link to={`/app/community/${room.slug}`} className={`roomrow${room.isLobby ? ' roomrow--lobby' : ''}`}>
+    <Link to={roomPath(room.slug)} className={`roomrow${room.isLobby ? ' roomrow--lobby' : ''}`}>
       <span className="roomrow__icon" aria-hidden="true">
         <Icon name={roomIconOf(room)} size={20} />
       </span>
@@ -147,11 +146,7 @@ function Reels() {
   )
 }
 
-export default function CommunityPage() {
-  const [params, setParams] = useSearchParams()
-  const raw = params.get('tab')
-  const tab: Tab = TABS.some((t) => t.id === raw) ? (raw as Tab) : DEFAULT_TAB
-
+export default function CommunityPage({ tab }: { tab: Tab }) {
   useEffect(() => {
     document.title = 'קהילה · הבריחה מהמטריקס'
   }, [])
@@ -169,23 +164,23 @@ export default function CommunityPage() {
         </Link>
       </header>
 
-      <nav className="ctabs" role="tablist" aria-label="אזורי הקהילה">
+      <nav className="ctabs" aria-label="אזורי הקהילה">
         {TABS.map((t) => (
-          <button
+          <Link
             key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
+            to={`/app/community/${t.id}`}
+            replace
+            state={{ keepScroll: true }}
+            aria-current={tab === t.id ? 'page' : undefined}
             className={`ctabs__tab${tab === t.id ? ' is-on' : ''}`}
-            onClick={() => setParams(t.id === DEFAULT_TAB ? {} : { tab: t.id }, { replace: true })}
           >
             <Icon name={t.icon} size={18} />
             {t.label}
-          </button>
+          </Link>
         ))}
       </nav>
 
-      <div className={`comm__body comm__body--${tab}`} role="tabpanel">
+      <div className={`comm__body comm__body--${tab}`}>
         {tab === 'rooms' ? <Rooms /> : tab === 'posts' ? <Posts /> : <Reels />}
       </div>
     </main>

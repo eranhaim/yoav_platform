@@ -16,7 +16,7 @@ type Thread = { post: PostDetail; comments: FeedComment[]; truncated: boolean }
 
 function Back() {
   return (
-    <Link to="/app/community?tab=posts" className="backlink">
+    <Link to="/app/community/posts" className="backlink">
       <Icon name="chevronRight" size={18} /> הקהילה
     </Link>
   )
@@ -51,7 +51,7 @@ export default function PostPage() {
             icon="chat"
             title="הפוסט לא נמצא"
             action={
-              <Link to="/app/community?tab=posts" className="btn btn--line btn--sm">
+              <Link to="/app/community/posts" className="btn btn--line btn--sm">
                 חזרה לקהילה
               </Link>
             }
@@ -70,7 +70,7 @@ export default function PostPage() {
       await api(`/posts/${data.post.id}`, { method: 'DELETE' })
       toast('הפוסט נמחק')
       setConfirm(false)
-      navigate('/app/community?tab=posts', { replace: true })
+      navigate('/app/community/posts', { replace: true })
     } catch (err) {
       toast(errorMessage(err), 'error')
     }

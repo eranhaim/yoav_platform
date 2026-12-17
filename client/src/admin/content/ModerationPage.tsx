@@ -112,7 +112,7 @@ function PostsView() {
                 {p.title && <h3 className="h3 cms-post__title">{p.title}</h3>}
                 <p className="small muted cms-clamp cms-clamp--3">{p.excerpt}</p>
                 <span className="tiny faint">
-                  {formatNumber(p.comments)} תגובות · <OpenLink href={`/app/community/post/${p.id}`}>צפייה</OpenLink>
+                  {formatNumber(p.comments)} תגובות · <OpenLink href={`/app/community/posts/${p.id}`}>צפייה</OpenLink>
                 </span>
               </div>
               <div className="cms-post__actions">
