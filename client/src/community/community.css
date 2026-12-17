@@ -453,6 +453,8 @@
   background: #000;
 }
 .pmedia--1 {
+  /* A set width keeps the box full width when max-height clips a tall picture (cover then crops it). */
+  width: calc(100% + 32px);
   aspect-ratio: 16 / 10;
   max-height: 75vh;
 }
