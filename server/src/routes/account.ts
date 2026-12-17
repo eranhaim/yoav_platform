@@ -21,8 +21,6 @@ const profileSelect = {
   fullName: true,
   email: true,
   phone: true,
-  goals: true,
-  primaryTrackId: true,
   interests: true,
   experience: true,
   heardFrom: true,
@@ -33,7 +31,7 @@ const profileSelect = {
 
 router.get('/me/account', requireUser, async (_req, res) => {
   const viewer = viewerOf(res)
-  const [profile, sub, billingHistory, cancellations, tracks] = await Promise.all([
+  const [profile, sub, billingHistory, cancellations] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: viewer.id }, select: profileSelect }),
     currentSubscription(viewer.id),
     prisma.billingEvent.findMany({
@@ -48,7 +46,6 @@ router.get('/me/account', requireUser, async (_req, res) => {
       take: 10,
       select: { id: true, channel: true, status: true, effectiveEndAt: true, createdAt: true, processedAt: true },
     }),
-    prisma.track.findMany({ where: { status: 'PUBLISHED' }, orderBy: { order: 'asc' }, select: { id: true, title: true }, take: 50 }),
   ])
   res.json({
     profile,
@@ -64,7 +61,6 @@ router.get('/me/account', requireUser, async (_req, res) => {
     hasAccess: viewer.hasAccess,
     billingHistory,
     cancellations,
-    tracks,
   })
 })
 
@@ -82,8 +78,6 @@ const updateSchema = z.object({
       return z.NEVER
     })
     .optional(),
-  goals: z.array(z.string().trim().min(1).max(80)).max(5, 'עד 5 מטרות').optional(),
-  primaryTrackId: z.string().trim().max(40).nullable().optional(),
   notifyEventReminders: z.boolean().optional(),
   notifyComeback: z.boolean().optional(),
   marketingOptIn: z.boolean().optional(),
@@ -94,19 +88,12 @@ router.patch('/me/account', requireUser, formRateLimit(30, 10), async (req, res)
   const body = parseBody(updateSchema, req, res)
   if (!body) return
 
-  if (body.primaryTrackId) {
-    const exists = await prisma.track.count({ where: { id: body.primaryTrackId, status: 'PUBLISHED' } })
-    if (!exists) throw new HttpError(400, 'המסלול לא נמצא', { primaryTrackId: 'המסלול לא נמצא' })
-  }
-
   const current = await prisma.user.findUniqueOrThrow({ where: { id: viewer.id }, select: { marketingOptIn: true } })
   const marketingChanged = body.marketingOptIn !== undefined && body.marketingOptIn !== current.marketingOptIn
 
   const data: Prisma.UserUpdateInput = {
     ...(body.fullName !== undefined ? { fullName: body.fullName } : {}),
     ...(body.phone !== undefined ? { phone: body.phone || null } : {}),
-    ...(body.goals !== undefined ? { goals: [...new Set(body.goals)] } : {}),
-    ...(body.primaryTrackId !== undefined ? { primaryTrackId: body.primaryTrackId || null } : {}),
     ...(body.notifyEventReminders !== undefined ? { notifyEventReminders: body.notifyEventReminders } : {}),
     ...(body.notifyComeback !== undefined ? { notifyComeback: body.notifyComeback } : {}),
     ...(body.marketingOptIn !== undefined ? { marketingOptIn: body.marketingOptIn } : {}),

@@ -184,29 +184,6 @@
   color: var(--text-2);
   justify-content: flex-end;
 }
-.acct__goals {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-}
-.acct__goals legend {
-  padding: 0;
-  margin-block-end: 10px;
-}
-.acct__add {
-  display: flex;
-  gap: 8px;
-}
-.acct__add .btn {
-  min-height: 52px;
-}
-.chip:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
 
 /* A switch row: text on one side, the switch on the other. */
 .acct__switches {

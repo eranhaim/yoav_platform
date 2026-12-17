@@ -6,7 +6,7 @@ import { useSession } from '../lib/session'
 import { useApi } from '../lib/useApi'
 import { PasswordField, TextField } from '../ui/bits'
 import { Icon, type IconName } from '../ui/Icon'
-import { LoadError, Notice, SelectField, StatusBadge, useToast } from '../ui/kit'
+import { LoadError, Notice, StatusBadge, useToast } from '../ui/kit'
 import './member.css'
 
 type Profile = {
@@ -14,8 +14,6 @@ type Profile = {
   fullName: string
   email: string
   phone: string | null
-  goals: string[]
-  primaryTrackId: string | null
   notifyEventReminders: boolean
   notifyComeback: boolean
   marketingOptIn: boolean
@@ -29,7 +27,6 @@ type Account = {
   hasAccess: boolean
   billingHistory: { id: string; type: string; occurredAt: string; amountAgorot: number | null }[]
   cancellations: { id: string; channel: string; status: string; effectiveEndAt: string | null; createdAt: string; processedAt: string | null }[]
-  tracks: { id: string; title: string }[]
 }
 
 type Prefs = Pick<Profile, 'notifyEventReminders' | 'notifyComeback' | 'marketingOptIn'>
@@ -49,9 +46,6 @@ const BILLING_LABEL: Record<string, string> = {
 
 const CANCEL_STATUS: Record<string, string> = { RECEIVED: 'התקבלה', PROCESSED: 'טופלה', REJECTED: 'נדחתה' }
 
-const GOAL_IDEAS = ['להבין איך הכסף עובד', 'להתחיל להשקיע', 'ללמוד קריפטו', 'ללמוד מסחר', 'לעשות סדר בתקציב', 'לבנות הכנסה נוספת']
-const MAX_GOALS = 5
-
 const PREFS: { key: keyof Prefs; title: string; text: string }[] = [
   { key: 'notifyEventReminders', title: 'תזכורות למפגשים חיים', text: 'הודעה לפני שמפגש חי מתחיל.' },
   { key: 'notifyComeback', title: 'תזכורת עדינה', text: 'הודעה קצרה כשלא ביקרת זמן מה.' },
@@ -60,7 +54,6 @@ const PREFS: { key: keyof Prefs; title: string; text: string }[] = [
 
 const TABS: { id: string; label: string; icon: IconName }[] = [
   { id: 'account', label: 'חשבון', icon: 'user' },
-  { id: 'profile', label: 'פרופיל', icon: 'target' },
   { id: 'notifications', label: 'התראות', icon: 'bell' },
   { id: 'membership', label: 'מנוי וחיובים', icon: 'card' },
 ]
@@ -305,111 +298,6 @@ function AccountDetails({ profile, onSaved }: { profile: Profile; onSaved: (p: P
   )
 }
 
-// ---------- Learning profile ----------
-
-function LearningProfile({ profile, tracks, onSaved }: { profile: Profile; tracks: Account['tracks']; onSaved: (p: Profile) => void }) {
-  const toast = useToast()
-  const [goals, setGoals] = useState<string[]>(profile.goals)
-  const [goalInput, setGoalInput] = useState('')
-  const [primaryTrackId, setPrimaryTrackId] = useState(profile.primaryTrackId ?? '')
-  const [errors, setErrors] = useState<Record<string, string>>({})
-  const [busy, setBusy] = useState(false)
-
-  const dirty = primaryTrackId !== (profile.primaryTrackId ?? '') || goals.join('\n') !== profile.goals.join('\n')
-
-  const toggleGoal = (g: string) => setGoals((cur) => (cur.includes(g) ? cur.filter((x) => x !== g) : cur.length >= MAX_GOALS ? cur : [...cur, g]))
-
-  const addGoal = () => {
-    const g = goalInput.trim().slice(0, 80)
-    if (!g) return
-    if (goals.length >= MAX_GOALS) {
-      setErrors((e) => ({ ...e, goals: `עד ${MAX_GOALS} מטרות` }))
-      return
-    }
-    if (!goals.includes(g)) setGoals([...goals, g])
-    setGoalInput('')
-    setErrors((e) => ({ ...e, goals: '' }))
-  }
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    setBusy(true)
-    setErrors({})
-    try {
-      const out = await api<{ ok: true; profile: Profile }>('/me/account', { method: 'PATCH', body: { goals, primaryTrackId: primaryTrackId || null } })
-      onSaved(out.profile)
-      toast('הפרופיל נשמר')
-    } catch (err) {
-      setErrors(fieldErrors(err))
-      toast(errorMessage(err), 'error')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const ideas = [...GOAL_IDEAS, ...goals.filter((g) => !GOAL_IDEAS.includes(g))]
-
-  return (
-    <form className="acct__card" onSubmit={submit} aria-labelledby="acc-profile-title" noValidate>
-      <div className="acct__card-head">
-        <h2 id="acc-profile-title">פרופיל הלמידה</h2>
-      </div>
-      <p className="muted">לפי הפרופיל הזה נמליץ לך על קורסים ועל שיעורים.</p>
-      <SelectField
-        label="הנושא העיקרי שלי"
-        options={[{ value: '', label: 'עוד לא בחרתי' }, ...tracks.map((t) => ({ value: t.id, label: t.title }))]}
-        value={primaryTrackId}
-        onChange={(e) => setPrimaryTrackId(e.target.value)}
-        error={errors.primaryTrackId}
-      />
-      <fieldset className="acct__goals">
-        <legend className="field__label">
-          המטרות שלי{' '}
-          <span className="faint num">
-            ({goals.length}/{MAX_GOALS})
-          </span>
-        </legend>
-        <div className="chips">
-          {ideas.map((g) => (
-            <button key={g} type="button" className="chip" aria-pressed={goals.includes(g)} onClick={() => toggleGoal(g)} disabled={!goals.includes(g) && goals.length >= MAX_GOALS}>
-              {g}
-            </button>
-          ))}
-        </div>
-        <div className="acct__add">
-          <input
-            className="input"
-            value={goalInput}
-            maxLength={80}
-            placeholder="מטרה משלך"
-            aria-label="הוספת מטרה משלך"
-            onChange={(e) => setGoalInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                addGoal()
-              }
-            }}
-          />
-          <button type="button" className="btn btn--ghost" onClick={addGoal} disabled={!goalInput.trim() || goals.length >= MAX_GOALS}>
-            <Icon name="plus" size={16} /> הוספה
-          </button>
-        </div>
-        {errors.goals && (
-          <span className="field__error" role="alert">
-            {errors.goals}
-          </span>
-        )}
-      </fieldset>
-      <div>
-        <button type="submit" className="btn btn--accent" disabled={busy || !dirty}>
-          {busy ? 'שומר…' : 'שמירת הפרופיל'}
-        </button>
-      </div>
-    </form>
-  )
-}
-
 function Preferences({ profile, onPatch }: { profile: Profile; onPatch: (patch: Partial<Prefs>) => void }) {
   const toast = useToast()
   const [busyKey, setBusyKey] = useState<keyof Prefs | null>(null)
@@ -553,6 +441,11 @@ export default function AccountPage() {
     document.title = 'החשבון שלי · הבריחה מהמטריקס'
   }, [])
 
+  // The learning-profile tab was removed: an old link to it opens the account tab.
+  useEffect(() => {
+    if (asked === 'profile') setParams({}, { replace: true })
+  }, [asked, setParams])
+
   const saveProfile = (profile: Profile) => setData((prev) => ({ ...prev!, profile }))
   const patchPrefs = (patch: Partial<Prefs>) => setData((prev) => ({ ...prev!, profile: { ...prev!.profile, ...patch } }))
 
@@ -588,8 +481,6 @@ export default function AccountPage() {
             <LoadError message={error ?? 'משהו השתבש'} onRetry={reload} />
           ) : tab === 'account' ? (
             <AccountDetails profile={data.profile} onSaved={saveProfile} />
-          ) : tab === 'profile' ? (
-            <LearningProfile profile={data.profile} tracks={data.tracks} onSaved={saveProfile} />
           ) : tab === 'membership' ? (
             <>
               <Plan sub={data.subscription} cancellations={data.cancellations} />
