@@ -86,9 +86,6 @@ export default function TestCheckoutPage() {
               {busy === 'decline' ? <Spinner small label="דוחה" /> : 'דחיית תשלום'}
             </button>
           </div>
-          <p className="fine" style={{ textAlign: 'center' }}>
-            מזהה תשלום: <bdi>{data.checkoutId}</bdi>
-          </p>
         </>
       )}
 

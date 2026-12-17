@@ -113,7 +113,7 @@ export default function RegisterPage() {
           <b>3</b> צפייה
         </li>
       </ol>
-      <h1 className="auth__title">יצירת חשבון</h1>
+      <h1 className="auth__title">צור חשבון</h1>
       <p className="muted">שלב ראשון להצטרפות למועדון. את התשלום משלימים בעמוד הבא.</p>
 
       <form className="auth__form" onSubmit={onSubmit} noValidate>
@@ -149,7 +149,7 @@ export default function RegisterPage() {
           </p>
         )}
         <button className="btn btn--accent btn--lg btn--block" type="submit" disabled={busy}>
-          {busy ? <Spinner small label="יוצר חשבון" /> : 'יצירת חשבון והמשך'}
+          {busy ? <Spinner small label="יוצר חשבון" /> : 'צור חשבון'}
         </button>
         <p className="fine auth__secure">
           <Icon name="lock" size={14} />
