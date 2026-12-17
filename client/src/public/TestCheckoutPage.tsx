@@ -9,33 +9,28 @@ import { AuthLayout } from './AuthLayout'
 
 type Checkout = { checkoutId: string; status: string; priceAgorot: number; currency: string }
 
-/** The sandbox payment page (BILLING_PROVIDER=test). No card fields; each button sends a signed test webhook. */
+/** The sandbox payment page (BILLING_PROVIDER=test). No card fields; the button sends a signed test webhook. */
 export default function TestCheckoutPage() {
   const { checkoutId = '' } = useParams()
   const navigate = useNavigate()
   const { data, error, loading, reload } = useApi<Checkout>(`/billing/test/checkout/${encodeURIComponent(checkoutId)}`)
-  const [busy, setBusy] = useState<'approve' | 'decline' | null>(null)
-  const [declined, setDeclined] = useState(false)
+  const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState('')
 
   useEffect(() => {
     document.title = 'תשלום (סביבת בדיקה) · הבריחה מהמטריקס'
   }, [])
 
-  async function complete(outcome: 'approve' | 'decline') {
+  async function approve() {
     setActionError('')
-    setBusy(outcome)
+    setBusy(true)
     try {
-      await api(`/billing/test/checkout/${encodeURIComponent(checkoutId)}/complete`, { body: { outcome } })
-      if (outcome === 'approve') {
-        navigate(`/billing/return?checkout=${encodeURIComponent(checkoutId)}`, { replace: true })
-        return
-      }
-      setDeclined(true)
+      await api(`/billing/test/checkout/${encodeURIComponent(checkoutId)}/complete`, { body: { outcome: 'approve' } })
+      navigate(`/billing/return?checkout=${encodeURIComponent(checkoutId)}`, { replace: true })
     } catch (err) {
       setActionError(errorMessage(err))
+      setBusy(false)
     }
-    setBusy(null)
   }
 
   if (loading && !data) return <ScreenLoading />
@@ -49,15 +44,6 @@ export default function TestCheckoutPage() {
 
       {error || !data ? (
         <LoadError message={error ?? 'התשלום לא נמצא'} onRetry={reload} />
-      ) : declined ? (
-        <>
-          <p className="form-error" role="alert">
-            התשלום נדחה. לא בוצע חיוב. אפשר לנסות שוב.
-          </p>
-          <Link className="btn btn--accent btn--lg btn--block" to="/app/subscribe">
-            חזרה לעמוד ההצטרפות
-          </Link>
-        </>
       ) : data.status !== 'PENDING_PAYMENT' ? (
         <>
           <Notice tone="ok" icon="check">
@@ -78,14 +64,9 @@ export default function TestCheckoutPage() {
               {actionError}
             </p>
           )}
-          <div className="split">
-            <button className="btn btn--accent btn--lg" onClick={() => void complete('approve')} disabled={busy !== null}>
-              {busy === 'approve' ? <Spinner small label="מאשר" /> : 'אישור תשלום'}
-            </button>
-            <button className="btn btn--ghost btn--lg" onClick={() => void complete('decline')} disabled={busy !== null}>
-              {busy === 'decline' ? <Spinner small label="דוחה" /> : 'דחיית תשלום'}
-            </button>
-          </div>
+          <button className="btn btn--accent btn--lg btn--block" onClick={() => void approve()} disabled={busy}>
+            {busy ? <Spinner small label="מאשר" /> : 'אישור תשלום'}
+          </button>
         </>
       )}
 
