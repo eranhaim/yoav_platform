@@ -13,6 +13,7 @@ import { bunnyEnabled, createVideo, uploadVideo } from './video/bunny.ts'
 //   node dist/demo-social.js seed <folder with the demo images>
 //   node dist/demo-social.js remove
 //   node dist/demo-social.js products <folder>   (adds only the market products, to demo members seeded before the market)
+//   node dist/demo-social.js product-categories  (gives the demo products made before market categories their category)
 // Demo members have "(דמו)" in their name, an address at demo.invalid, a password nobody knows,
 // no e-mails, and a free subscription (provider "demo", price 0) that opens the community.
 // "remove" deletes them with all they posted and offered in the market, their files and their videos.
@@ -168,16 +169,16 @@ function jpegSize(b: Buffer): { width: number; height: number } | null {
   return null
 }
 
-type DemoProduct = { by: Key; daysAgo: number; title: string; description: string; priceIls: number; image: string; link?: string }
+type DemoProduct = { by: Key; daysAgo: number; title: string; description: string; priceIls: number; image: string; link?: string; category?: string }
 
 // Market products (no payment in the club: a product may link to the seller). The demo links go to example.com.
 const PRODUCTS: DemoProduct[] = [
   { by: 'maya', daysAgo: 6, title: 'הדפס קנבס: שקיעה בדיונות', description: 'הדפס קנבס איכותי של צילום מקורי מהמדבר. 40x60 ס"מ, מוכן לתלייה.', priceIls: 290, image: 'dunes.jpg', link: 'https://example.com' },
   { by: 'maya', daysAgo: 3, title: 'סדנת צילום טבע ליום אחד', description: 'יוצאים לצפון עם המצלמה (או הטלפון). קומפוזיציה, אור ועריכה בסיסית. קבוצה קטנה, עד 8 משתתפים.', priceIls: 450, image: 'mountains.jpg' },
   { by: 'daniel', daysAgo: 5, title: 'נרות ריחניים בעבודת יד', description: 'סט של 3 נרות משעוות סויה, בריחות וניל, לבנדר ועצי הדר. מכינים בבית, בכמויות קטנות.', priceIls: 89, image: 'bokeh.jpg', link: 'https://example.com' },
-  { by: 'daniel', daysAgo: 2, title: 'שיחת ייעוץ: עסק קטן מהבית', description: 'שעה בזום על הצעדים הראשונים: רעיון, תמחור, ספקים ולקוחות ראשונים. מהניסיון שלי, בלי סיסמאות.', priceIls: 350, image: 'city.jpg' },
-  { by: 'shira', daysAgo: 4, title: 'שיעור יוגה פרטי בטבע', description: 'שיעור אישי של שעה ליד המים, מותאם לכל רמה. מזרן עליי.', priceIls: 180, image: 'lake.jpg' },
-  { by: 'omer', daysAgo: 1, title: 'מחברת הרגלים ל-90 יום', description: 'מחברת מודפסת למעקב יומי אחרי הרגלים והוצאות. עמוד אחד ביום, חמש דקות כתיבה.', priceIls: 79, image: 'sunrise.jpg' },
+  { by: 'daniel', daysAgo: 2, title: 'שיחת ייעוץ: עסק קטן מהבית', description: 'שעה בזום על הצעדים הראשונים: רעיון, תמחור, ספקים ולקוחות ראשונים. מהניסיון שלי, בלי סיסמאות.', priceIls: 350, image: 'city.jpg', category: 'business' },
+  { by: 'shira', daysAgo: 4, title: 'שיעור יוגה פרטי בטבע', description: 'שיעור אישי של שעה ליד המים, מותאם לכל רמה. מזרן עליי.', priceIls: 180, image: 'lake.jpg', category: 'mindset' },
+  { by: 'omer', daysAgo: 1, title: 'מחברת הרגלים ל-90 יום', description: 'מחברת מודפסת למעקב יומי אחרי הרגלים והוצאות. עמוד אחד ביום, חמש דקות כתיבה.', priceIls: 79, image: 'sunrise.jpg', category: 'money' },
 ]
 
 /** Adds the market products of the demo members. Their pictures go to the bucket like post pictures. */
@@ -189,8 +190,9 @@ async function seedProducts(dir: string, ids: Partial<Record<Key, string>>): Pro
     const key = `posts/${ownerId}/${randomPart()}.jpg`
     await putObject(key, await readFile(path.join(dir, p.image)), 'image/jpeg')
     const createdAt = new Date(Date.now() - p.daysAgo * 24 * 3600_000)
+    const category = p.category ? await prisma.category.findUnique({ where: { slug: p.category }, select: { id: true } }) : null
     await prisma.product.create({
-      data: { ownerId, title: p.title + DEMO_MARK, description: p.description, priceIls: p.priceIls, imageUrl: postMediaUrl(key), link: p.link ?? null, createdAt },
+      data: { ownerId, title: p.title + DEMO_MARK, description: p.description, priceIls: p.priceIls, imageUrl: postMediaUrl(key), link: p.link ?? null, categoryId: category?.id ?? null, createdAt },
     })
     console.log(`product: ${p.title}`)
     count += 1
@@ -213,6 +215,23 @@ async function addProducts(dir: string): Promise<void> {
     await prisma.user.update({ where: { id: u.id }, data: { bio: m.bio } })
   }
   console.log(`done: ${await seedProducts(dir, ids)} products`)
+}
+
+/** The product-categories mode: demo products without a category get the one in the list above (by title). */
+async function addProductCategories(): Promise<void> {
+  const users = await prisma.user.findMany({ where: demoWhere, select: { id: true } })
+  let count = 0
+  for (const p of PRODUCTS) {
+    if (!p.category) continue
+    const category = await prisma.category.findUnique({ where: { slug: p.category }, select: { id: true } })
+    if (!category) continue
+    const out = await prisma.product.updateMany({
+      where: { ownerId: { in: users.map((u) => u.id) }, title: p.title + DEMO_MARK, categoryId: null },
+      data: { categoryId: category.id },
+    })
+    count += out.count
+  }
+  console.log(`done: ${count} demo products got a category`)
 }
 
 async function seed(dir: string): Promise<void> {
@@ -308,7 +327,8 @@ try {
   if (mode === 'seed' && dir) await seed(dir)
   else if (mode === 'remove') await remove()
   else if (mode === 'products' && dir) await addProducts(dir)
-  else console.log('Usage: node dist/demo-social.js seed <folder> | remove | products <folder>')
+  else if (mode === 'product-categories') await addProductCategories()
+  else console.log('Usage: node dist/demo-social.js seed <folder> | remove | products <folder> | product-categories')
 } finally {
   await prisma.$disconnect()
 }

@@ -11,7 +11,9 @@ import { authorOut, authorSelect } from './community.ts'
 import { POST_MEDIA_PATH, postMediaUrl } from './media.ts'
 
 // The member marketplace: each member may offer products on their member page, and all products
-// show together on the market page. There is no payment in the club: a product links to its seller.
+// show together in the community's market tab. There is no payment in the club: a product links to its seller.
+// A product may have one of the club categories (the course categories). The market search matches every
+// word in what a card shows: the title, the description, the seller's name, the category and the price.
 // Pictures and videos upload with the post media flow (/posts/media/image, /posts/media/video);
 // a product then takes the upload over, so the post media worker does not remove it as unused.
 
@@ -36,6 +38,7 @@ const productSelect = {
   createdAt: true,
   updatedAt: true,
   owner: authorSelect,
+  category: { select: { slug: true, title: true, icon: true } },
 } satisfies Prisma.ProductSelect
 
 type ProductRow = Prisma.ProductGetPayload<{ select: typeof productSelect }>
@@ -50,6 +53,7 @@ function productOut(p: ProductRow, viewer: Viewer) {
     priceIls: p.priceIls,
     imageUrl: p.imageUrl,
     link: p.link,
+    category: p.category,
     createdAt: p.createdAt,
     owner: authorOut(p.owner),
     video: p.videoGuid
@@ -103,19 +107,101 @@ const activeOwner = { owner: { disabledAt: null } } satisfies Prisma.ProductWher
 
 // ---------- Lists ----------
 
+const categoryList = () => prisma.category.findMany({ orderBy: [{ order: 'asc' }, { createdAt: 'asc' }], take: 60, select: { id: true, slug: true, title: true, icon: true } })
+
+/** Quotes and gershayim: a Hebrew word may be written with or without them (נדל"ן, נדל״ן, נדלן). */
+const QUOTES = `"'\`\u05F3\u05F4\u2018\u2019\u201C\u201D`
+const QUOTES_RE = new RegExp(`[${QUOTES}]`, 'g')
+/** Folds the forms a word may take: no quotes, lower case. */
+const fold = (v: string) => v.toLowerCase().replace(QUOTES_RE, '')
+
+/**
+ * Ids of the products whose title, description or owner name has the folded word, written with or without
+ * quotes. A raw query, because Prisma's `contains` does not escape % and _ (a search for "%" found everything).
+ */
+async function textMatches(folded: string): Promise<string[]> {
+  const like = `%${folded.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
+  const rows = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT p.id FROM "Product" p JOIN "User" u ON u.id = p."ownerId"
+    WHERE translate(lower(p.title || ' ' || p.description || ' ' || u."fullName"), ${QUOTES}, '') LIKE ${like}
+    LIMIT 5000`
+  return rows.map((r) => r.id)
+}
+
+const FREE_WORDS = new Set(['חינם', 'בחינם', 'free'])
+
+/** The words of a search, at most 8. */
+export function searchWords(q: string): string[] {
+  return q
+    .slice(0, 100)
+    .split(/\s+/)
+    .map((w) => w.trim())
+    .filter((w) => w.length > 0)
+    .slice(0, 8)
+}
+
+/** One word must match at least one field that the product card shows. */
+async function wordWhere(word: string, categories: { id: string; title: string }[]): Promise<Prisma.ProductWhereInput> {
+  const folded = fold(word)
+  const or: Prisma.ProductWhereInput[] = [{ id: { in: await textMatches(folded) } }]
+  const cats = categories.filter((c) => fold(c.title).includes(folded)).map((c) => c.id)
+  if (cats.length) or.push({ categoryId: { in: cats } })
+  // A price as the card shows it: 1,200 / ₪1200 / 1200₪. "Free" matches the products at 0.
+  const digits = word.replace(/[₪,.]/g, '')
+  if (/^\d{1,7}$/.test(digits)) or.push({ priceIls: Number(digits) })
+  if (FREE_WORDS.has(folded)) or.push({ priceIls: 0 })
+  return { OR: or }
+}
+
+const SORTS = {
+  new: [{ createdAt: 'desc' }, { id: 'desc' }],
+  'price-asc': [{ priceIls: 'asc' }, { createdAt: 'desc' }, { id: 'desc' }],
+  'price-desc': [{ priceIls: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+} satisfies Record<string, Prisma.ProductOrderByWithRelationInput[]>
+
+const listQuery = z.object({
+  q: z.string().optional().default(''),
+  // A category slug, or "other" for the products without a category.
+  category: z.string().max(80).optional().default(''),
+  sort: z.enum(['new', 'price-asc', 'price-desc']).catch('new').default('new'),
+})
+
 router.get('/market', requireMember, async (req, res) => {
   const viewer = viewerOf(res)
   // A fixed page size, like the post feed.
   const { page } = pageOf(req, MARKET_PAGE)
-  const rows = await prisma.product.findMany({
-    where: activeOwner,
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    skip: (page - 1) * MARKET_PAGE,
-    take: MARKET_PAGE + 1,
-    select: productSelect,
-  })
+  const query = listQuery.safeParse(req.query)
+  const { q, category, sort } = query.success ? query.data : { q: '', category: '', sort: 'new' as const }
+  const categories = await categoryList()
+  const words = searchWords(q).filter((w) => fold(w).length > 0)
+  const matching: Prisma.ProductWhereInput = { AND: [activeOwner, ...(await Promise.all(words.map((w) => wordWhere(w, categories))))] }
+  const picked = category === 'other' ? null : categories.find((c) => c.slug === category)
+  const where: Prisma.ProductWhereInput =
+    category === 'other' ? { AND: [matching, { categoryId: null }] } : picked ? { AND: [matching, { categoryId: picked.id }] } : matching
+
+  const [rows, groups] = await Promise.all([
+    prisma.product.findMany({ where, orderBy: SORTS[sort], skip: (page - 1) * MARKET_PAGE, take: MARKET_PAGE + 1, select: productSelect }),
+    // How many products match the words in each category: the filter chips show it.
+    prisma.product.groupBy({ by: ['categoryId'], where: matching, _count: { _all: true } }),
+  ])
   recheckVideos(rows)
-  res.json({ products: rows.slice(0, MARKET_PAGE).map((p) => productOut(p, viewer)), page, hasMore: rows.length > MARKET_PAGE })
+  const counts = new Map(groups.map((g) => [g.categoryId, g._count._all]))
+  const all = groups.reduce((n, g) => n + g._count._all, 0)
+  res.json({
+    products: rows.slice(0, MARKET_PAGE).map((p) => productOut(p, viewer)),
+    page,
+    hasMore: rows.length > MARKET_PAGE,
+    total: category === 'other' ? (counts.get(null) ?? 0) : picked ? (counts.get(picked.id) ?? 0) : all,
+    all,
+    categories: categories.map((c) => ({ slug: c.slug, title: c.title, icon: c.icon, count: counts.get(c.id) ?? 0 })),
+    other: counts.get(null) ?? 0,
+  })
+})
+
+/** The categories a member may give a product (the form's list). */
+router.get('/market/categories', requireMember, async (_req, res) => {
+  const categories = await categoryList()
+  res.json({ categories: categories.map(({ slug, title, icon }) => ({ slug, title, icon })) })
 })
 
 router.get('/members/:id/products', requireMember, async (req, res) => {
@@ -154,12 +240,15 @@ const fields = {
   description: z.string().trim().min(2, 'נא לתאר את המוצר בכמה מילים').max(280, 'עד 280 תווים'),
   priceIls: z.number({ error: 'נא לכתוב מחיר' }).int('מחיר בשקלים שלמים').min(0, 'המחיר לא יכול להיות שלילי').max(1_000_000, 'עד מיליון ₪'),
   link: httpsLink.nullable(),
+  // A category slug; null is "other".
+  category: z.string().max(80).nullable(),
 }
 const mediaId = z.string().min(1).max(40)
 
 const createSchema = z.object({
   ...fields,
   link: fields.link.default(null),
+  category: fields.category.default(null),
   imageMediaId: mediaId,
   videoMediaId: mediaId.nullable().default(null),
 })
@@ -170,11 +259,20 @@ const patchSchema = z.object({
   description: fields.description.optional(),
   priceIls: fields.priceIls.optional(),
   link: fields.link.optional(),
+  category: fields.category.optional(),
   imageMediaId: mediaId.optional(),
   videoMediaId: mediaId.nullable().optional(),
 })
 
 const GONE = 'הקובץ כבר לא זמין. העלו אותו שוב.'
+
+/** The id of a category slug; null stays null (no category). */
+async function categoryIdOf(slug: string | null): Promise<string | null> {
+  if (!slug) return null
+  const row = await prisma.category.findUnique({ where: { slug }, select: { id: true } })
+  if (!row) throw new HttpError(400, 'הקטגוריה לא קיימת', { category: 'נא לבחור קטגוריה מהרשימה' })
+  return row.id
+}
 
 /** Takes over a member's unattached upload: its file now belongs to the product, and its row goes. */
 async function takeUpload(tx: Prisma.TransactionClient, viewer: Viewer, id: string, kind: 'IMAGE' | 'VIDEO') {
@@ -197,11 +295,12 @@ router.post('/market/products', requireMember, formRateLimit(20, 10), async (req
   if ((await prisma.product.count({ where: { ownerId: viewer.id } })) >= MAX_PRODUCTS) {
     throw new HttpError(409, `אפשר להציג עד ${MAX_PRODUCTS} מוצרים. מחקו מוצר ישן ונסו שוב.`)
   }
+  const categoryId = await categoryIdOf(body.category)
   const id = await prisma.$transaction(async (tx) => {
     const image = await takeUpload(tx, viewer, body.imageMediaId, 'IMAGE')
     const video = body.videoMediaId ? await takeUpload(tx, viewer, body.videoMediaId, 'VIDEO') : {}
     const product = await tx.product.create({
-      data: { ownerId: viewer.id, title: body.title, description: body.description, priceIls: body.priceIls, link: body.link, imageUrl: image.imageUrl!, ...video },
+      data: { ownerId: viewer.id, title: body.title, description: body.description, priceIls: body.priceIls, link: body.link, categoryId, imageUrl: image.imageUrl!, ...video },
       select: { id: true },
     })
     return product.id
@@ -219,7 +318,8 @@ router.patch('/market/products/:id', requireMember, formRateLimit(60, 10), async
   const old = await prisma.product.findUnique({ where: { id: param(req, 'id') }, select: { id: true, ownerId: true, imageUrl: true, videoGuid: true } })
   if (!old) throw notFound('המוצר')
   if (old.ownerId !== viewer.id) throw forbidden()
-  const { imageMediaId, videoMediaId, ...rest } = body
+  const { imageMediaId, videoMediaId, category, ...rest } = body
+  const categoryPart = category === undefined ? {} : { categoryId: await categoryIdOf(category) }
   await prisma.$transaction(async (tx) => {
     const image = imageMediaId ? await takeUpload(tx, viewer, imageMediaId, 'IMAGE') : {}
     const video =
@@ -228,7 +328,7 @@ router.patch('/market/products/:id', requireMember, formRateLimit(60, 10), async
         : videoMediaId === null
           ? { videoGuid: null, videoStatus: 'NONE' as const }
           : await takeUpload(tx, viewer, videoMediaId, 'VIDEO')
-    await tx.product.update({ where: { id: old.id }, data: { ...rest, ...image, ...video } })
+    await tx.product.update({ where: { id: old.id }, data: { ...rest, ...categoryPart, ...image, ...video } })
   })
   const product = await prisma.product.findUniqueOrThrow({ where: { id: old.id }, select: productSelect })
   // The replaced files go only after the change is saved.

@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react'
 import { Link } from 'react-router'
 import { uploadToBunny, type TusTicket } from '../admin/content/upload'
+import { categoryIcon } from '../browse/Tiles'
 import { useHls } from '../community/media'
 import { AuthorBadge, Avatar, memberPath, type Author } from '../community/parts'
 import { api, errorMessage, fieldErrors } from '../lib/api'
@@ -8,11 +9,14 @@ import { formatNumber } from '../lib/format'
 import { isImageFile, isVideoFile, shrinkImage } from '../lib/image'
 import { Spinner, TextField } from '../ui/bits'
 import { Icon } from '../ui/Icon'
-import { Modal, TextArea, useToast } from '../ui/kit'
+import { Modal, SelectField, TextArea, useToast } from '../ui/kit'
+import { useApi } from '../lib/useApi'
 import './market.css'
 
 // The member marketplace: product cards, and the form a member uses to add or change a product.
 // There is no payment in the club: a product may link to its seller (a site, WhatsApp...).
+
+export type ProductCategory = { slug: string; title: string; icon: string }
 
 export type Product = {
   id: string
@@ -21,6 +25,7 @@ export type Product = {
   priceIls: number
   imageUrl: string
   link: string | null
+  category: ProductCategory | null
   createdAt: string
   owner: Author
   video: { status: 'READY' | 'PROCESSING' | 'FAILED'; url: string | null; poster: string | null } | null
@@ -33,6 +38,39 @@ const DESC_MAX = 280
 const MAX_VIDEO_BYTES = 2 * 1024 ** 3
 
 const formatIls = (n: number) => (n === 0 ? 'חינם' : `₪${formatNumber(n)}`)
+
+/** The words of a market search, as the server splits them. */
+export const searchWords = (q: string) =>
+  q
+    .slice(0, 100)
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 8)
+
+const QUOTES = `"'\`\u05F3\u05F4\u2018\u2019\u201C\u201D`
+const escapeRe = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/** A search word as a pattern that also finds it with quotes or gershayim inside (נדלן finds נדל"ן). */
+const wordPattern = (word: string) =>
+  [...word]
+    .filter((ch) => !QUOTES.includes(ch))
+    .map(escapeRe)
+    .join(`[${QUOTES}]?`)
+
+/** Marks the search words in a text that a card shows. */
+function Hit({ text, words }: { text: string; words?: string[] }): ReactNode {
+  const patterns = (words ?? []).map(wordPattern).filter(Boolean)
+  if (!patterns.length) return text
+  const re = new RegExp(`(${patterns.sort((a, b) => b.length - a.length).join('|')})`, 'gi')
+  return text.split(re).map((part, i) =>
+    i % 2 === 1 ? (
+      <mark key={i} className="mk-hit">
+        {part}
+      </mark>
+    ) : (
+      part
+    ),
+  )
+}
 
 /** Touch screens have no hover: there the video plays while the card is in view. */
 const canHover = () => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches
@@ -58,7 +96,20 @@ function HoverVideo({ src }: { src: string }) {
   return <video ref={ref} className={`mk-card__video${playing ? ' is-on' : ''}`} muted loop playsInline autoPlay onPlaying={() => setPlaying(true)} aria-hidden="true" />
 }
 
-export function ProductCard({ product, showOwner, onEdit, onDelete }: { product: Product; showOwner?: boolean; onEdit?: () => void; onDelete?: () => void }) {
+export function ProductCard({
+  product,
+  showOwner,
+  words,
+  onEdit,
+  onDelete,
+}: {
+  product: Product
+  showOwner?: boolean
+  /** The search words to mark. */
+  words?: string[]
+  onEdit?: () => void
+  onDelete?: () => void
+}) {
   const card = useRef<HTMLElement>(null)
   const [hover, setHover] = useState(false)
   const videoUrl = product.video?.status === 'READY' ? product.video.url : null
@@ -96,15 +147,27 @@ export function ProductCard({ product, showOwner, onEdit, onDelete }: { product:
         {showOwner && (
           <Link to={memberPath(product.owner.id, 'shop')} className="mk-card__owner">
             <Avatar name={product.owner.fullName} src={product.owner.avatarUrl} size={24} />
-            <span>{product.owner.fullName}</span>
+            <span>
+              <Hit text={product.owner.fullName} words={words} />
+            </span>
             <AuthorBadge author={product.owner} />
           </Link>
         )}
-        <h3 className="mk-card__title">{product.title}</h3>
+        {product.category && (
+          <span className="mk-card__cat">
+            <Icon name={categoryIcon(product.category.icon)} size={14} />
+            <Hit text={product.category.title} words={words} />
+          </span>
+        )}
+        <h3 className="mk-card__title">
+          <Hit text={product.title} words={words} />
+        </h3>
         <p className="mk-card__price num" dir="ltr">
           {formatIls(product.priceIls)}
         </p>
-        <p className="mk-card__desc">{product.description}</p>
+        <p className="mk-card__desc">
+          <Hit text={product.description} words={words} />
+        </p>
         {product.link && (
           <a className="btn btn--sm btn--line mk-card__link" href={product.link} target="_blank" rel="noopener noreferrer nofollow ugc">
             לפרטים ורכישה
@@ -189,6 +252,9 @@ export function ProductForm({ product, onClose, onSaved }: { product: Product | 
   const [description, setDescription] = useState(product?.description ?? '')
   const [price, setPrice] = useState(product ? String(product.priceIls) : '')
   const [link, setLink] = useState(product?.link ?? '')
+  // A category slug, "other" for none, or "" before the member picks one.
+  const [category, setCategory] = useState(product ? (product.category?.slug ?? 'other') : '')
+  const categories = useApi<{ categories: ProductCategory[] }>('/market/categories')
   const [dropVideo, setDropVideo] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
@@ -214,13 +280,20 @@ export function ProductForm({ product, onClose, onSaved }: { product: Product | 
     if (description.trim().length < 2) errs.description = 'נא לתאר את המוצר בכמה מילים'
     if (price.trim() === '' || !Number.isInteger(priceNum) || priceNum < 0 || priceNum > 1_000_000) errs.priceIls = 'מחיר בשקלים שלמים, מ-0 עד 1,000,000'
     if (link.trim() && !/^https:\/\/\S+$/i.test(link.trim())) errs.link = 'הקישור צריך להתחיל ב-https://'
+    if (!category) errs.category = 'נא לבחור קטגוריה (או "אחר")'
     if (!product && !image.ready) errs.image = image.up?.error ?? 'נא להוסיף תמונה של המוצר'
     if (image.up?.error) errs.image = image.up.error
     if (video.up?.error) errs.video = video.up.error
     setErrors(errs)
     if (Object.keys(errs).length || busy) return
 
-    const body: Record<string, unknown> = { title: title.trim(), description: description.trim(), priceIls: priceNum, link: link.trim() || null }
+    const body: Record<string, unknown> = {
+      title: title.trim(),
+      description: description.trim(),
+      priceIls: priceNum,
+      link: link.trim() || null,
+      category: category === 'other' ? null : category,
+    }
     if (image.ready) body.imageMediaId = image.up!.mediaId
     if (video.ready) body.videoMediaId = video.up!.mediaId
     else if (product?.video && dropVideo) body.videoMediaId = null
@@ -338,6 +411,19 @@ export function ProductForm({ product, onClose, onSaved }: { product: Product | 
           onChange={edit('description', setDescription)}
           error={errors.description}
           hint={`${description.length}/${DESC_MAX}`}
+          required
+        />
+        <SelectField
+          label="קטגוריה"
+          value={category}
+          onChange={edit('category', setCategory)}
+          error={errors.category}
+          hint="חברים מוצאים את המוצר גם לפי הקטגוריה."
+          options={[
+            { value: '', label: categories.data ? 'בחרו קטגוריה' : 'טוען קטגוריות…' },
+            ...(categories.data?.categories ?? []).map((c) => ({ value: c.slug, label: c.title })),
+            { value: 'other', label: 'אחר' },
+          ]}
           required
         />
         <TextField label="מחיר (₪)" type="number" inputMode="numeric" min={0} max={1_000_000} step={1} ltr value={price} onChange={edit('priceIls', setPrice)} error={errors.priceIls} required />

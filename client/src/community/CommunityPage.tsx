@@ -10,14 +10,15 @@ import { PostComposer, PostList, PostSkeletons } from './posts'
 import '../member/member.css'
 import './community.css'
 
-// The community has three sections: the chat rooms, the posts feed (by time, no ranking), and reels.
-// Each has its own address: /app/community/rooms, /app/community/posts, /app/community/reels.
+// The community has four sections: the chat rooms, the posts feed (by time, no ranking), reels, and the
+// members' market. Each has its own address: /app/community/rooms, /posts, /reels and /market.
 
-type Tab = 'rooms' | 'posts' | 'reels'
-const TABS: { id: Tab; label: string; icon: IconName }[] = [
-  { id: 'rooms', label: 'חדרי צ׳אט', icon: 'chat' },
-  { id: 'posts', label: 'פוסטים מהקהילה', icon: 'edit' },
-  { id: 'reels', label: 'רילס', icon: 'video' },
+type Tab = 'rooms' | 'posts' | 'reels' | 'market'
+const TABS: { id: Tab; label: string; short: string; icon: IconName }[] = [
+  { id: 'rooms', label: 'חדרי צ׳אט', short: 'צ׳אט', icon: 'chat' },
+  { id: 'posts', label: 'פוסטים מהקהילה', short: 'פוסטים', icon: 'edit' },
+  { id: 'reels', label: 'רילס', short: 'רילס', icon: 'video' },
+  { id: 'market', label: 'מרקטפלייס', short: 'מרקטפלייס', icon: 'briefcase' },
 ]
 
 function RoomRow({ room }: { room: RoomSummary }) {
@@ -135,13 +136,22 @@ function Posts() {
   )
 }
 
-// The reels feed loads only when its tab opens.
+// The reels feed and the market load only when their tab opens.
 const ReelsTab = lazy(() => import('../reels/ReelsTab'))
+const MarketTab = lazy(() => import('../market/MarketTab'))
 
 function Reels() {
   return (
     <Suspense fallback={<div className="shimmer comm__reels-wait" />}>
       <ReelsTab />
+    </Suspense>
+  )
+}
+
+function Market() {
+  return (
+    <Suspense fallback={<div className="shimmer comm__reels-wait" />}>
+      <MarketTab />
     </Suspense>
   )
 }
@@ -156,12 +166,8 @@ export default function CommunityPage({ tab }: { tab: Tab }) {
       <header className="page__head">
         <div>
           <h1 className="page__title">קהילה</h1>
-          <p className="muted">חדרי צ׳אט חיים, פוסטים עם תגובות, וסרטונים קצרים. מכבדים, משתפים ולומדים ביחד.</p>
+          <p className="muted">חדרי צ׳אט חיים, פוסטים עם תגובות, סרטונים קצרים ומרקטפלייס של החברים. מכבדים, משתפים ולומדים ביחד.</p>
         </div>
-        <Link to="/app/market" className="btn btn--sm btn--line">
-          <Icon name="briefcase" size={18} />
-          מרקטפלייס הקהילה
-        </Link>
       </header>
 
       <nav className="ctabs" aria-label="אזורי הקהילה">
@@ -175,13 +181,14 @@ export default function CommunityPage({ tab }: { tab: Tab }) {
             className={`ctabs__tab${tab === t.id ? ' is-on' : ''}`}
           >
             <Icon name={t.icon} size={18} />
-            {t.label}
+            <span className="ctabs__long">{t.label}</span>
+            <span className="ctabs__short">{t.short}</span>
           </Link>
         ))}
       </nav>
 
       <div className={`comm__body comm__body--${tab}`}>
-        {tab === 'rooms' ? <Rooms /> : tab === 'posts' ? <Posts /> : <Reels />}
+        {tab === 'rooms' ? <Rooms /> : tab === 'posts' ? <Posts /> : tab === 'reels' ? <Reels /> : <Market />}
       </div>
     </main>
   )

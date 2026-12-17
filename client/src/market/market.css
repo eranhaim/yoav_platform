@@ -118,6 +118,29 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.mk-card__cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A search word in a card. */
+.mk-hit {
+  padding: 0 1px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 38%, transparent);
+  color: inherit;
+}
 .mk-card__owner:hover {
   color: #fff;
 }
@@ -279,5 +302,147 @@
   .mk-card,
   .mk-card__video {
     transition: none;
+  }
+}
+
+/* ---------- The community market tab: search, order, category chips ---------- */
+
+.mk-tab__intro {
+  margin: 0 0 14px;
+  font-size: 0.92rem;
+}
+.mk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.mk-search {
+  position: relative;
+  display: flex;
+  flex: 1 1 320px;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding-inline: 14px 8px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-2, rgba(128, 128, 128, 0.5));
+  background: var(--surface);
+  transition: border-color 0.18s;
+}
+.mk-search:focus-within {
+  border-color: var(--accent);
+}
+.mk-search__icon {
+  flex: none;
+  color: var(--text-3);
+}
+.mk-search__input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+.mk-search__input:focus {
+  outline: none;
+}
+.mk-search__input::placeholder {
+  color: var(--text-3);
+}
+.mk-search__input::-webkit-search-cancel-button {
+  display: none;
+}
+.mk-search__clear {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  color: var(--text-2);
+}
+.mk-search__clear:hover {
+  background: var(--surface-2);
+  color: #fff;
+}
+.mk-sort {
+  flex: 0 1 220px;
+  width: auto;
+  min-height: 48px;
+  background-color: var(--surface);
+  font-size: 0.92rem;
+}
+.mk-chips {
+  /* The chips scroll sideways; without this their full width still made the page wider than a phone. */
+  contain: inline-size;
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  padding-bottom: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+/* With a mouse a hidden scroll bar is hard to use: on a wide screen the chips wrap instead. */
+@media (min-width: 561px) {
+  .mk-chips {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+.mk-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2, rgba(128, 128, 128, 0.45));
+  color: var(--text-2);
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.mk-chip:hover {
+  border-color: var(--text-3);
+  color: #fff;
+}
+.mk-chip[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.mk-chip__n {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 0.75rem;
+}
+.mk-chip[aria-pressed='true'] .mk-chip__n {
+  background: rgba(0, 0, 0, 0.16);
+}
+.mk-count {
+  margin: 14px 0 0;
+  color: var(--text-2);
+  font-size: 0.88rem;
+}
+.mk-tab .mk-grid--wide {
+  margin-top: 12px;
+}
+.mk-grid.is-loading {
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+@media (max-width: 560px) {
+  .mk-sort {
+    flex: 1 1 auto;
+  }
+  .mk-bar__mine {
+    flex: none;
+    min-height: 48px;
   }
 }

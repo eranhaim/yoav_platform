@@ -52,7 +52,7 @@
 .ctabs {
   display: flex;
   gap: 4px;
-  max-width: 680px;
+  max-width: 780px;
   margin: 0 auto 18px;
   padding: 4px;
   border-radius: var(--r);
@@ -85,6 +85,15 @@
 .comm__body {
   max-width: 680px;
   margin-inline: auto;
+}
+/* The market grid uses the page width. (The page is a grid: auto margins would shrink the column to its content.) */
+.comm__body--market {
+  max-width: none;
+  margin-inline: 0;
+}
+/* A tab's short name shows only on a phone. */
+.ctabs__short {
+  display: none;
 }
 .comm__reels-wait {
   height: min(70vh, 640px);
@@ -1724,9 +1733,16 @@ textarea.pedit__input {
     border-radius: 0;
     margin-block-end: 10px;
   }
-  /* The reels feed already spans the screen on a phone. */
-  .comm__body--reels {
+  /* The reels feed already spans the screen on a phone; the market keeps the page margins. */
+  .comm__body--reels,
+  .comm__body--market {
     margin-inline: 0;
+  }
+  .ctabs__long {
+    display: none;
+  }
+  .ctabs__short {
+    display: inline;
   }
   .lightbox__stage {
     inset: 60px 0;

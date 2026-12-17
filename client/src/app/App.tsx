@@ -6,7 +6,7 @@ import { Shell } from '../shell/Shell'
 import { ScreenLoading } from '../ui/bits'
 import { ToastProvider } from '../ui/kit'
 import { HardRedirect, RequireMember, RequireUser } from './guards'
-import { CommunityHome, MyProfile, OldAccount, OldPost, OldRoom } from './redirects'
+import { CommunityHome, MyProfile, OldAccount, OldMarket, OldPost, OldRoom } from './redirects'
 
 const HomePage = lazy(() => import('../public/HomePage'))
 const WaitingPage = lazy(() => import('../public/HomePage').then((m) => ({ default: m.WaitingPage })))
@@ -26,7 +26,6 @@ const CommunityPage = lazy(() => import('../community/CommunityPage'))
 const RoomPage = lazy(() => import('../community/RoomPage'))
 const PostPage = lazy(() => import('../community/PostPage'))
 const MemberPage = lazy(() => import('../community/MemberPage'))
-const MarketPage = lazy(() => import('../market/MarketPage'))
 const BrowsePage = lazy(() => import('../browse/BrowsePage'))
 const TracksPage = lazy(() => import('../browse/TracksPage'))
 const SearchPage = lazy(() => import('../browse/SearchPage'))
@@ -129,11 +128,12 @@ export default function App() {
             <Route path="community/posts" element={<CommunityPage tab="posts" />} />
             <Route path="community/rooms" element={<CommunityPage tab="rooms" />} />
             <Route path="community/reels" element={<CommunityPage tab="reels" />} />
+            <Route path="community/market" element={<CommunityPage tab="market" />} />
             <Route path="community/posts/:id" element={<PostPage />} />
             <Route path="community/rooms/:slug" element={<RoomPage />} />
             <Route path="community/post/:id" element={<OldPost />} />
             <Route path="community/:slug" element={<OldRoom />} />
-            <Route path="market" element={<MarketPage />} />
+            <Route path="market" element={<OldMarket />} />
             <Route path="lessons/:id" element={<WatchPage />} />
           </Route>
           {/* The profile holds my account, so it stays open to people without access (for example after a

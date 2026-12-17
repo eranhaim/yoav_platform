@@ -30,8 +30,14 @@ export function OldAccount() {
 export function CommunityHome() {
   const [params] = useSearchParams()
   const tab = params.get('tab')
-  const to = tab === 'rooms' || tab === 'reels' ? tab : 'posts'
+  const to = tab === 'rooms' || tab === 'reels' || tab === 'market' ? tab : 'posts'
   return <Navigate to={`/app/community/${to}`} replace />
+}
+
+/** The old market page /app/market is now the community's market tab. A search in the address goes along. */
+export function OldMarket() {
+  const { search } = useLocation()
+  return <Navigate to={`/app/community/market${search}`} replace />
 }
 
 /** The old room address /app/community/<slug>. */

@@ -282,16 +282,17 @@ model InstructorProfile {
 
 /// A subject on the categories page. Courses belong to one category at most.
 model Category {
-  id        String   @id @default(cuid())
-  slug      String   @unique
+  id        String    @id @default(cuid())
+  slug      String    @unique
   title     String
-  icon      String   @default("grid") // name of an icon in the client icon set
-  order     Int      @default(0)
-  demo      Boolean  @default(false) // made by scripts/demo.ts
+  icon      String    @default("grid") // name of an icon in the client icon set
+  order     Int       @default(0)
+  demo      Boolean   @default(false) // made by scripts/demo.ts
   tracks    Track[]
   events    Event[]
   rooms     Room[] // the category's drawer of chat rooms
-  createdAt DateTime @default(now())
+  products  Product[] // member market products in this category
+  createdAt DateTime  @default(now())
 }
 
 model Track {
@@ -719,9 +720,12 @@ model Product {
   videoGuid   String?     @unique // optional Bunny Stream video that plays on hover
   videoStatus VideoStatus @default(NONE)
   link        String? // https only
+  categoryId  String? // one of the club categories; none shows as "other" in the market
+  category    Category?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
   @@index([ownerId, createdAt])
   @@index([createdAt])
+  @@index([categoryId, createdAt])
 }
