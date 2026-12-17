@@ -170,7 +170,6 @@ export const ENTITY_LABEL: Record<string, string> = {
   Event: 'שיעור חי',
   Post: 'פוסט',
   Comment: 'תגובה',
-  Report: 'דיווח',
   MentoringRequest: 'בקשת ליווי',
   InstructorProfile: 'מדריך',
   Room: 'חדר',

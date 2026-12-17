@@ -5,7 +5,7 @@ import { useSession } from '../lib/session'
 import { useApi } from '../lib/useApi'
 import { Icon } from '../ui/Icon'
 import { Badge, Empty, LoadError, useToast } from '../ui/kit'
-import { AuthorLine, Avatar, ConfirmDelete, PostBadges, ReportDialog, RichText, type FeedComment, type FeedPost, type ReportTarget } from './parts'
+import { AuthorLine, Avatar, ConfirmDelete, PostBadges, RichText, type FeedComment, type FeedPost } from './parts'
 import '../member/member.css'
 import './community.css'
 
@@ -86,7 +86,6 @@ export default function PostPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const { data, error, status, loading, reload, setData } = useApi<Thread>(`/posts/${encodeURIComponent(id)}`)
-  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null)
   const [toDelete, setToDelete] = useState<{ what: 'post' } | { what: 'comment'; id: string } | null>(null)
 
   useEffect(() => {
@@ -171,13 +170,9 @@ export default function PostPage() {
             <Icon name="chat" size={17} />
             {post.commentCount === 0 ? 'עוד אין תגובות' : post.commentCount === 1 ? 'תגובה אחת' : `${post.commentCount} תגובות`}
           </span>
-          {post.isMine ? (
+          {post.isMine && (
             <button type="button" className="post__act post__act--quiet" onClick={() => setToDelete({ what: 'post' })}>
               <Icon name="trash" size={16} /> מחיקה
-            </button>
-          ) : (
-            <button type="button" className="post__act post__act--quiet" onClick={() => setReportTarget({ postId: post.id })}>
-              <Icon name="flag" size={16} /> דיווח
             </button>
           )}
         </footer>
@@ -190,16 +185,11 @@ export default function PostPage() {
               <li key={c.id} className={`comment${c.pending ? ' is-pending' : ''}${c.hidden ? ' is-hidden' : ''}`}>
                 <div className="comment__head">
                   <AuthorLine author={c.author} createdAt={c.createdAt} pending={c.pending} size={34} />
-                  {!c.pending &&
-                    (c.isMine ? (
-                      <button type="button" className="post__act post__act--quiet" onClick={() => setToDelete({ what: 'comment', id: c.id })} aria-label="מחיקת התגובה">
-                        <Icon name="trash" size={15} />
-                      </button>
-                    ) : (
-                      <button type="button" className="post__act post__act--quiet" onClick={() => setReportTarget({ commentId: c.id })} aria-label="דיווח על התגובה">
-                        <Icon name="flag" size={15} />
-                      </button>
-                    ))}
+                  {!c.pending && c.isMine && (
+                    <button type="button" className="post__act post__act--quiet" onClick={() => setToDelete({ what: 'comment', id: c.id })} aria-label="מחיקת התגובה">
+                      <Icon name="trash" size={15} />
+                    </button>
+                  )}
                 </div>
                 {c.hidden && <Badge tone="danger">מוסתרת מהחברים</Badge>}
                 <RichText text={c.body} />
@@ -211,7 +201,6 @@ export default function PostPage() {
         <CommentComposer postId={post.id} onOptimistic={addOptimistic} onSettled={settle} />
       </section>
 
-      <ReportDialog target={reportTarget} onClose={() => setReportTarget(null)} />
       <ConfirmDelete open={!!toDelete} what={toDelete?.what ?? 'comment'} onCancel={() => setToDelete(null)} onConfirm={confirmDelete} />
     </main>
   )

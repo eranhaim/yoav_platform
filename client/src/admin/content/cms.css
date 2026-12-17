@@ -785,54 +785,6 @@
 
 /* ---------- Moderation ---------- */
 
-.cms-report {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.cms-report.is-hidden {
-  border-color: color-mix(in srgb, var(--danger) 30%, transparent);
-}
-.cms-report__reason {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  color: var(--text);
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.cms-report__reason > svg {
-  flex: none;
-  margin-block-start: 4px;
-  color: var(--danger);
-}
-.cms-report__actions {
-  --gap: 8px;
-  padding-block-start: 12px;
-  border-block-start: 1px solid var(--line);
-}
-
-.cms-quote {
-  margin: 0;
-  padding: 12px 16px;
-  border-inline-start: 2px solid var(--gold-deep);
-  border-start-end-radius: var(--r-sm);
-  border-end-end-radius: var(--r-sm);
-  background: var(--surface);
-}
-.cms-quote p {
-  color: var(--text-2);
-  font-size: 0.92rem;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.cms-quote footer {
-  margin-block-start: 8px;
-}
-.is-hidden .cms-quote p {
-  opacity: 0.6;
-}
-
 .cms-post {
   display: flex;
   align-items: flex-start;

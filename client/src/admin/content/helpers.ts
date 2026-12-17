@@ -10,12 +10,6 @@ export const VIDEO_STATUS: Record<string, string> = {
   FAILED: 'העיבוד נכשל',
 }
 
-export const REPORT_STATUS: Record<string, string> = {
-  OPEN: 'פתוח',
-  RESOLVED: 'טופל',
-  DISMISSED: 'נדחה',
-}
-
 export const POST_KIND: Record<string, string> = {
   POST: 'פוסט',
   QUESTION: 'שאלה',

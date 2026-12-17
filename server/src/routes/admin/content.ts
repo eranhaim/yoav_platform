@@ -1048,82 +1048,6 @@ const moderators = requireRole('ADMIN', 'CONTENT', 'SUPPORT')
 const authorSelect = { select: { id: true, fullName: true } } as const
 const roomSelect = { select: { id: true, slug: true, title: true } } as const
 
-router.get('/reports', moderators, async (req, res) => {
-  const { status } = parseQuery(z.object({ status: z.enum(['OPEN', 'RESOLVED', 'DISMISSED']).default('OPEN') }), req)
-  const [reports, grouped] = await Promise.all([
-    prisma.report.findMany({
-      where: { status },
-      orderBy: { createdAt: status === 'OPEN' ? 'asc' : 'desc' },
-      take: 100,
-      include: {
-        reporter: authorSelect,
-        post: { select: { id: true, title: true, body: true, hiddenAt: true, createdAt: true, author: authorSelect, room: roomSelect } },
-        comment: {
-          select: {
-            id: true,
-            body: true,
-            hiddenAt: true,
-            createdAt: true,
-            author: authorSelect,
-            post: { select: { id: true, title: true, room: roomSelect } },
-          },
-        },
-        message: { select: { id: true, body: true, hiddenAt: true, deletedAt: true, createdAt: true, author: authorSelect, room: roomSelect } },
-      },
-    }),
-    prisma.report.groupBy({ by: ['status'], _count: { _all: true } }),
-  ])
-  const counts = Object.fromEntries(grouped.map((g) => [g.status, g._count._all]))
-  res.json({
-    counts: { OPEN: counts.OPEN ?? 0, RESOLVED: counts.RESOLVED ?? 0, DISMISSED: counts.DISMISSED ?? 0 },
-    reports: reports.map((r) => ({
-      id: r.id,
-      reason: r.reason,
-      status: r.status,
-      createdAt: r.createdAt,
-      resolvedAt: r.resolvedAt,
-      reporter: r.reporter,
-      target: r.message
-        ? {
-            type: 'message' as const,
-            id: r.message.id,
-            postId: null,
-            postTitle: null,
-            excerpt: r.message.deletedAt ? '(ההודעה נמחקה על ידי הכותב)' : excerpt(r.message.body),
-            hidden: !!r.message.hiddenAt,
-            author: r.message.author,
-            room: r.message.room,
-            createdAt: r.message.createdAt,
-          }
-        : r.comment
-        ? {
-            type: 'comment' as const,
-            id: r.comment.id,
-            postId: r.comment.post.id,
-            postTitle: r.comment.post.title,
-            excerpt: excerpt(r.comment.body),
-            hidden: !!r.comment.hiddenAt,
-            author: r.comment.author,
-            room: r.comment.post.room,
-            createdAt: r.comment.createdAt,
-          }
-        : r.post
-          ? {
-              type: 'post' as const,
-              id: r.post.id,
-              postId: r.post.id,
-              postTitle: r.post.title,
-              excerpt: excerpt(r.post.body),
-              hidden: !!r.post.hiddenAt,
-              author: r.post.author,
-              room: r.post.room,
-              createdAt: r.post.createdAt,
-            }
-          : null,
-    })),
-  })
-})
-
 type Moderated = 'post' | 'comment' | 'message'
 const ENTITY: Record<Moderated, string> = { post: 'Post', comment: 'Comment', message: 'Message' }
 
@@ -1136,35 +1060,6 @@ async function setHidden(kind: Moderated, id: string, hidden: boolean, viewerId:
     void messageModerated(id, hidden).catch(() => undefined)
   }
 }
-
-router.post('/reports/:id/resolve', moderators, async (req, res) => {
-  const v = viewerOf(res)
-  const body = parseBody(z.object({ action: z.enum(['hide', 'dismiss']) }), req, res)
-  if (!body) return
-  const report = await prisma.report.findUnique({ where: { id: param(req, 'id') } })
-  if (!report) throw notFound('הדיווח')
-  if (report.status !== 'OPEN') throw new HttpError(409, 'הדיווח כבר טופל')
-  const now = new Date()
-  if (body.action === 'hide') {
-    const kind: Moderated = report.messageId ? 'message' : report.commentId ? 'comment' : 'post'
-    const targetId = report.messageId ?? report.commentId ?? report.postId
-    if (!targetId) throw new HttpError(409, 'התוכן המדווח כבר לא קיים')
-    await setHidden(kind, targetId, true, v.id)
-    // Hiding the content settles every open report about it.
-    const out = await prisma.report.updateMany({
-      where: {
-        status: 'OPEN',
-        ...(kind === 'message' ? { messageId: targetId } : kind === 'comment' ? { commentId: targetId } : { postId: targetId, commentId: null }),
-      },
-      data: { status: 'RESOLVED', resolvedById: v.id, resolvedAt: now },
-    })
-    await audit(req, res, `${kind}.hide`, ENTITY[kind], targetId, { reportId: report.id, reportsResolved: out.count })
-  } else {
-    await prisma.report.update({ where: { id: report.id }, data: { status: 'DISMISSED', resolvedById: v.id, resolvedAt: now } })
-    await audit(req, res, 'report.dismiss', 'Report', report.id)
-  }
-  res.json({ ok: true })
-})
 
 for (const kind of ['post', 'comment', 'message'] as const) {
   for (const action of ['hide', 'restore'] as const) {
@@ -1194,7 +1089,7 @@ router.get('/posts/recent', moderators, async (req, res) => {
       where: room ? { room: { slug: room } } : {},
       orderBy: { createdAt: 'desc' },
       take: 50,
-      include: { author: authorSelect, room: roomSelect, _count: { select: { comments: true, reports: true } } },
+      include: { author: authorSelect, room: roomSelect, _count: { select: { comments: true } } },
     }),
     prisma.room.findMany({ orderBy: [{ order: 'asc' }, { createdAt: 'asc' }], take: 100, select: { id: true, slug: true, title: true } }),
   ])
@@ -1211,7 +1106,6 @@ router.get('/posts/recent', moderators, async (req, res) => {
       author: p.author,
       room: p.room,
       comments: p._count.comments,
-      reports: p._count.reports,
     })),
   })
 })

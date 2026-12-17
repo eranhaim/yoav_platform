@@ -27,11 +27,9 @@ import {
   AuthorBadge,
   ConfirmDelete,
   memberPath,
-  ReportDialog,
   roomIcon,
   type Author,
   type ChatMessage,
-  type ReportTarget,
   type RoomSummary,
 } from "./parts";
 import "../member/member.css";
@@ -142,7 +140,6 @@ type RowProps = {
   isStaff: boolean;
   onActivate: () => void;
   onDelete: () => void;
-  onReport: () => void;
   onModerate: () => void;
 };
 
@@ -153,7 +150,6 @@ function MessageRow({
   isStaff,
   onActivate,
   onDelete,
-  onReport,
   onModerate,
 }: RowProps) {
   return (
@@ -198,9 +194,9 @@ function MessageRow({
           {m.body}
         </div>
       </div>
-      {!m.pending && (
+      {!m.pending && (m.isMine || isStaff) && (
         <div className="msg__tools" role="group" aria-label="פעולות על ההודעה">
-          {m.isMine ? (
+          {m.isMine && (
             <button
               type="button"
               onClick={onDelete}
@@ -208,15 +204,6 @@ function MessageRow({
               title="מחיקה"
             >
               <Icon name="trash" size={16} />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onReport}
-              aria-label="דיווח על ההודעה"
-              title="דיווח"
-            >
-              <Icon name="flag" size={16} />
             </button>
           )}
           {isStaff && (
@@ -412,7 +399,6 @@ function Room({ slug }: { slug: string }) {
   const [tick, setTick] = useState(0);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [unseen, setUnseen] = useState(0);
-  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [toDelete, setToDelete] = useState<ChatMessage | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [live, setLive] = useState(false);
@@ -818,7 +804,6 @@ function Room({ slug }: { slug: string }) {
                             setActiveId((id) => (id === m.id ? null : m.id))
                           }
                           onDelete={() => setToDelete(m)}
-                          onReport={() => setReportTarget({ messageId: m.id })}
                           onModerate={() => void moderate(m)}
                         />
                       </Fragment>
@@ -870,10 +855,6 @@ function Room({ slug }: { slug: string }) {
         />
       </div>
 
-      <ReportDialog
-        target={reportTarget}
-        onClose={() => setReportTarget(null)}
-      />
       <ConfirmDelete
         open={!!toDelete}
         what="message"

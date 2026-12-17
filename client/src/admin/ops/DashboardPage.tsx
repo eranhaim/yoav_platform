@@ -15,7 +15,7 @@ type Metrics = {
   since: string
   funnel: Record<string, number>
   pageViews: number
-  totals: { leads: number; marketingOptIns: number; activeMembers: number; renewalFailures: number; openReports: number; openMentoring: number }
+  totals: { leads: number; marketingOptIns: number; activeMembers: number; renewalFailures: number; openMentoring: number }
   daily: { day: string; leads: number; payments: number }[]
 }
 
@@ -94,7 +94,6 @@ function Dashboard({ data, canBilling }: { data: Metrics; canBilling: boolean })
           note={`${formatNumber(paid)} תשלומים מתוך ${formatNumber(leads)} נרשמים בטווח`}
         />
         <Kpi icon="alert" label="חידושים שנכשלו" value={t.renewalFailures} tone={t.renewalFailures ? 'danger' : undefined} to={canBilling ? '/admin/billing' : undefined} note="דורשים פנייה לחבר/ה" />
-        <Kpi icon="flag" label="דיווחים פתוחים" value={t.openReports} tone={t.openReports ? 'warn' : undefined} to="/admin/community" note="בקהילה" />
         <Kpi icon="compass" label="בקשות ליווי פתוחות" value={t.openMentoring} to="/admin/mentoring" note="עד לסגירת הבקשה" />
       </Stagger>
 

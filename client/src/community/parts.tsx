@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
-import { api, ApiError, errorMessage, fieldErrors } from "../lib/api";
+import { api, ApiError, errorMessage } from "../lib/api";
 import { formatDateTime, formatRelative } from "../lib/format";
 import { Icon, type IconName } from "../ui/Icon";
-import { Badge, Modal, TextArea, useToast } from "../ui/kit";
+import { Badge, Modal, useToast } from "../ui/kit";
 
-// Shared pieces of the community screens: types, the author line, the feed loader, report and delete dialogs.
+// Shared pieces of the community screens: types, the author line, the feed loader, the delete dialog.
 
 export type PostKind = "QUESTION" | "POST";
 export type Author = {
@@ -50,8 +50,6 @@ export type FeedComment = {
   hidden?: boolean;
   pending?: boolean;
 };
-export type ReportTarget =
-  { postId: string } | { commentId: string } | { messageId: string };
 export type RoomSummary = {
   id: string;
   slug: string;
@@ -319,111 +317,6 @@ export function usePostFeed<T extends FeedPage>(path: string) {
 }
 
 // ---------- Dialogs ----------
-
-const REASONS = [
-  "ספאם או פרסום",
-  "איתות או המלצת קנייה/מכירה",
-  "פגיעה או הטרדה",
-  "מידע מטעה",
-  "אחר",
-];
-
-export function ReportDialog({
-  target,
-  onClose,
-}: {
-  target: ReportTarget | null;
-  onClose: () => void;
-}) {
-  const toast = useToast();
-  const [reason, setReason] = useState(REASONS[0]!);
-  const [details, setDetails] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const close = () => {
-    setReason(REASONS[0]!);
-    setDetails("");
-    setError(null);
-    onClose();
-  };
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!target) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const full = details.trim() ? `${reason}: ${details.trim()}` : reason;
-      await api("/reports", {
-        body: { ...target, reason: full.slice(0, 500) },
-      });
-      toast("הדיווח התקבל. צוות הקהילה יבדוק אותו.");
-      close();
-    } catch (err) {
-      setError(fieldErrors(err).reason ?? errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Modal
-      open={!!target}
-      onClose={close}
-      title="דיווח על תוכן"
-      footer={
-        <>
-          <button type="button" className="btn btn--ghost" onClick={close}>
-            ביטול
-          </button>
-          <button
-            type="submit"
-            form="report-form"
-            className="btn btn--play"
-            disabled={busy}
-          >
-            {busy ? "שולח…" : "שליחת דיווח"}
-          </button>
-        </>
-      }
-    >
-      <form id="report-form" className="report" onSubmit={submit}>
-        <p className="muted">
-          הדיווח אנונימי לכותב. הצוות בודק כל דיווח ומחליט אם להסתיר את התוכן.
-        </p>
-        <fieldset>
-          <legend className="field__label">מה הבעיה?</legend>
-          <div className="chips">
-            {REASONS.map((r) => (
-              <button
-                type="button"
-                key={r}
-                className="chip"
-                aria-pressed={reason === r}
-                onClick={() => setReason(r)}
-              >
-                {r}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <TextArea
-          label="פרטים נוספים (לא חובה)"
-          value={details}
-          maxLength={400}
-          onChange={(e) => setDetails(e.target.value)}
-          rows={3}
-        />
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
-      </form>
-    </Modal>
-  );
-}
 
 const DELETE_COPY = {
   post: {

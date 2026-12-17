@@ -14,7 +14,7 @@ datasource db {
 enum Role {
   ADMIN // product manager: everything, sensitive actions are audited
   SUPPORT // operations & support: mentoring, logins, subscriptions, cancellations
-  CONTENT // content & community team: learning content and reports
+  CONTENT // content & community team: learning content and community moderation
   INSTRUCTOR // scoped to a track (trackId)
   GUEST_INSTRUCTOR // scoped to one event (eventId)
 }
@@ -84,12 +84,6 @@ enum PostKind {
   POST
 }
 
-enum ReportStatus {
-  OPEN
-  RESOLVED
-  DISMISSED
-}
-
 enum NotificationChannel {
   IN_APP
   EMAIL
@@ -142,7 +136,6 @@ model User {
   posts             Post[]
   comments          Comment[]
   messages          Message[]
-  reports           Report[]              @relation("Reporter")
   mentoring         MentoringRequest[]
   notifications     Notification[]
   cancellations     CancellationRequest[]
@@ -468,7 +461,6 @@ model Post {
   hiddenAt   DateTime?
   hiddenById String?
   comments   Comment[]
-  reports    Report[]
   createdAt  DateTime  @default(now())
 
   @@index([roomId, createdAt])
@@ -485,7 +477,6 @@ model Message {
   deletedAt  DateTime?
   hiddenAt   DateTime?
   hiddenById String?
-  reports    Report[]
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 
@@ -502,29 +493,9 @@ model Comment {
   body       String
   hiddenAt   DateTime?
   hiddenById String?
-  reports    Report[]
   createdAt  DateTime  @default(now())
 
   @@index([postId, createdAt])
-}
-
-model Report {
-  id           String       @id @default(cuid())
-  reporterId   String
-  reporter     User         @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
-  postId       String?
-  post         Post?        @relation(fields: [postId], references: [id], onDelete: Cascade)
-  commentId    String?
-  comment      Comment?     @relation(fields: [commentId], references: [id], onDelete: Cascade)
-  messageId    String?
-  message      Message?     @relation(fields: [messageId], references: [id], onDelete: Cascade)
-  reason       String
-  status       ReportStatus @default(OPEN)
-  resolvedById String?
-  resolvedAt   DateTime?
-  createdAt    DateTime     @default(now())
-
-  @@index([status, createdAt])
 }
 
 model Subscription {

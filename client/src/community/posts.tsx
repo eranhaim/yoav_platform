@@ -5,7 +5,7 @@ import { useSession } from '../lib/session'
 import { Spinner } from '../ui/bits'
 import { Icon } from '../ui/Icon'
 import { useToast } from '../ui/kit'
-import { AuthorLine, Avatar, ConfirmDelete, PostBadges, ReportDialog, RichText, type FeedPost, type ReportTarget } from './parts'
+import { AuthorLine, Avatar, ConfirmDelete, PostBadges, RichText, type FeedPost } from './parts'
 
 // Posts: free text. They show on the community page and on the author's member page.
 
@@ -82,7 +82,7 @@ export function PostComposer({ onOptimistic, onSettled }: { onOptimistic: (post:
   )
 }
 
-function PostCard({ post, onReport, onDelete }: { post: FeedPost; onReport: () => void; onDelete: () => void }) {
+function PostCard({ post, onDelete }: { post: FeedPost; onDelete: () => void }) {
   const long = post.body.length > 420
   return (
     <article className={`post${post.pinned ? ' post--pinned' : ''}${post.pending ? ' is-pending' : ''}${post.hidden ? ' is-hidden' : ''}`}>
@@ -103,25 +103,19 @@ function PostCard({ post, onReport, onDelete }: { post: FeedPost; onReport: () =
             {long && <span className="faint"> · לקריאה המלאה</span>}
           </Link>
         )}
-        {!post.pending &&
-          (post.isMine ? (
-            <button type="button" className="post__act post__act--quiet" onClick={onDelete}>
-              <Icon name="trash" size={16} /> מחיקה
-            </button>
-          ) : (
-            <button type="button" className="post__act post__act--quiet" onClick={onReport}>
-              <Icon name="flag" size={16} /> דיווח
-            </button>
-          ))}
+        {!post.pending && post.isMine && (
+          <button type="button" className="post__act post__act--quiet" onClick={onDelete}>
+            <Icon name="trash" size={16} /> מחיקה
+          </button>
+        )}
       </footer>
     </article>
   )
 }
 
-/** The cards, "load more", and the report and delete dialogs. */
+/** The cards, "load more", and the delete dialog. */
 export function PostList({ posts, hasMore, loadingMore, onLoadMore, onRemoved }: { posts: FeedPost[]; hasMore: boolean; loadingMore: boolean; onLoadMore: () => void; onRemoved: (id: string) => void }) {
   const toast = useToast()
-  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null)
   const [toDelete, setToDelete] = useState<FeedPost | null>(null)
 
   const deletePost = async () => {
@@ -139,14 +133,13 @@ export function PostList({ posts, hasMore, loadingMore, onLoadMore, onRemoved }:
   return (
     <div className="feed">
       {posts.map((post) => (
-        <PostCard key={post.id} post={post} onReport={() => setReportTarget({ postId: post.id })} onDelete={() => setToDelete(post)} />
+        <PostCard key={post.id} post={post} onDelete={() => setToDelete(post)} />
       ))}
       {hasMore && (
         <button type="button" className="btn btn--ghost feed__more" onClick={onLoadMore} disabled={loadingMore}>
           {loadingMore ? <Spinner small /> : 'טען עוד'}
         </button>
       )}
-      <ReportDialog target={reportTarget} onClose={() => setReportTarget(null)} />
       <ConfirmDelete open={!!toDelete} what="post" onCancel={() => setToDelete(null)} onConfirm={deletePost} />
     </div>
   )

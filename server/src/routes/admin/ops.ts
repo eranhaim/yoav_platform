@@ -61,7 +61,7 @@ router.get('/metrics', requireRole('ADMIN', 'SUPPORT', 'CONTENT'), async (req, r
   const since = new Date(now.getTime() - span * DAY_MS)
   const sinceText = since.toISOString()
 
-  const [grouped, visitors, leads, marketing, active, renewalFailures, openReports, openMentoring, leadRows, payRows] = await Promise.all([
+  const [grouped, visitors, leads, marketing, active, renewalFailures, openMentoring, leadRows, payRows] = await Promise.all([
     prisma.analyticsEvent.groupBy({ by: ['name'], where: { createdAt: { gte: since }, name: { in: FUNNEL } }, _count: { _all: true } }),
     prisma.$queryRaw<{ n: number }[]>`
       SELECT COUNT(DISTINCT "anonId")::int AS n FROM "AnalyticsEvent"
@@ -73,7 +73,6 @@ router.get('/metrics', requireRole('ADMIN', 'SUPPORT', 'CONTENT'), async (req, r
       WHERE (status = 'ACTIVE' AND ("currentPeriodEnd" IS NULL OR "currentPeriodEnd" > (${new Date(now.getTime() - 2 * DAY_MS).toISOString()}::timestamptz AT TIME ZONE 'UTC')))
          OR (status = 'CANCEL_REQUESTED' AND "accessEndsAt" > (${now.toISOString()}::timestamptz AT TIME ZONE 'UTC'))`,
     prisma.subscription.count({ where: { status: 'RENEWAL_FAILED' } }),
-    prisma.report.count({ where: { status: 'OPEN' } }),
     prisma.mentoringRequest.count({ where: { status: { notIn: ['COMPLETED', 'CLOSED'] } } }),
     prisma.$queryRaw<{ day: string; n: number }[]>`
       SELECT to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${TZ}, 'YYYY-MM-DD') AS day, COUNT(*)::int AS n
@@ -108,7 +107,6 @@ router.get('/metrics', requireRole('ADMIN', 'SUPPORT', 'CONTENT'), async (req, r
       marketingOptIns: marketing,
       activeMembers: active[0]?.n ?? 0,
       renewalFailures,
-      openReports,
       openMentoring,
     },
     daily: keys.map((day) => ({ day, leads: leadsByDay.get(day) ?? 0, payments: paysByDay.get(day) ?? 0 })),

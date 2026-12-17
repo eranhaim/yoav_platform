@@ -5,13 +5,13 @@ import { instructorTrackIds, type Viewer } from '../access.ts'
 import { requireMember, viewerOf } from '../auth/guards.ts'
 import { prisma } from '../db.ts'
 import { forbidden, formRateLimit, HttpError, notFound, pageOf, param, parseBody, parseQuery } from '../http.ts'
-import { notify, notifyMany } from '../notify.ts'
+import { notify } from '../notify.ts'
 import { publish } from '../realtime.ts'
 
 // Community (spec 04): a general lobby plus one room per track.
 // Rooms are live chats (free messages, polled by the client). Posts are a separate feed: they show on
 // the community page and on the author's member page, and take comments.
-// Members report messages, posts and comments. Moderation (hide, restore, pin) lives in the admin content routes.
+// Moderation (hide, restore, pin) lives in the admin content routes.
 // Authors show by name only: never e-mail or phone.
 
 export const router = Router()
@@ -423,71 +423,4 @@ router.delete('/comments/:id', requireMember, async (req, res) => {
   if (comment.authorId !== viewer.id) throw forbidden()
   await prisma.comment.delete({ where: { id: comment.id } })
   res.json({ ok: true })
-})
-
-// ---------- Reports (spec API: POST /api/reports) ----------
-
-const reportSchema = z
-  .object({
-    postId: z.string().trim().max(40).optional(),
-    commentId: z.string().trim().max(40).optional(),
-    messageId: z.string().trim().max(40).optional(),
-    reason: z.string().trim().min(3, 'נא לפרט בקצרה (לפחות 3 תווים)').max(500, 'עד 500 תווים'),
-  })
-  .refine((v) => [v.postId, v.commentId, v.messageId].filter(Boolean).length === 1, { message: 'יש לבחור תוכן אחד לדיווח', path: ['postId'] })
-
-router.post('/reports', requireMember, formRateLimit(10, 10), async (req, res) => {
-  const viewer = viewerOf(res)
-  const body = parseBody(reportSchema, req, res)
-  if (!body) return
-
-  let target: { postId: string } | { commentId: string } | { messageId: string }
-  if (body.messageId) {
-    const message = await prisma.message.findFirst({
-      where: { AND: [{ id: body.messageId, room: roomWhere(viewer) }, visibleMessage(viewer)] },
-      select: { id: true, authorId: true },
-    })
-    if (!message) throw notFound('ההודעה')
-    if (message.authorId === viewer.id) throw new HttpError(400, 'אי אפשר לדווח על תוכן שלך')
-    target = { messageId: message.id }
-  } else if (body.postId) {
-    const post = await readablePost(viewer, body.postId)
-    if (post.authorId === viewer.id) throw new HttpError(400, 'אי אפשר לדווח על תוכן שלך')
-    target = { postId: post.id }
-  } else {
-    const comment = await prisma.comment.findFirst({
-      where: { id: body.commentId, post: { room: roomWhere(viewer) }, ...(viewer.isStaff ? {} : { hiddenAt: null }) },
-      select: { id: true, authorId: true },
-    })
-    if (!comment) throw notFound('התגובה')
-    if (comment.authorId === viewer.id) throw new HttpError(400, 'אי אפשר לדווח על תוכן שלך')
-    target = { commentId: comment.id }
-  }
-
-  // One open report per reporter and target: a repeat is accepted quietly.
-  const open = await prisma.report.findFirst({ where: { reporterId: viewer.id, status: 'OPEN', ...target }, select: { id: true } })
-  if (open) {
-    res.json({ ok: true })
-    return
-  }
-  const report = await prisma.report.create({ data: { reporterId: viewer.id, reason: body.reason, ...target }, select: { id: true } })
-
-  // Tell the moderators (admin and content team), in the app only.
-  const moderators = await prisma.user.findMany({
-    where: { disabledAt: null, roles: { some: { role: { in: ['ADMIN', 'CONTENT'] } } } },
-    select: { id: true },
-    take: 50,
-  })
-  await notifyMany(
-    moderators.map((m) => m.id),
-    (userId) => ({
-      userId,
-      kind: 'community.report',
-      title: 'דיווח חדש בקהילה',
-      body: 'התקבל דיווח על תוכן. אפשר לבדוק אותו במסך הניהול.',
-      link: '/admin/community',
-      dedupeKey: `report:${report.id}:${userId}`,
-    }),
-  )
-  res.status(201).json({ ok: true })
 })
