@@ -28,8 +28,10 @@ import {
   ConfirmDelete,
   memberPath,
   roomIcon,
+  roomIconOf,
   type Author,
   type ChatMessage,
+  type RoomsOut,
   type RoomSummary,
 } from "./parts";
 import "../member/member.css";
@@ -38,12 +40,15 @@ import "./community.css";
 // A room is a live chat in one framed box: rooms | messages with the composer across the bottom | people.
 // A WebSocket pushes new messages at once; polling stays as the safety net (slow while the socket is open).
 
+const MONEY_ROOMS = new Set(["trading", "crypto", "investing", "real-estate"]);
+
 type RoomInfo = {
   id: string;
   slug: string;
   title: string;
   description: string | null;
   isLobby: boolean;
+  category: RoomSummary["category"];
 };
 type Initial = {
   room: RoomInfo;
@@ -121,7 +126,7 @@ function Welcome({ room, isTrading }: { room: RoomInfo; isTrading: boolean }) {
   return (
     <div className="chat__welcome">
       <span className="chat__welcome-icon" aria-hidden="true">
-        <Icon name={roomIcon(room.slug)} size={28} />
+        <Icon name={roomIconOf(room)} size={28} />
       </span>
       <h2>ברוכים הבאים ל{room.title}</h2>
       <p className="muted">
@@ -287,14 +292,16 @@ function Composer({
   );
 }
 
-/** The list of rooms beside the chat (wide screens). */
+/** The list of rooms beside the chat (wide screens): the lobby, then each category's drawer. */
 function RoomList() {
-  const { data } = useApi<{ rooms: RoomSummary[] }>("/rooms");
-  const rooms = data?.rooms ?? [];
-  const sorted = [
-    ...rooms.filter((r) => r.isLobby),
-    ...rooms.filter((r) => !r.isLobby),
-  ];
+  const { data } = useApi<RoomsOut>("/rooms");
+  const loose = (data?.rooms ?? []).filter((r) => !r.category);
+  const link = (r: RoomSummary) => (
+    <NavLink key={r.id} to={`/app/community/${r.slug}`} className="chat__room">
+      <Icon name={roomIconOf(r)} size={18} />
+      <span>{r.title}</span>
+    </NavLink>
+  );
   return (
     <aside className="chat__rooms">
       <Link to="/app/community" className="chat__all">
@@ -302,15 +309,12 @@ function RoomList() {
       </Link>
       <p className="chat__rooms-title">חדרי צ׳אט</p>
       <nav aria-label="חדרי צ׳אט">
-        {sorted.map((r) => (
-          <NavLink
-            key={r.id}
-            to={`/app/community/${r.slug}`}
-            className="chat__room"
-          >
-            <Icon name={roomIcon(r.slug)} size={18} />
-            <span>{r.title}</span>
-          </NavLink>
+        {loose.map(link)}
+        {data?.drawers.map((d) => (
+          <div key={d.slug} className="chat__drawer">
+            <p className="chat__rooms-title">{d.title}</p>
+            {d.rooms.map(link)}
+          </div>
         ))}
       </nav>
     </aside>
@@ -419,7 +423,8 @@ function Room({ slug }: { slug: string }) {
   const lastCount = useRef(0);
 
   const base = `/rooms/${encodeURIComponent(slug)}/messages`;
-  const isTrading = slug === "trading";
+  // Money rooms show the no-signals rules.
+  const isTrading = MONEY_ROOMS.has(room?.category?.slug ?? slug);
 
   const scrollToEnd = useCallback((smooth = false) => {
     const el = listRef.current;
@@ -707,7 +712,7 @@ function Room({ slug }: { slug: string }) {
               <Icon name="chevronRight" size={22} />
             </Link>
             <span className="chat__head-icon" aria-hidden="true">
-              <Icon name={roomIcon(slug)} size={20} />
+              <Icon name={room ? roomIconOf(room) : roomIcon(slug)} size={20} />
             </span>
             <div className="chat__head-text">
               {room ? (

@@ -1102,6 +1102,83 @@ for (const action of ['pin', 'unpin'] as const) {
   })
 }
 
+// ---------------------------------------------------------------------------------------------
+// Chat rooms: one drawer per course category; the admin opens rooms inside each drawer
+// ---------------------------------------------------------------------------------------------
+
+const roomEditors = requireRole('ADMIN', 'CONTENT')
+const roomFields = {
+  title: z.string().trim().min(2, 'לפחות 2 תווים').max(60, 'עד 60 תווים'),
+  description: z
+    .string()
+    .trim()
+    .max(240, 'עד 240 תווים')
+    .transform((v) => v || null)
+    .nullable(),
+}
+const roomCreateSchema = z.object({ categoryId: z.string().min(1).max(40), ...roomFields, description: roomFields.description.optional() })
+const roomPatchSchema = z.object({ ...roomFields, order: z.number().int().min(0).max(10_000) }).partial()
+
+router.get('/rooms', roomEditors, async (_req, res) => {
+  const [categories, rooms] = await Promise.all([
+    prisma.category.findMany({ orderBy: [{ order: 'asc' }, { createdAt: 'asc' }], take: 60, select: { id: true, slug: true, title: true, icon: true } }),
+    prisma.room.findMany({
+      where: { trackId: null },
+      orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
+      take: 500,
+      select: { id: true, slug: true, title: true, description: true, order: true, categoryId: true, _count: { select: { messages: true } } },
+    }),
+  ])
+  const out = (r: (typeof rooms)[number]) => ({ id: r.id, slug: r.slug, title: r.title, description: r.description, order: r.order, messageCount: r._count.messages })
+  res.json({
+    lobby: rooms.filter((r) => !r.categoryId).map(out),
+    drawers: categories.map((c) => ({ ...c, rooms: rooms.filter((r) => r.categoryId === c.id).map(out) })),
+  })
+})
+
+router.post('/rooms', roomEditors, async (req, res) => {
+  const body = parseBody(roomCreateSchema, req, res)
+  if (!body) return
+  const category = await prisma.category.findUnique({ where: { id: body.categoryId }, select: { id: true, slug: true } })
+  if (!category) throw new HttpError(400, 'הקטגוריה לא נמצאה', { categoryId: 'הקטגוריה לא נמצאה' })
+  const last = await prisma.room.findFirst({ where: { categoryId: category.id }, orderBy: { order: 'desc' }, select: { order: true } })
+  const room = await prisma.room.create({
+    data: {
+      // Hebrew titles make poor addresses: the slug is the category plus a short random part.
+      slug: `${category.slug}-${randomBytes(3).toString('hex')}`,
+      title: body.title,
+      description: body.description ?? null,
+      categoryId: category.id,
+      order: (last?.order ?? 0) + 1,
+    },
+    select: { id: true, slug: true },
+  })
+  await audit(req, res, 'room.create', 'Room', room.id, { slug: room.slug, categoryId: category.id })
+  res.status(201).json({ room })
+})
+
+router.patch('/rooms/:id', roomEditors, async (req, res) => {
+  const id = param(req, 'id')
+  const body = parseBody(roomPatchSchema, req, res)
+  if (!body) return
+  const found = await prisma.room.findUnique({ where: { id }, select: { id: true } })
+  if (!found) throw notFound('החדר')
+  await prisma.room.update({ where: { id }, data: body })
+  await audit(req, res, 'room.update', 'Room', id, { fields: Object.keys(body) })
+  res.json({ ok: true })
+})
+
+router.delete('/rooms/:id', roomEditors, async (req, res) => {
+  const id = param(req, 'id')
+  const room = await prisma.room.findUnique({ where: { id }, select: { id: true, slug: true, categoryId: true, trackId: true } })
+  if (!room) throw notFound('החדר')
+  // The lobby holds the posts feed; it stays.
+  if (!room.categoryId && !room.trackId) throw new HttpError(409, 'אי אפשר למחוק את הלובי')
+  await prisma.room.delete({ where: { id } })
+  await audit(req, res, 'room.delete', 'Room', id, { slug: room.slug })
+  res.json({ ok: true })
+})
+
 router.get('/posts/recent', moderators, async (req, res) => {
   const { room } = parseQuery(z.object({ room: z.string().max(60).optional() }), req)
   const [posts, rooms] = await Promise.all([

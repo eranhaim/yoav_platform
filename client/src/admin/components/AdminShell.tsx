@@ -41,6 +41,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { to: '/admin/events', label: 'שיעורים חיים', icon: 'video' },
       { to: '/admin/articles', label: 'מאמרים', icon: 'file', roles: ['ADMIN', 'CONTENT'] },
       { to: '/admin/instructors', label: 'מדריכים', icon: 'star', roles: ['ADMIN', 'CONTENT'] },
+      { to: '/admin/rooms', label: 'חדרי צ׳אט', icon: 'hash', roles: ['ADMIN', 'CONTENT'] },
       { to: '/admin/community', label: 'קהילה ודיווחים', icon: 'chat', roles: ['ADMIN', 'CONTENT', 'SUPPORT'] },
     ],
   },

@@ -40,10 +40,14 @@ export function roomWhere(viewer: Viewer): Prisma.RoomWhereInput {
   }
 }
 
+/** The lobby: the one room with no track and no category. New posts go there. */
+export const LOBBY_WHERE = { trackId: null, categoryId: null } satisfies Prisma.RoomWhereInput
+const isLobbyRoom = (r: { trackId: string | null; categoryId: string | null }) => r.trackId === null && r.categoryId === null
+
 export async function findRoom(viewer: Viewer, slug: string) {
   const room = await prisma.room.findFirst({
     where: { AND: [{ slug }, roomWhere(viewer)] },
-    select: { id: true, slug: true, title: true, description: true, trackId: true },
+    select: { id: true, slug: true, title: true, description: true, trackId: true, categoryId: true, category: { select: { slug: true, title: true, icon: true } } },
   })
   if (!room) throw notFound('החדר')
   return room
@@ -127,14 +131,16 @@ router.get('/rooms', requireMember, async (_req, res) => {
   const rooms = await prisma.room.findMany({
     where: roomWhere(viewer),
     orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
-    take: 50,
+    take: 300,
     select: {
       id: true,
       slug: true,
       title: true,
       description: true,
       trackId: true,
+      categoryId: true,
       track: { select: { slug: true, title: true } },
+      category: { select: { id: true, slug: true, title: true, icon: true, order: true } },
       _count: { select: { messages: { where: { deletedAt: null, hiddenAt: null } } } },
     },
   })
@@ -154,14 +160,25 @@ router.get('/rooms', requireMember, async (_req, res) => {
       slug: r.slug,
       title: r.title,
       description: r.description,
-      isLobby: r.trackId === null,
+      isLobby: isLobbyRoom(r),
       track: r.track,
+      category: r.category ? { slug: r.category.slug, title: r.category.title, icon: r.category.icon } : null,
       messageCount: r._count.messages,
       lastActivityAt: lastByRoom.get(r.id) ?? null,
+      categoryOrder: r.category?.order ?? -1,
     }))
-    // The lobby first, then the track rooms in their order.
-    .sort((a, b) => Number(b.isLobby) - Number(a.isLobby))
-  res.json({ rooms: out })
+    // The lobby first, then the rooms with no drawer, then each category's drawer in the category order.
+    .sort((a, b) => Number(b.isLobby) - Number(a.isLobby) || a.categoryOrder - b.categoryOrder)
+    .map(({ categoryOrder: _order, ...r }) => r)
+  // One drawer per category that has rooms, in the category order.
+  const drawers: { slug: string; title: string; icon: string; rooms: typeof out }[] = []
+  for (const r of out) {
+    if (!r.category) continue
+    const last = drawers.at(-1)
+    if (last?.slug === r.category.slug) last.rooms.push(r)
+    else drawers.push({ ...r.category, rooms: [r] })
+  }
+  res.json({ rooms: out, drawers })
 })
 
 // ---------- Chat messages ----------
@@ -241,7 +258,7 @@ router.get('/rooms/:slug/messages', requireMember, async (req, res) => {
     select: messageSelect,
   })
   res.json({
-    room: { id: room.id, slug: room.slug, title: room.title, description: room.description, isLobby: room.trackId === null },
+    room: { id: room.id, slug: room.slug, title: room.title, description: room.description, isLobby: isLobbyRoom(room), category: room.category },
     // Oldest first, as a chat reads.
     messages: rows.slice(0, CHAT_PAGE).reverse().map((m) => messageOut(m, viewer)),
     hasMore: rows.length > CHAT_PAGE,
@@ -409,7 +426,7 @@ router.post('/posts', requireMember, formRateLimit(10, 10), async (req, res) => 
   if (!body) return
   const mediaIds = [...new Set(body.mediaIds)]
   // New posts belong to the general lobby room.
-  const lobby = await prisma.room.findFirst({ where: { trackId: null }, orderBy: [{ order: 'asc' }, { createdAt: 'asc' }], select: { id: true } })
+  const lobby = await prisma.room.findFirst({ where: LOBBY_WHERE, orderBy: [{ order: 'asc' }, { createdAt: 'asc' }], select: { id: true } })
   if (!lobby) throw new HttpError(409, 'הקהילה עוד לא נפתחה')
   const media = mediaIds.length
     ? await prisma.postMedia.findMany({
@@ -476,7 +493,7 @@ router.get('/members/:id', requireMember, async (req, res) => {
 async function readablePost(viewer: Viewer, id: string) {
   const post = await prisma.post.findFirst({
     where: { id, room: roomWhere(viewer), ...(viewer.isStaff ? {} : { hiddenAt: null }) },
-    select: { ...postSelect(viewer), room: { select: { slug: true, title: true, trackId: true } } },
+    select: { ...postSelect(viewer), room: { select: { slug: true, title: true, trackId: true, categoryId: true } } },
   })
   if (!post) throw notFound('הפוסט')
   return post
@@ -494,7 +511,7 @@ router.get('/posts/:id', requireMember, async (req, res) => {
   res.json({
     post: {
       ...postOut(post, viewer),
-      room: { slug: post.room.slug, title: post.room.title, isLobby: post.room.trackId === null },
+      room: { slug: post.room.slug, title: post.room.title, isLobby: isLobbyRoom(post.room) },
     },
     comments: comments.slice(0, MAX_COMMENTS).map((c) => ({
       id: c.id,

@@ -4,7 +4,8 @@ import { formatNumber, formatRelative } from '../lib/format'
 import { useApi } from '../lib/useApi'
 import { Icon, type IconName } from '../ui/Icon'
 import { Empty, LoadError } from '../ui/kit'
-import { roomIcon, usePostFeed, type FeedPage, type RoomSummary } from './parts'
+import { categoryIcon } from '../browse/Tiles'
+import { roomIconOf, usePostFeed, type FeedPage, type RoomDrawer, type RoomsOut, type RoomSummary } from './parts'
 import { PostComposer, PostList, PostSkeletons } from './posts'
 import '../member/member.css'
 import './community.css'
@@ -24,7 +25,7 @@ function RoomRow({ room }: { room: RoomSummary }) {
   return (
     <Link to={`/app/community/${room.slug}`} className={`roomrow${room.isLobby ? ' roomrow--lobby' : ''}`}>
       <span className="roomrow__icon" aria-hidden="true">
-        <Icon name={roomIcon(room.slug)} size={20} />
+        <Icon name={roomIconOf(room)} size={20} />
       </span>
       <span className="roomrow__main">
         <b>{room.title}</b>
@@ -44,10 +45,39 @@ function RoomRow({ room }: { room: RoomSummary }) {
   )
 }
 
+/** One course category's drawer: closed it shows the room count and the last activity. */
+function Drawer({ drawer }: { drawer: RoomDrawer }) {
+  const messages = drawer.rooms.reduce((n, r) => n + r.messageCount, 0)
+  const last = drawer.rooms.reduce<string | null>((a, r) => (r.lastActivityAt && (!a || r.lastActivityAt > a) ? r.lastActivityAt : a), null)
+  return (
+    <details className="drawer">
+      <summary className="drawer__head">
+        <span className="drawer__icon" aria-hidden="true">
+          <Icon name={categoryIcon(drawer.icon)} size={20} />
+        </span>
+        <span className="roomrow__main">
+          <b>{drawer.title}</b>
+          <small>
+            <span className="num">{formatNumber(drawer.rooms.length)}</span> {drawer.rooms.length === 1 ? 'חדר' : 'חדרים'}
+            {messages > 0 && last ? ` · פעילות ${formatRelative(last)}` : ''}
+          </small>
+        </span>
+        <Icon name="chevronDown" size={18} className="drawer__caret" />
+      </summary>
+      <nav className="rooms drawer__rooms" aria-label={`חדרי ${drawer.title}`}>
+        {drawer.rooms.map((room) => (
+          <RoomRow key={room.id} room={room} />
+        ))}
+      </nav>
+    </details>
+  )
+}
+
 function Rooms() {
-  const { data, error, loading, reload } = useApi<{ rooms: RoomSummary[] }>('/rooms')
-  const rooms = data?.rooms ?? []
-  const sorted = [...rooms.filter((r) => r.isLobby), ...rooms.filter((r) => !r.isLobby)]
+  const { data, error, loading, reload } = useApi<RoomsOut>('/rooms')
+  // The lobby (and any room with no drawer) on top; then a drawer per course category.
+  const loose = (data?.rooms ?? []).filter((r) => !r.category)
+  const drawers = data?.drawers ?? []
   return (
     <section className="comm__pane" aria-label="חדרי צ׳אט">
       {loading && !data ? (
@@ -58,14 +88,25 @@ function Rooms() {
         </div>
       ) : error ? (
         <LoadError message={error} onRetry={reload} />
-      ) : sorted.length === 0 ? (
-        <p className="muted">עוד אין חדרים פתוחים. החדרים ייפתחו יחד עם המסלולים.</p>
+      ) : loose.length + drawers.length === 0 ? (
+        <p className="muted">עוד אין חדרים פתוחים.</p>
       ) : (
-        <nav className="rooms" aria-label="חדרי צ׳אט">
-          {sorted.map((room) => (
-            <RoomRow key={room.id} room={room} />
-          ))}
-        </nav>
+        <>
+          {loose.length > 0 && (
+            <nav className="rooms" aria-label="חדרי צ׳אט כלליים">
+              {loose.map((room) => (
+                <RoomRow key={room.id} room={room} />
+              ))}
+            </nav>
+          )}
+          {drawers.length > 0 && (
+            <div className="drawers" aria-label="חדרים לפי קטגוריה">
+              {drawers.map((d) => (
+                <Drawer key={d.slug} drawer={d} />
+              ))}
+            </div>
+          )}
+        </>
       )}
       <p className="comm__rules">
         <Icon name="shield" size={18} />

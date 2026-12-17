@@ -4,6 +4,7 @@ import { api, ApiError, errorMessage } from "../lib/api";
 import { formatDateTime, formatRelative } from "../lib/format";
 import { Icon, type IconName } from "../ui/Icon";
 import { Badge, Modal, useToast } from "../ui/kit";
+import { categoryIcon } from "../browse/Tiles";
 
 // Shared pieces of the community screens: types, the author line, the feed loader, the delete dialog.
 
@@ -73,9 +74,14 @@ export type RoomSummary = {
   description: string | null;
   isLobby: boolean;
   track: { slug: string; title: string } | null;
+  category: { slug: string; title: string; icon: string } | null;
   messageCount: number;
   lastActivityAt: string | null;
 };
+
+/** A course category's drawer of chat rooms. */
+export type RoomDrawer = { slug: string; title: string; icon: string; rooms: RoomSummary[] };
+export type RoomsOut = { rooms: RoomSummary[]; drawers: RoomDrawer[] };
 
 /** A member's page: their name and their posts. */
 export const memberPath = (id: string) =>
@@ -88,6 +94,9 @@ const ROOM_ICON: Record<string, IconName> = {
   investing: "target",
 };
 export const roomIcon = (slug: string): IconName => ROOM_ICON[slug] ?? "chat";
+/** A room in a drawer shows its category's icon. */
+export const roomIconOf = (room: Pick<RoomSummary, "slug" | "category">): IconName =>
+  room.category ? categoryIcon(room.category.icon) : roomIcon(room.slug);
 
 const BADGE_LABEL = {
   TEAM: "צוות",

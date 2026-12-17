@@ -138,6 +138,64 @@
 .roomrow__go {
   color: var(--text-3);
 }
+/* A drawer per course category: closed it is one row; open it lists its rooms, set in a little. */
+.drawers {
+  display: grid;
+  gap: 2px;
+  margin-top: 14px;
+}
+.drawer {
+  background: var(--surface);
+}
+.drawer__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  cursor: pointer;
+  list-style: none;
+  transition: background 0.15s;
+}
+.drawer__head::-webkit-details-marker {
+  display: none;
+}
+.drawer__head:hover {
+  background: var(--surface-2);
+}
+.drawer__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+.drawer__caret {
+  color: var(--text-3);
+  transition: transform 0.2s;
+}
+.drawer[open] .drawer__caret {
+  transform: rotate(180deg);
+}
+.drawer[open] .drawer__head {
+  border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+}
+.drawer__rooms .roomrow {
+  padding-inline-start: 28px;
+  background: var(--surface-2);
+}
+.drawer__rooms .roomrow:hover {
+  background: #2e2e2e;
+}
+.drawer__rooms .roomrow__icon {
+  width: 36px;
+  height: 36px;
+}
+.chat__drawer .chat__rooms-title {
+  padding-top: 18px;
+}
 .comm__rules {
   display: flex;
   gap: 10px;

@@ -7,6 +7,8 @@ import { env } from './env.ts'
 // No instructor names, syllabi or times are invented: placeholders say what is still missing.
 
 const LAUNCH_AT = new Date('2026-12-28T18:00:00Z') // 20:00 Israel time
+/** Categories whose rooms carry the no-signals rule in their description. */
+const FINANCE_CATEGORIES = new Set(['crypto', 'trading', 'investing', 'real-estate'])
 
 const TRACKS = [
   {
@@ -57,20 +59,6 @@ async function main(): Promise<void> {
       create: { ...t, order: i, status: demo ? demoStatus : 'DRAFT' },
       update: {},
     })
-    await prisma.room.upsert({
-      where: { slug: t.slug },
-      create: {
-        slug: t.slug,
-        title: `חדר ${t.title}`,
-        trackId: track.id,
-        order: i + 1,
-        description:
-          t.slug === 'trading'
-            ? 'חדר לניתוחים ולמידה בלבד. אין כאן איתותים, המלצות קנייה או מכירה, או ניהול כספים.'
-            : `שאלות ודיונים על מסלול ה${t.title}.`,
-      },
-      update: {},
-    })
     if (demo && (await prisma.module.count({ where: { trackId: track.id } })) === 0) {
       await prisma.module.create({
         data: {
@@ -94,6 +82,7 @@ async function main(): Promise<void> {
     create: { slug: 'general', title: 'הלובי', description: 'החדר הכללי של המועדון: היכרות, שאלות ושיתופים.', order: 0 },
     update: {},
   })
+  await seedRoomDrawers()
 
   if ((await prisma.instructorProfile.count()) === 0) {
     await prisma.instructorProfile.create({
@@ -116,3 +105,28 @@ main()
     process.exitCode = 1
   })
   .finally(() => prisma.$disconnect())
+
+/** Chat rooms sit in drawers, one drawer per course category. Rooms of single tracks are gone:
+ *  empty ones are removed, and each category gets a first room once (then the admin opens more). */
+async function seedRoomDrawers(): Promise<void> {
+  const gone = await prisma.room.deleteMany({ where: { trackId: { not: null }, messages: { none: {} }, posts: { none: {} } } })
+  if (gone.count) console.log(`seed: removed ${gone.count} empty track rooms`)
+  if (await prisma.room.count({ where: { categoryId: { not: null } } })) return
+  const categories = await prisma.category.findMany({ orderBy: [{ order: 'asc' }, { createdAt: 'asc' }], select: { id: true, slug: true, title: true } })
+  for (const c of categories) {
+    await prisma.room.upsert({
+      where: { slug: `${c.slug}-room` },
+      create: {
+        slug: `${c.slug}-room`,
+        title: `חדר ${c.title}`,
+        categoryId: c.id,
+        description: FINANCE_CATEGORIES.has(c.slug)
+          ? 'חדר לניתוחים ולמידה בלבד. אין כאן איתותים, המלצות קנייה או מכירה, או ניהול כספים.'
+          : `שאלות ודיונים על ${c.title}.`,
+      },
+      update: {},
+    })
+  }
+  if (categories.length) console.log(`seed: opened ${categories.length} room drawers`)
+}
+

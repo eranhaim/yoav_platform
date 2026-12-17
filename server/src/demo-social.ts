@@ -218,7 +218,7 @@ async function addProducts(dir: string): Promise<void> {
 async function seed(dir: string): Promise<void> {
   if (!storageEnabled) throw new Error('Storage is not configured.')
   if (await prisma.user.count({ where: demoWhere })) throw new Error('Demo members exist already. Run "remove" first.')
-  const lobby = await prisma.room.findFirst({ where: { trackId: null }, orderBy: [{ order: 'asc' }, { createdAt: 'asc' }], select: { id: true } })
+  const lobby = await prisma.room.findFirst({ where: { trackId: null, categoryId: null }, orderBy: [{ order: 'asc' }, { createdAt: 'asc' }], select: { id: true } })
   if (!lobby) throw new Error('No community room.')
 
   const now = Date.now()

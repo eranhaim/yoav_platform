@@ -808,6 +808,37 @@
   gap: 8px;
 }
 
+/* ---------- Chat room drawers ---------- */
+
+.cms-drawers {
+  --gap: 14px;
+}
+.cms-drawer {
+  display: grid;
+  gap: 4px;
+}
+.cms-drawer__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+.cms-drawer__head .tiny {
+  flex: 1;
+}
+.cms-roomline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+}
+.cms-roomline__main {
+  --gap: 2px;
+  color: var(--text);
+}
+
 /* ---------- Mentoring queue ---------- */
 
 .cms-queue__row {

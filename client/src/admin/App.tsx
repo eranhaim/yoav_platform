@@ -28,6 +28,7 @@ const MentoringQueuePage = lazy(() => import('./content/MentoringQueuePage'))
 const ArticlesAdminPage = lazy(() => import('./content/ArticlesAdminPage'))
 const ArticleEditPage = lazy(() => import('./content/ArticleEditPage'))
 const ReelsAdminPage = lazy(() => import('./content/ReelsAdminPage'))
+const RoomsAdminPage = lazy(() => import('./content/RoomsAdminPage'))
 
 /** The team starts on the dashboard. Instructors and creators start in their studio: the dashboard is for staff. */
 function AdminHome() {
@@ -75,6 +76,7 @@ export default function App() {
                 <Route path="instructors" element={<InstructorsPage />} />
                 <Route path="events" element={<EventsAdminPage />} />
                 <Route path="community" element={<ModerationPage />} />
+                <Route path="rooms" element={<RoomsAdminPage />} />
                 <Route path="mentoring" element={<MentoringQueuePage />} />
                 <Route path="articles" element={<ArticlesAdminPage />} />
                 <Route path="articles/:id" element={<ArticleEditPage />} />
