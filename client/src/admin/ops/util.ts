@@ -108,9 +108,6 @@ export const CONSENT_LABEL: Record<string, string> = {
 }
 
 export const AUDIT_ACTION_LABEL: Record<string, string> = {
-  // The first two are for older entries: the waitlist and the launch control are gone.
-  'leads.export': 'ייצוא רשימת ההמתנה',
-  'launch.update': 'עדכון מצב ההשקה',
   'settings.update': 'עדכון מחיר ומנוי',
   'member.view': 'צפייה בכרטיס מנוי',
   'member.disable': 'חסימת חשבון',
@@ -124,10 +121,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
 
 export const ENTITY_LABEL: Record<string, string> = {
   User: 'משתמש',
-  WaitlistLead: 'רשימת המתנה (ישן)',
   Subscription: 'מנוי',
   CancellationRequest: 'בקשת ביטול',
-  LaunchSettings: 'הגדרות השקה (ישן)',
   ClubSettings: 'מחיר ומנוי',
   Track: 'מסלול',
   Module: 'פרק',

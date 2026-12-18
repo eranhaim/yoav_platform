@@ -3,11 +3,11 @@ import { prisma } from '../db.ts'
 import { hashPassword } from '../auth/password.ts'
 import { TERMS_VERSION } from '../routes/auth.ts'
 
-// Test members for friends who try the club before launch.
+// Test members for friends who try the club.
 // Each one gets an active subscription (provider "tester", price 0) for 30 days.
 // The e-mail addresses use example.com: no real person gets our mail.
 // Run: node dist/scripts/testers.js [count]   Remove all: node dist/scripts/testers.js --remove
-// Remove them before launch.
+// Remove them when the test ends.
 
 const DOMAIN = 'example.com'
 const PREFIX = 'tester'

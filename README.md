@@ -45,7 +45,7 @@ docker compose up -d --build
 
 ## Product rules (from the spec)
 
-- No pre-launch flow: anyone can make an account, subscribe and use the club. Roles are member, admin and creator.
+- Anyone can make an account, subscribe and use the club. Roles are member, admin and creator.
 - The monthly price and the cancel policy are set by an admin at `/admin/settings` (audited).
 - One renewing plan. Billing goes through a provider adapter; webhooks are verified, idempotent and safe out of order.
   `BILLING_PROVIDER=test` is a sandbox with no real money and no card fields.

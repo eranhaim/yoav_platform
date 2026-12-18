@@ -9,7 +9,7 @@ import { deleteObject, getObjectBytes, putObject, storageEnabled } from './stora
 import { bunnyEnabled, createVideo, uploadVideo } from './video/bunny.ts'
 
 // Demo members for the community, so the team sees the feed, the profiles, likes and comments
-// with content before launch. Run in the api container:
+// with content before real members post. Run in the api container:
 //   node dist/demo-social.js seed <folder with the demo images>
 //   node dist/demo-social.js remove
 //   node dist/demo-social.js products <folder>   (adds only the market products, to demo members seeded before the market)

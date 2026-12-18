@@ -2,7 +2,7 @@ import { prisma } from '../db.ts'
 
 // A demo catalog for presentations: categories, instructors and courses that look like the real thing.
 // Every row it makes has demo = true. The names are invented and the portraits are stock photos, so
-// all of it must go before the launch:
+// remove all of it when the real catalog is in:
 //
 //   node dist/scripts/demo.js            create (or refresh) the demo catalog
 //   node dist/scripts/demo.js --remove   delete every demo row
@@ -126,7 +126,7 @@ async function create(): Promise<void> {
         data: {
           displayName: name,
           headline: titles.get(category),
-          bio: 'פרופיל לדוגמה. הפרטים יוחלפו בפרטי המדריך לפני ההשקה.',
+          bio: 'פרופיל לדוגמה. הפרטים יוחלפו בפרטי המדריך.',
           photoUrl: photo(photoId),
           published: true,
           demo: true,
@@ -139,7 +139,7 @@ async function create(): Promise<void> {
         slug,
         title,
         subtitle,
-        description: `${subtitle}. קורס לדוגמה: התוכן והסילבוס יוחלפו לפני ההשקה.`,
+        description: `${subtitle}. קורס לדוגמה: התוכן והסילבוס יוחלפו.`,
         status: 'PUBLISHED',
         order: 100 + i,
         demo: true,

@@ -228,8 +228,6 @@ model ClubSettings {
   cancelPolicy String   @default("END_OF_PERIOD")
   updatedAt    DateTime @updatedAt
   updatedById  String?
-
-  @@map("LaunchSettings")
 }
 
 model InstructorProfile {
