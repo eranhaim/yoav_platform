@@ -604,13 +604,43 @@
   background: rgba(224, 181, 83, 0.12);
   color: var(--accent);
 }
+/* the price, big, under the title */
+.hp-dev__price {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: var(--r-lg);
+  background: linear-gradient(120deg, rgba(224, 181, 83, 0.16), rgba(224, 181, 83, 0.04));
+  border: 1px solid rgba(224, 181, 83, 0.35);
+}
+.hp-dev__price strong {
+  font-size: clamp(2.2rem, 4vw, 2.9rem);
+  font-weight: 900;
+  line-height: 1;
+  color: var(--accent);
+}
+.hp-dev__price span {
+  color: var(--text-2);
+  font-size: 0.98rem;
+  line-height: 1.45;
+}
+.hp-dev__cta {
+  margin-block-start: 4px;
+}
+/* three screens: the laptop in the middle, a tablet on one side and a phone on the other */
 .hp-dev__scene {
   position: relative;
+  justify-self: stretch;
+  width: 100%;
+  max-width: 680px;
   perspective: 1600px;
-  padding-block-end: 30px;
-  max-width: 640px;
+  padding-block: 10px 70px;
 }
 .hp-laptop {
+  width: 80%;
+  margin-inline: auto;
   transform: rotateY(14deg) rotateX(6deg);
   transform-style: preserve-3d;
   transition: transform 0.9s var(--ease);
@@ -687,12 +717,60 @@
   background: linear-gradient(#3a3a3a, #1a1a1a);
   box-shadow: 0 30px 40px -10px rgba(0, 0, 0, 0.7);
 }
+.hp-tablet {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: 0;
+  inset-block-end: 0;
+  width: 31%;
+  transform: rotateY(16deg) translateY(30px);
+  transition: transform 1s var(--ease) 0.1s;
+}
+.hp-dev__scene.is-in .hp-tablet,
+.still .hp-tablet {
+  transform: rotateY(6deg);
+}
+.hp-tablet__screen {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  align-content: start;
+  aspect-ratio: 3 / 4;
+  padding: 8px;
+  border-radius: 16px;
+  border: 8px solid #1b1b1b;
+  background: #0d0d0d;
+  box-shadow: 0 0 0 1px #333, var(--shadow-3);
+  overflow: hidden;
+}
+.hp-tablet__top {
+  grid-column: 1 / -1;
+  height: 10px;
+  margin-block-end: 2px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--accent) 0 22%, #222 22%);
+}
+.hp-tablet__card {
+  display: block;
+  aspect-ratio: 3 / 4;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.hp-tablet__card img,
+.hp-tablet__card .cover,
+.hp-tablet__card .cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .hp-phone {
   position: absolute;
-  inset-inline-end: -4%;
+  z-index: 2;
+  inset-inline-end: 2%;
   inset-block-end: 0;
-  width: 26%;
-  min-width: 120px;
+  width: 19%;
+  min-width: 90px;
   transform: rotateY(-18deg) translateY(30px);
   transition: transform 1s var(--ease) 0.15s;
 }
@@ -947,7 +1025,7 @@
   }
   .hp-dev__scene {
     justify-self: center;
-    width: min(560px, 92%);
+    width: min(600px, 100%);
   }
 }
 @media (max-width: 880px) {

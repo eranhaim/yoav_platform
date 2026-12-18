@@ -206,14 +206,26 @@ function HowItWorks() {
   )
 }
 
-/** What the membership includes, next to a laptop and a phone that show the club. */
-function Devices({ tracks }: { tracks: CatalogTrack[] }) {
-  const shown = byTeacher(tracks, 4)
+/** What the membership includes and its price, next to a laptop, a tablet and a phone that show the club. */
+function Devices({ tracks, price, cta }: { tracks: CatalogTrack[]; price: string | null; cta: Cta }) {
+  const shown = byTeacher(tracks, 8)
+  const at = (i: number) => shown[i % Math.max(1, shown.length)]
   const main = shown[0]
   return (
     <section className="land__band hp-dev" id="included">
       <div className="hp-dev__text">
-        <h2 className="land__h2 reveal">מנוי אחד. כל המועדון.</h2>
+        <p className="land__eyebrow reveal">מה מקבלים במנוי</p>
+        <h2 className="land__h2 reveal">תוכן של מיטב המומחים. קהילה של אנשי עסקים. מנוי אחד.</h2>
+        {price && (
+          <p className="hp-dev__price reveal">
+            <strong className="num">{price}</strong>
+            <span>
+              לחודש, על הכול.
+              <br />
+              בלי התחייבות ובלי תוספות.
+            </span>
+          </p>
+        )}
         <ul className="hp-dev__list">
           {INCLUDED.map((f, i) => (
             <li key={f.title} className="reveal" style={{ '--d': `${i * 0.08}s` } as CSSProperties}>
@@ -227,6 +239,9 @@ function Devices({ tracks }: { tracks: CatalogTrack[] }) {
             </li>
           ))}
         </ul>
+        <div className="hp-dev__cta reveal">
+          <CtaButton cta={cta} />
+        </div>
       </div>
       <div className="hp-dev__scene reveal" aria-hidden="true">
         <div className="hp-laptop">
@@ -242,14 +257,26 @@ function Devices({ tracks }: { tracks: CatalogTrack[] }) {
           </div>
           <div className="hp-laptop__base" />
         </div>
+        <div className="hp-tablet">
+          <div className="hp-tablet__screen">
+            <span className="hp-tablet__top" />
+            {shown.length > 0 &&
+              [1, 2, 3, 4].map((i) => (
+                <span key={i} className="hp-tablet__card">
+                  <Face t={at(i)} w={300} h={220} />
+                </span>
+              ))}
+          </div>
+        </div>
         <div className="hp-phone">
           <div className="hp-phone__screen">
             <span className="hp-phone__notch" />
-            {shown.slice(1, 4).map((t) => (
-              <span key={t.id} className="hp-phone__card">
-                <Face t={t} w={300} h={180} />
-              </span>
-            ))}
+            {shown.length > 0 &&
+              [5, 6, 7].map((i) => (
+                <span key={i} className="hp-phone__card">
+                  <Face t={at(i)} w={300} h={180} />
+                </span>
+              ))}
           </div>
         </div>
       </div>
@@ -352,10 +379,10 @@ function TeacherWall({ tracks }: { tracks: CatalogTrack[] }) {
 }
 
 const INCLUDED: { icon: IconName; title: string; text: string }[] = [
-  { icon: 'grid', title: 'כל הקורסים', text: 'גישה מלאה לכל הקטגוריות. כל קורס חדש פתוח לכם מיד, בלי תוספת תשלום.' },
-  { icon: 'live', title: 'שיעור חי בכל שבוע', text: 'מפגש זום שבועי ללמידה, לשאלות ולניתוח. המועדים בלוח השיעורים.' },
-  { icon: 'chat', title: 'קהילה סגורה', text: 'לובי כללי וחדר לכל נושא. שואלים, משתפים ולומדים יחד.' },
-  { icon: 'video', title: 'בכל מסך', text: 'בטלפון, בטאבלט ובמחשב. הנגן זוכר איפה עצרתם.' },
+  { icon: 'grid', title: 'כל הקורסים, בלי הגבלה', text: 'קורסים מעשיים בכסף, השקעות ועסקים, מאנשים שעושים את זה בעצמם. כל קורס חדש נפתח לכם מיד.' },
+  { icon: 'live', title: 'שיעור חי בכל שבוע', text: 'שואלים את המומחים ישירות, בזמן אמת. ניתוחים, תשובות ודוגמאות מהשטח.' },
+  { icon: 'users', title: 'קהילה של אנשי עסקים', text: 'יזמים, משקיעים ובעלי עסקים במקום אחד. מתחברים, מוצאים שותפים ומקדמים עסקים יחד.' },
+  { icon: 'video', title: 'בכל מסך, בכל מקום', text: 'במחשב, בטאבלט או בטלפון. ממשיכים בדיוק מהמקום שבו עצרתם.' },
 ]
 
 function faq(price: string | null) {
@@ -449,7 +476,7 @@ export default function Landing() {
         {tracks.length > 0 && <Explorer categories={categories} tracks={tracks} to={next} />}
         {featured && <Spotlight t={featured} to={next} />}
         <HowItWorks />
-        <Devices tracks={newest} />
+        <Devices tracks={newest} price={price} cta={cta} />
         <Community categories={categories} tracks={tracks} />
 
         <section className="land__band" id="simulator">
