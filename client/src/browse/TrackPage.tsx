@@ -41,7 +41,7 @@ function Episode({ lesson, n, slug, cover }: { lesson: TrackLesson; n: number; s
             {!lesson.hasVideo && <span>הווידאו בדרך</span>}
           </span>
         </span>
-        <span className="ep__time num">{minutesLabel(lesson.durationSec)}</span>
+        <span className="ep__time">{minutesLabel(lesson.durationSec)}</span>
       </Link>
     </li>
   )

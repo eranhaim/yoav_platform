@@ -1,17 +1,16 @@
 import { useEffect, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { isNew, type EventsData, type TodayData, type TrackListItem, type TracksData } from '../lib/learn'
-import { eventPhase, useNow } from '../lib/time'
+import { type TodayData, type TrackListItem, type TracksData } from '../lib/learn'
 import { useApi } from '../lib/useApi'
 import { ScreenMessage } from '../ui/bits'
 import { Cover, photo } from '../ui/Cover'
 import { Icon } from '../ui/Icon'
-import { CourseCard, EventCard, LessonCard, Row, courseMeta } from './Row'
+import { CourseCard, courseMeta } from './Row'
 import { categoryIcon } from './Tiles'
 import './browse.css'
 
-// The member home: the categories at the side, and beside them either the featured course
-// with shelves of courses, or (with ?c=<category>) the grid of one category.
+// The member home: the categories at the side, and beside them the featured course and one
+// grid of all the courses, or (with ?c=<category>) the grid of one category.
 
 /** The featured course: the one the club starts with, else the newest. */
 function pickFeature(today: TodayData | null, tracks: TrackListItem[]): TrackListItem | null {
@@ -57,13 +56,14 @@ function Feature({ t }: { t: TrackListItem }) {
   )
 }
 
-function Side({ categories, current }: { categories: TracksData['categories']; current: string }) {
+function Side({ categories, current, total }: { categories: TracksData['categories']; current: string; total: number }) {
   return (
     <aside className="mside" aria-label="קטגוריות">
       <nav className="mside__list">
         <Link to="/app" className="mside__item" aria-current={current === '' ? 'page' : undefined}>
           <Icon name="sparkles" size={18} />
-          חדש ובשבילך
+          כל הקורסים
+          <span className="mside__count num">{total}</span>
         </Link>
         {categories.map((c) => (
           <Link key={c.slug} to={`/app?c=${c.slug}`} className="mside__item" aria-current={current === c.slug ? 'page' : undefined}>
@@ -98,8 +98,6 @@ function Skeleton() {
 export default function BrowsePage() {
   const today = useApi<TodayData>('/today')
   const list = useApi<TracksData>('/tracks')
-  const events = useApi<EventsData>('/events?scope=upcoming')
-  const now = useNow(30_000)
   const [params] = useSearchParams()
 
   const tracks = useMemo(() => list.data?.tracks ?? [], [list.data])
@@ -113,11 +111,6 @@ export default function BrowsePage() {
   }, [currentCat])
 
   const feature = useMemo(() => pickFeature(today.data, tracks), [today.data, tracks])
-  const shelves = useMemo(() => {
-    const latest = tracks.filter(isNew).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    const byCategory = categories.map((c) => ({ ...c, items: tracks.filter((t) => t.category?.slug === c.slug) })).filter((c) => c.items.length >= 2)
-    return { latest, byCategory }
-  }, [tracks, categories])
 
   if (list.loading || today.loading) return <Skeleton />
   if (list.error)
@@ -128,63 +121,25 @@ export default function BrowsePage() {
     )
   if (!tracks.length || !feature) return <ScreenMessage title="הקורסים בדרך">הקורסים הראשונים ייפתחו כאן בקרוב.</ScreenMessage>
 
-  const upcoming = events.data?.events.filter((e) => eventPhase(e, now) !== 'cancelled' && eventPhase(e, now) !== 'over') ?? []
-  const newLessons = today.data?.newLessons ?? []
-  const coverOf = new Map(tracks.map((t) => [t.slug, t.coverUrl]))
+  const shown = currentCat ? tracks.filter((t) => t.category?.slug === current) : tracks
 
   return (
     <main id="main" className="mhome">
-      <Side categories={categories} current={current} />
+      <Side categories={categories} current={current} total={tracks.length} />
       <div className="mhome__main">
         {currentCat ? (
-          <>
-            <header className="mhome__head">
-              <h1>{currentCat.title}</h1>
-              <span className="muted num">{currentCat.count === 1 ? 'קורס אחד' : `${currentCat.count} קורסים`}</span>
-            </header>
-            <div className="grid mgrid">
-              {tracks
-                .filter((t) => t.category?.slug === current)
-                .map((t) => (
-                  <CourseCard key={t.slug} track={t} />
-                ))}
-            </div>
-          </>
+          <header className="mhome__head">
+            <h1>{currentCat.title}</h1>
+            <span className="muted num">{currentCat.count === 1 ? 'קורס אחד' : `${currentCat.count} קורסים`}</span>
+          </header>
         ) : (
-          <>
-            <Feature t={feature} />
-            <div className="mrows">
-              {shelves.latest.length > 0 && (
-                <Row title="חדש בפלטפורמה">
-                  {shelves.latest.map((t) => (
-                    <CourseCard key={t.slug} track={t} />
-                  ))}
-                </Row>
-              )}
-              {newLessons.length > 0 && (
-                <Row title="שיעורים חדשים">
-                  {newLessons.map((l) => (
-                    <LessonCard key={l.id} id={l.id} title={l.title} trackSlug={l.trackSlug} trackTitle={l.trackTitle} durationSec={l.durationSec} cover={coverOf.get(l.trackSlug)} />
-                  ))}
-                </Row>
-              )}
-              {upcoming.length > 0 && (
-                <Row title="Live · בקרוב" to="/app/events">
-                  {upcoming.map((e) => (
-                    <EventCard key={e.id} event={e} live={eventPhase(e, now) === 'live'} />
-                  ))}
-                </Row>
-              )}
-              {shelves.byCategory.map((c) => (
-                <Row key={c.slug} title={`פופולרי ב${c.title}`} to={`/app?c=${c.slug}`}>
-                  {c.items.map((t) => (
-                    <CourseCard key={t.slug} track={t} />
-                  ))}
-                </Row>
-              ))}
-            </div>
-          </>
+          <Feature t={feature} />
         )}
+        <div className="grid mgrid">
+          {shown.map((t) => (
+            <CourseCard key={t.slug} track={t} />
+          ))}
+        </div>
       </div>
     </main>
   )

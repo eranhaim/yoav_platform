@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { isNew, isShort, type LiveEvent, type TrackListItem } from '../lib/learn'
+import { isNew, type LiveEvent, type TrackListItem } from '../lib/learn'
 import { formatTime } from '../lib/format'
 import { minutesLabel } from '../lib/time'
 import { Progress } from '../ui/bits'
@@ -74,28 +74,24 @@ export function courseMeta(t: Pick<TrackListItem, 'lessonCount' | 'totalDuration
   return [t.lessonCount === 1 ? 'שיעור אחד' : `${t.lessonCount} שיעורים`, minutesLabel(t.totalDurationSec)].filter(Boolean).join(' · ')
 }
 
-/** A course card: the picture, then the kind, the length and the category, the name and the instructor. */
+/** A course card, built like the lesson card: the picture with the length on it, the name and the instructor. */
 /** to: where the card leads (a visitor goes to the plans). */
 export function CourseCard({ track, to }: { track: TrackListItem; to?: string }) {
   const href = to ?? `/app/tracks/${track.slug}`
   const names = track.instructors.map((i) => i.displayName).join(', ')
-  const facts = [isShort(track) ? 'קורס קצר' : 'קורס', minutesLabel(track.totalDurationSec) || courseMeta(track), track.category?.title].filter(Boolean)
+  const length = minutesLabel(track.totalDurationSec)
   return (
     <article className="card">
       <Link to={href} className="card__media" aria-label={track.title} data-tilt="7">
         <Cover slug={track.slug} src={track.coverUrl} title={track.title} />
         {track.status !== 'PUBLISHED' ? <span className="tag card__flag">טיוטה</span> : isNew(track) && <span className="card__new">חדש</span>}
+        {length && <span className="lcard__time">{length}</span>}
         {track.started && track.progressPct > 0 && (
           <span className="card__progress">
             <Progress value={track.progressPct} label="התקדמות בקורס" />
           </span>
         )}
       </Link>
-      <p className="card__meta">
-        {facts.map((f) => (
-          <span key={f}>{f}</span>
-        ))}
-      </p>
       <h3 className="card__name">
         <Link to={href}>{track.title}</Link>
       </h3>
@@ -130,7 +126,7 @@ export function LessonCard({
         <span className="lcard__play">
           <Icon name="play" size={20} />
         </span>
-        {durationSec ? <span className="lcard__time num">{minutesLabel(durationSec)}</span> : null}
+        {durationSec ? <span className="lcard__time">{minutesLabel(durationSec)}</span> : null}
         {watchedPct ? (
           <span className="card__progress">
             <Progress value={watchedPct} label="התקדמות בשיעור" />

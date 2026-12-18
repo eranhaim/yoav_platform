@@ -264,16 +264,9 @@
   inset-inline: 10px;
   inset-block-end: 8px;
 }
-.card__meta {
-  display: flex;
-  flex-wrap: wrap;
-  font-size: 0.8rem;
-  color: var(--text-2);
-}
-.card__meta span + span::before {
-  content: '•';
-  margin-inline: 6px;
-  color: var(--text-3);
+/* the length sits where the drawn title of a course without a picture ends: lift the title above it */
+.card__media:has(> .lcard__time) .cover__title {
+  inset-block-end: calc(6cqw + 26px);
 }
 .card__name {
   font-size: 1.12rem;
@@ -530,15 +523,17 @@
   opacity: 1;
   transform: none;
 }
+/* the length, in the course card too; right to left, so "1 שע׳ 57 דק׳" reads in order */
 .lcard__time {
   position: absolute;
   inset-block-end: 8px;
-  inset-inline-end: 8px;
+  inset-inline-start: 8px;
   padding: 1px 7px;
   border-radius: 6px;
   background: rgba(0, 0, 0, 0.75);
   font-size: 0.75rem;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .lcard .card__progress + .lcard__time,
 .lcard__time:has(+ .card__progress) {
@@ -913,25 +908,11 @@
 .feat__art:hover .cover {
   transform: scale(1.03);
 }
-.mrows {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: clamp(30px, 3.4vw, 46px);
+.feat + .mgrid {
   margin-block-start: clamp(30px, 4vw, 54px);
-}
-.mrows .row {
-  --cols: 3;
-}
-.mrows .row__arrow {
-  min-width: 44px;
-  border-radius: var(--r-lg);
 }
 
 @media (max-width: 1400px) {
-  .mrows .row,
-  .mgrid {
-    --cols: 2.6;
-  }
   .mgrid {
     --cols: 3;
   }
@@ -1012,17 +993,11 @@
     flex: 1 1 0;
     min-height: 48px;
   }
-  .mrows .row {
-    --cols: 1.6;
-  }
   .mgrid {
     --cols: 2;
   }
 }
 @media (max-width: 520px) {
-  .mrows .row {
-    --cols: 1.25;
-  }
   .mgrid {
     --cols: 1;
   }

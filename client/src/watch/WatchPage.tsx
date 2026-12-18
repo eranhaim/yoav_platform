@@ -189,7 +189,7 @@ function Lesson({ data, autoPlay }: { data: LessonData; autoPlay: boolean }) {
                           {current && <small>צופה עכשיו</small>}
                           {s.title}
                         </span>
-                        <span className="sib__time num">{minutesLabel(s.durationSec)}</span>
+                        <span className="sib__time">{minutesLabel(s.durationSec)}</span>
                       </Link>
                     </li>
                   )
