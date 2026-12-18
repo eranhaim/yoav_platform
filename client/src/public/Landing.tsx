@@ -249,7 +249,6 @@ const COMMUNITY: { icon: IconName; title: string; text: string }[] = [
   { icon: 'chat', title: 'חדר לכל תחום', text: 'לובי פתוח לכולם וחדר לכל נושא. שיחה חיה עם אנשים שעוסקים בזה כל יום.' },
   { icon: 'users', title: 'אנשי עסקים כמוכם', text: 'יזמים, משקיעים ובעלי עסקים. רואים מי עוסק במה, ומתחברים בפוסטים ובחדרים.' },
   { icon: 'briefcase', title: 'השוק של החברים', text: 'חברים מציעים מוצרים ושירותים לחברים אחרים. העסק שלכם פוגש קהל שמבין.' },
-  { icon: 'live', title: 'נפגשים כל שבוע', text: 'שיעור חי בזום, עם שאלות ותשובות. מכירים את האנשים גם מחוץ לשיעור.' },
 ]
 
 /** The community: you in the middle, joined to people in every field of the club (the fields come from the catalog). */

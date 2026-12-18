@@ -948,9 +948,9 @@
 }
 .hp-com__list {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
-  width: min(1100px, 100%);
+  width: min(1000px, 100%);
 }
 .hp-com__list li {
   display: grid;
@@ -987,7 +987,8 @@
 }
 @media (max-width: 1000px) {
   .hp-com__list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
+    width: min(560px, 100%);
   }
 }
 @media (max-width: 560px) {
