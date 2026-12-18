@@ -1494,6 +1494,12 @@
   }
 }
 @media (max-width: 620px) {
+  .hp-mac {
+    width: 84%;
+  }
+  .hp-mac__base {
+    margin-inline: -6%;
+  }
   .hp-mac__screen {
     border-radius: 14px 14px 4px 4px;
   }
