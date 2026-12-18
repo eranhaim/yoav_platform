@@ -697,3 +697,14 @@ model Product {
   @@index([createdAt])
   @@index([categoryId, createdAt])
 }
+
+/// A question from the form at the FAQ of the main page. A representative contacts the person.
+model Lead {
+  id        String   @id @default(cuid())
+  email     String
+  phone     String
+  question  String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

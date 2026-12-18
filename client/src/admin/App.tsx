@@ -16,6 +16,7 @@ const MemberPage = lazy(() => import('./ops/MemberPage'))
 const BillingAdminPage = lazy(() => import('./ops/BillingPage'))
 const SettingsPage = lazy(() => import('./ops/SettingsPage'))
 const AuditPage = lazy(() => import('./ops/AuditPage'))
+const LeadsPage = lazy(() => import('./ops/LeadsPage'))
 // Content
 const ContentPage = lazy(() => import('./content/ContentPage'))
 const TrackEditPage = lazy(() => import('./content/TrackEditPage'))
@@ -68,6 +69,7 @@ export default function App() {
                 <Route path="billing" element={<BillingAdminPage />} />
                 <Route path="settings" element={<SettingsPage />} />
                 <Route path="audit" element={<AuditPage />} />
+                <Route path="leads" element={<LeadsPage />} />
                 <Route path="content" element={<ContentPage />} />
                 <Route path="content/tracks/:id" element={<TrackEditPage />} />
                 <Route path="content/lessons/:id" element={<LessonEditPage />} />

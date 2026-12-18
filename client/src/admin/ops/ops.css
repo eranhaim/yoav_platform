@@ -812,3 +812,9 @@
 .ops-creator__title {
   font-weight: 700;
 }
+
+/* Leads: the question keeps its lines */
+.leads-q {
+  min-width: 260px;
+  white-space: pre-wrap;
+}

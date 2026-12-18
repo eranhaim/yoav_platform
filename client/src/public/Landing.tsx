@@ -12,6 +12,7 @@ import { Brand } from "../ui/bits";
 import { Cover, photo } from "../ui/Cover";
 import { Go } from "../ui/Go";
 import { Icon, type IconName } from "../ui/Icon";
+import { AskForm } from "./AskForm";
 import { GrowthSimulator } from "./GrowthSimulator";
 import "../browse/browse.css";
 import "./public.css";
@@ -795,16 +796,19 @@ export default function Landing() {
         <section className="land__band land__faq" id="faq">
           <p className="land__eyebrow">שאלות נפוצות</p>
           <h2 className="land__h2">לפני שמצטרפים.</h2>
-          <div className="faq">
-            {faq(price).map((f) => (
-              <details key={f.q}>
-                <summary>
-                  {f.q}
-                  <Icon name="chevronDown" size={22} />
-                </summary>
-                <p>{f.a}</p>
-              </details>
-            ))}
+          <div className="faq-wrap">
+            <div className="faq">
+              {faq(price).map((f) => (
+                <details key={f.q}>
+                  <summary>
+                    {f.q}
+                    <Icon name="chevronDown" size={22} />
+                  </summary>
+                  <p>{f.a}</p>
+                </details>
+              ))}
+            </div>
+            <AskForm />
           </div>
         </section>
       </main>

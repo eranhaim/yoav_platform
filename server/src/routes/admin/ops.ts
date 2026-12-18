@@ -593,3 +593,29 @@ router.get('/audit', requireRole('ADMIN'), async (req, res) => {
     entities: entities.map((e) => e.entity).sort(),
   })
 })
+
+// ---------------------------------------------------------------------------------------------
+// Leads: the questions from the form at the FAQ of the main page
+
+router.get('/leads', requireRole('ADMIN', 'SUPPORT'), async (req, res) => {
+  const { page, take, skip } = paging(req)
+  const [items, total] = await Promise.all([prisma.lead.findMany({ orderBy: { createdAt: 'desc' }, take, skip }), prisma.lead.count()])
+  res.json({ items, total, page, pageSize: take })
+})
+
+/** One CSV cell: quoted, and safe to open in a spreadsheet (no formulas). */
+function csvCell(value: string): string {
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
+  return `"${safe.replace(/"/g, '""')}"`
+}
+
+const csvTime = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
+
+router.get('/leads/export', requireRole('ADMIN', 'SUPPORT'), async (_req, res) => {
+  const rows = await prisma.lead.findMany({ orderBy: { createdAt: 'desc' } })
+  const lines = [['תאריך', 'אימייל', 'טלפון', 'שאלה'], ...rows.map((r) => [csvTime.format(r.createdAt), r.email, r.phone, r.question])]
+  res.set('Content-Type', 'text/csv; charset=utf-8')
+  res.set('Content-Disposition', 'attachment; filename="leads.csv"')
+  res.set('Cache-Control', 'no-store')
+  res.send(`\uFEFF${lines.map((l) => l.map(csvCell).join(',')).join('\r\n')}\r\n`)
+})

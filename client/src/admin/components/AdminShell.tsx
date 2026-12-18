@@ -28,6 +28,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: 'אנשים',
     items: [
       { to: '/admin/members', label: 'מנויים', icon: 'users', roles: ['ADMIN', 'SUPPORT'] },
+      { to: '/admin/leads', label: 'לידים', icon: 'inbox', roles: ['ADMIN', 'SUPPORT'] },
       { to: '/admin/billing', label: 'חיובים וביטולים', icon: 'wallet', roles: ['ADMIN', 'SUPPORT'] },
       { to: '/admin/mentoring', label: 'בקשות ליווי', icon: 'compass', roles: ['ADMIN', 'SUPPORT', 'CONTENT', 'INSTRUCTOR'], creator: true },
     ],

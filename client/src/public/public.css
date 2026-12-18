@@ -617,3 +617,58 @@
 .auth__forgot:hover {
   color: #fff;
 }
+
+/* The FAQ, with the question form next to it */
+.faq-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+  align-items: start;
+  gap: 24px;
+  width: min(1180px, 100%);
+  margin-block-start: 22px;
+}
+.faq-wrap .faq {
+  width: 100%;
+  margin-block-start: 0;
+}
+.ask {
+  display: grid;
+  gap: 14px;
+  padding: 26px 24px;
+  border-radius: var(--r-lg);
+  border: 1px solid rgba(224, 181, 83, 0.3);
+  background: linear-gradient(160deg, var(--surface-2), var(--surface));
+  text-align: start;
+}
+.ask h3 {
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+.ask > p {
+  margin-block-start: -8px;
+  color: var(--text-2);
+}
+.ask__text {
+  min-height: 110px;
+  padding-block: 12px;
+  resize: vertical;
+}
+.ask--sent {
+  justify-items: center;
+  text-align: center;
+}
+.ask__ok {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(224, 181, 83, 0.14);
+  color: var(--accent);
+}
+@media (max-width: 900px) {
+  .faq-wrap {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(860px, 100%);
+  }
+}
