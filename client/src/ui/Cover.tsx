@@ -32,7 +32,8 @@ function hash(s: string): number {
 /**
  * seed: a second key (a lesson id). It keeps the metal of the course but changes the set and the crop.
  * hero: load the large file (for a picture that fills the screen).
- * src: the course's own picture. It replaces the artwork, and the title is not drawn on it.
+ * src: the course's own picture. It replaces the artwork, and the title is not drawn on it,
+ * unless keepTitle is set (the course card, where the drawn title is the only title).
  */
 export function Cover({
   slug,
@@ -41,6 +42,7 @@ export function Cover({
   poster,
   src,
   hero = false,
+  keepTitle = false,
   className = '',
 }: {
   slug: string
@@ -49,6 +51,7 @@ export function Cover({
   poster?: string | null
   src?: string | null
   hero?: boolean
+  keepTitle?: boolean
   className?: string
 }) {
   const base = hash(slug)
@@ -59,7 +62,7 @@ export function Cover({
   const crop = seed ? { objectPosition: `${sub % 101}% ${(sub >>> 8) % 101}%`, transform: 'scale(1.18)' } : undefined
 
   const own = poster || (src ? photo(src, hero ? 1600 : 640, hero ? 900 : 360) : null)
-  if (own) title = undefined
+  if (own && !keepTitle) title = undefined
   return (
     <div className={`cover ${title ? 'cover--titled' : ''} ${src ? 'cover--photo' : ''} ${className}`}>
       <img src={own || file(set, metal, !hero)} alt="" loading={hero ? 'eager' : 'lazy'} decoding="async" style={own ? undefined : crop} />

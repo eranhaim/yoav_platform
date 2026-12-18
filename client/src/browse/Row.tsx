@@ -74,7 +74,7 @@ export function courseMeta(t: Pick<TrackListItem, 'lessonCount' | 'totalDuration
   return [t.lessonCount === 1 ? 'שיעור אחד' : `${t.lessonCount} שיעורים`, minutesLabel(t.totalDurationSec)].filter(Boolean).join(' · ')
 }
 
-/** A course card, built like the lesson card: the picture with the length on it, the name and the instructor. */
+/** A course card: the picture with the name and the length drawn on it, and under it the instructor. */
 /** to: where the card leads (a visitor goes to the plans). */
 export function CourseCard({ track, to }: { track: TrackListItem; to?: string }) {
   const href = to ?? `/app/tracks/${track.slug}`
@@ -83,7 +83,7 @@ export function CourseCard({ track, to }: { track: TrackListItem; to?: string })
   return (
     <article className="card">
       <Link to={href} className="card__media" aria-label={track.title} data-tilt="7">
-        <Cover slug={track.slug} src={track.coverUrl} title={track.title} />
+        <Cover slug={track.slug} src={track.coverUrl} title={track.title} keepTitle />
         {track.status !== 'PUBLISHED' ? <span className="tag card__flag">טיוטה</span> : isNew(track) && <span className="card__new">חדש</span>}
         {length && <span className="lcard__time">{length}</span>}
         {track.started && track.progressPct > 0 && (
@@ -92,9 +92,6 @@ export function CourseCard({ track, to }: { track: TrackListItem; to?: string })
           </span>
         )}
       </Link>
-      <h3 className="card__name">
-        <Link to={href}>{track.title}</Link>
-      </h3>
       {names && <p className="card__by">עם {names}</p>}
     </article>
   )
