@@ -251,43 +251,142 @@ const COMMUNITY: { icon: IconName; title: string; text: string }[] = [
   { icon: 'briefcase', title: 'השוק של החברים', text: 'חברים מציעים מוצרים ושירותים לחברים אחרים. העסק שלכם פוגש קהל שמבין.' },
 ]
 
-/** The community: you in the middle, joined to people in every field of the club (the fields come from the catalog). */
-function Community({ categories, tracks }: { categories: Category[]; tracks: CatalogTrack[] }) {
-  const fields = categories.filter((c) => tracks.some((t) => t.category?.slug === c.slug)).slice(0, 8)
-  const pts = fields.map((_, i) => {
-    const a = -Math.PI / 2 + (i * 2 * Math.PI) / fields.length
-    return { x: 50 + 38 * Math.cos(a), y: 50 + 38 * Math.sin(a) }
-  })
+// Candles for the chart in the room picture: [open, close, high, low], 0..100.
+const CANDLES: [number, number, number, number][] = [
+  [22, 30, 33, 18], [30, 26, 34, 22], [26, 35, 38, 24], [35, 41, 44, 32], [41, 37, 45, 34], [37, 46, 49, 35],
+  [46, 52, 56, 44], [52, 48, 55, 45], [48, 55, 58, 46], [55, 61, 64, 53], [61, 57, 63, 52], [57, 59, 62, 54],
+  [59, 66, 69, 57], [66, 63, 70, 60], [63, 71, 74, 61], [71, 76, 80, 69], [76, 72, 79, 68], [72, 82, 86, 70],
+]
+
+const ROOMS = [
+  { name: 'לובי' },
+  { name: 'מסחר ומניות', on: true },
+  { name: 'קריפטו', unread: 4 },
+  { name: 'נדל"ן' },
+  { name: 'יזמות ועסקים', unread: 2 },
+  { name: 'AI וטכנולוגיה' },
+]
+
+/** A laptop that shows a room of the community: the trading room, with a chat in it. An illustration only. */
+function RoomScreen() {
+  const y = (v: number) => 76 - v * 0.7
+  return (
+    <div className="hp-mac reveal" aria-hidden="true">
+      <div className="hp-mac__screen">
+        <div className="hp-room">
+          <aside className="hp-room__side">
+            <b className="hp-room__brand">הקהילה</b>
+            <small className="hp-room__label">חדרים</small>
+            {ROOMS.map((r) => (
+              <span key={r.name} className={r.on ? 'is-on' : undefined}>
+                <i>#</i>
+                {r.name}
+                {r.unread && <em className="num">{r.unread}</em>}
+              </span>
+            ))}
+          </aside>
+          <div className="hp-room__main">
+            <header className="hp-room__head">
+              <strong># מסחר ומניות</strong>
+              <small>ניתוחים, שאלות ולמידה משותפת</small>
+              <span className="hp-room__faces">
+                {['#e0b553', '#7cc4a4', '#8fa8e8', '#e88f8f'].map((c, i) => (
+                  <i key={c} style={{ background: c }}>
+                    {'דאמר'[i]}
+                  </i>
+                ))}
+                <b>מחוברים עכשיו</b>
+              </span>
+            </header>
+            <div className="hp-room__feed">
+              <div className="hp-msg">
+                <span className="hp-msg__av" style={{ background: '#e0b553' }}>
+                  ד
+                </span>
+                <div>
+                  <span className="hp-msg__who">
+                    <b>דנה</b>
+                    <time>09:12</time>
+                  </span>
+                  <p>מישהו עוד עוקב אחרי רמת ההתנגדות במדד? אשמח לשמוע איך אתם קוראים את המהלך השבוע.</p>
+                </div>
+              </div>
+              <div className="hp-msg">
+                <span className="hp-msg__av" style={{ background: '#7cc4a4' }}>
+                  א
+                </span>
+                <div>
+                  <span className="hp-msg__who">
+                    <b>אורי</b>
+                    <time>09:14</time>
+                  </span>
+                  <p>העליתי את הגרף שלי מהבוקר. שימו לב לנפח המסחר ביומיים האחרונים.</p>
+                  <span className="hp-msg__chart" dir="ltr">
+                    <svg viewBox="0 0 180 80" preserveAspectRatio="none">
+                      <line x1="0" x2="180" y1={y(70)} y2={y(70)} className="hp-msg__level" />
+                      {CANDLES.map(([o, c, h, l], i) => {
+                        const up = c >= o
+                        const x = i * 10 + 5
+                        return (
+                          <g key={i} className={up ? 'is-up' : 'is-down'}>
+                            <line x1={x} x2={x} y1={y(h)} y2={y(l)} />
+                            <rect x={x - 3} width="6" y={y(Math.max(o, c))} height={Math.max(1, Math.abs(o - c) * 0.7)} />
+                          </g>
+                        )
+                      })}
+                    </svg>
+                  </span>
+                  <span className="hp-msg__react">
+                    👍 <b className="num">12</b>
+                  </span>
+                  <span className="hp-msg__react">
+                    🔥 <b className="num">5</b>
+                  </span>
+                </div>
+              </div>
+              <div className="hp-msg">
+                <span className="hp-msg__av" style={{ background: '#8fa8e8' }}>
+                  מ
+                </span>
+                <div>
+                  <span className="hp-msg__who">
+                    <b>מיכל</b>
+                    <time>09:16</time>
+                  </span>
+                  <p>תודה! זה בדיוק מה שדיברנו עליו בשיעור החי אתמול. מי בא לנתח את זה יחד בערב?</p>
+                </div>
+              </div>
+              <span className="hp-room__typing">
+                <i />
+                <i />
+                <i />
+                רון מקליד...
+              </span>
+            </div>
+            <div className="hp-room__input">
+              <span>כתבו הודעה לחדר...</span>
+              <i>
+                <Icon name="send" size={16} />
+              </i>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="hp-mac__base">
+        <i />
+      </div>
+    </div>
+  )
+}
+
+/** The community: a laptop open on a room of the club, and what members get there. */
+function Community() {
   return (
     <section className="land__band hp-com" id="community">
       <p className="land__eyebrow reveal">הקהילה</p>
       <h2 className="land__h2 reveal">לא רק לומדים. מתחברים.</h2>
       <p className="land__sub reveal">מאחורי הקורסים יש קהילה סגורה של יזמים, משקיעים ואנשי עסקים. שואלים, משתפים, מוצאים שותפים ומקדמים עסקים יחד.</p>
-      {fields.length >= 4 && (
-        <div className="hp-net reveal" aria-hidden="true">
-          <svg className="hp-net__lines" viewBox="0 0 100 100" preserveAspectRatio="none">
-            {pts.map((p, i) => {
-              const q = pts[(i + 1) % pts.length]
-              return <line key={`r${i}`} className="hp-net__ring" x1={p.x} y1={p.y} x2={q.x} y2={q.y} vectorEffect="non-scaling-stroke" />
-            })}
-            {pts.map((p, i) => (
-              <line key={`s${i}`} className="hp-net__spoke" x1="50" y1="50" x2={p.x} y2={p.y} vectorEffect="non-scaling-stroke" style={{ '--d': `${i * 0.3}s` } as CSSProperties} />
-            ))}
-          </svg>
-          <span className="hp-net__me">
-            <Icon name="user" size={28} />
-            <b>אתם</b>
-          </span>
-          {fields.map((c, i) => (
-            <span key={c.slug} className="hp-net__node" style={{ left: `${pts[i].x}%`, top: `${pts[i].y}%`, '--d': `${0.15 + i * 0.07}s` } as CSSProperties}>
-              <i>
-                <Icon name={categoryIcon(c.icon)} size={22} />
-              </i>
-              <span>{c.title}</span>
-            </span>
-          ))}
-        </div>
-      )}
+      <RoomScreen />
       <ul className="hp-com__list">
         {COMMUNITY.map((f, i) => (
           <li key={f.title} className="reveal" style={{ '--d': `${i * 0.08}s` } as CSSProperties}>
@@ -435,7 +534,7 @@ export default function Landing() {
         {tracks.length > 0 && <Explorer categories={categories} tracks={tracks} to={next} />}
         <HowItWorks />
         <Devices tracks={newest} price={price} cta={cta} />
-        <Community categories={categories} tracks={tracks} />
+        <Community />
 
         <section className="land__band" id="simulator">
           <h2 className="land__h2">כסף שיושב בצד לא נשאר באותו מקום.</h2>
