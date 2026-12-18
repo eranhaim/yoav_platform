@@ -426,14 +426,6 @@ export default function Landing() {
             <p className="hp-hero__lead">קריפטו, מסחר, השקעות, נדל״ן ויזמות. קורסים בקצב שלכם, שיעור חי בכל שבוע וקהילה סגורה. מנוי אחד, הכול כלול.</p>
             <div className="hp-hero__cta">
               <CtaButton cta={cta} />
-              <p className="hp-hero__facts">
-                {price && (
-                  <span>
-                    <strong className="num">{price}</strong> לחודש
-                  </span>
-                )}
-                <span>ביטול בכל עת</span>
-              </p>
             </div>
             {tracks.length > 0 && (
               <p className="hp-hero__stats">
