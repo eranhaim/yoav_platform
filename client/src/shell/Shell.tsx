@@ -35,7 +35,7 @@ function SearchBox() {
   const [q, setQ] = useState(onSearch ? (params.get('q') ?? '') : '')
   const input = useRef<HTMLInputElement>(null)
   const back = useRef('/app')
-  // Wide screens: the field is always open, as a long bar in the middle of the header.
+  // Wide screens: the field is always open, as a long bar from the logo to the links.
   const [wide, setWide] = useState(() => window.matchMedia('(min-width: 1101px)').matches)
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1101px)')
@@ -185,6 +185,7 @@ export function Shell() {
       </a>
       <header className={`nav${solid ? ' is-solid' : ''}`}>
         <Brand to="/app" />
+        <SearchBox />
         <nav className="nav__links" aria-label="ניווט ראשי">
           {NAV.map((n) => (
             <Go key={n.to} to={n.to} nav end={n.end} className="nav__link">
@@ -192,7 +193,6 @@ export function Shell() {
             </Go>
           ))}
         </nav>
-        <SearchBox />
         <div className="nav__end">
           <Link to="/app/me/notifications" className="nav__icon" aria-label={unread ? `התראות, ${unread} חדשות` : 'התראות'}>
             <Icon name="bell" size={21} />
