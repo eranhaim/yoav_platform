@@ -75,23 +75,12 @@ export default function DashboardPage() {
 function Dashboard({ data, canBilling }: { data: Metrics; canBilling: boolean }) {
   const f = data.funnel
   const signups = data.daily.reduce((n, d) => n + d.signups, 0)
-  const paid = f.payment_verified ?? 0
-  const conversion = signups ? (paid / signups) * 100 : null
   const t = data.totals
 
   return (
     <>
       <Stagger className="ops-kpis" gap={0.06}>
-        <Kpi gold icon="users" label="מנויים פעילים" value={t.activeMembers} note="כולל מי שביטל ועדיין בתקופה ששולמה" />
         <Kpi icon="mail" label="חשבונות חברים" value={t.accounts} note={`+${formatNumber(signups)} ב-${data.days} הימים האחרונים · ${formatNumber(t.marketingOptIns)} אישרו דיוור`} to={canBilling ? '/admin/members' : undefined} />
-        <Kpi
-          icon="trendUp"
-          label="המרה מהרשמה לתשלום"
-          value={conversion ?? 0}
-          format={conversion === null ? () => '—' : pct}
-          note={`${formatNumber(paid)} תשלומים מתוך ${formatNumber(signups)} נרשמים בטווח`}
-        />
-        <Kpi icon="alert" label="חידושים שנכשלו" value={t.renewalFailures} tone={t.renewalFailures ? 'danger' : undefined} to={canBilling ? '/admin/billing' : undefined} note="דורשים פנייה לחבר/ה" />
         <Kpi icon="compass" label="בקשות ליווי פתוחות" value={t.openMentoring} to="/admin/mentoring" note="עד לסגירת הבקשה" />
       </Stagger>
 
