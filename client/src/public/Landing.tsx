@@ -222,48 +222,6 @@ function Explorer({
   );
 }
 
-const HOW: { icon: IconName; title: string; text: string }[] = [
-  {
-    icon: "target",
-    title: "עונים על 3 שאלות",
-    text: "בוחרים תחומים ורמה, ומקבלים מסלול התחלה אישי.",
-  },
-  {
-    icon: "card",
-    title: "בוחרים מנוי",
-    text: "תשלום מאובטח, בלי התחייבות. ביטול בכל עת.",
-  },
-  {
-    icon: "play",
-    title: "מתחילים ללמוד",
-    text: "כל הקורסים, שיעור חי בכל שבוע והקהילה. מיד.",
-  },
-];
-
-function HowItWorks() {
-  return (
-    <section className="land__band hp-how" id="how">
-      <h2 className="land__h2 reveal">שלושה צעדים, ואתם בפנים.</h2>
-      <ol className="hp-how__steps reveal">
-        <i className="hp-how__line" aria-hidden="true" />
-        {HOW.map((h, i) => (
-          <li
-            key={h.title}
-            style={{ "--d": `${0.15 + i * 0.18}s` } as CSSProperties}
-          >
-            <span className="hp-how__dot">
-              <Icon name={h.icon} size={26} />
-              <b className="num">{i + 1}</b>
-            </span>
-            <h3>{h.title}</h3>
-            <p>{h.text}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
 /** What the membership includes and its price, next to a laptop, a tablet and a phone that show the club. */
 function Devices({
   tracks,
@@ -695,7 +653,6 @@ export default function Landing() {
         <Brand />
         <nav className="hp-top__nav" aria-label="ניווט ראשי">
           <a href="#courses">קורסים</a>
-          <a href="#how">איך זה עובד</a>
           <a href="#included">מה כלול</a>
           <a href="#community">קהילה</a>
           <a href="#plan">מחיר</a>
@@ -757,7 +714,6 @@ export default function Landing() {
         {tracks.length > 0 && (
           <Explorer categories={categories} tracks={tracks} to={next} />
         )}
-        <HowItWorks />
         <Devices tracks={newest} price={price} cta={cta} />
         <Community />
 
