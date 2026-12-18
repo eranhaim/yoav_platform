@@ -377,7 +377,170 @@
     animation: none !important;
   }
 }
-.shell > :not(.bdrop, .nav, .tabs, .skip, .chat) {
+.shell > :not(.bdrop, .nav, .tabs, .skip, .chat, .cbar) {
   position: relative;
   z-index: 1;
+}
+
+/* ---------- Continue bar: the lesson I started, at the bottom of the app (ContinueBar.tsx) ---------- */
+.cbar {
+  --cbar-h: 76px;
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 99;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  height: var(--cbar-h);
+  padding-inline: var(--pad);
+  background: rgba(16, 16, 16, 0.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-block-start: 1px solid var(--line);
+  box-shadow: 0 -14px 34px -10px rgba(0, 0, 0, 0.7);
+  animation: cbar-in 0.4s var(--ease) both;
+}
+@keyframes cbar-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+.shell:has(> .cbar) {
+  padding-block-end: calc(80px + var(--cbar-h, 76px));
+}
+/* how far I watched, along the top edge */
+.cbar__line {
+  position: absolute;
+  inset-block-start: -1px;
+  inset-inline-start: 0;
+  height: 2px;
+  background: var(--accent);
+}
+.cbar__lesson {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.cbar__thumb {
+  flex: none;
+  width: 96px;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.cbar__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.cbar__text > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cbar__text strong {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #fff;
+}
+.cbar__text span {
+  font-size: 0.84rem;
+  color: var(--text-3);
+}
+.cbar__lesson:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cbar__mid {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.cbar__play {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #fff;
+  color: #000;
+  transition: transform 0.2s var(--ease), background 0.2s var(--ease);
+}
+/* the play mark leans right: move it half a step, so it looks centred */
+.cbar__play svg {
+  margin-inline-start: 3px;
+}
+[dir='rtl'] .cbar__play svg {
+  margin-inline-start: 0;
+  margin-inline-end: 3px;
+}
+.cbar__play:hover {
+  transform: scale(1.07);
+  background: var(--accent);
+}
+.cbar__time {
+  min-width: 11ch;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+.cbar__close {
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.cbar__close:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Phones: a slim bar on top of the tab bar. */
+@media (max-width: 880px) {
+  .cbar {
+    --cbar-h: 64px;
+    inset-block-end: calc(var(--tab-h) + env(safe-area-inset-bottom));
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 10px;
+    padding-inline: 10px 6px;
+    background: #181818;
+    box-shadow: none;
+  }
+  .shell:has(> .cbar) {
+    padding-block-end: calc(var(--tab-h) + 40px + 64px + env(safe-area-inset-bottom));
+  }
+  .cbar__thumb {
+    width: 76px;
+  }
+  .cbar__text strong {
+    font-size: 0.9rem;
+  }
+  .cbar__text span {
+    font-size: 0.78rem;
+  }
+  .cbar__time {
+    display: none;
+  }
+  .cbar__play {
+    width: 40px;
+    height: 40px;
+  }
+  .cbar__close {
+    width: 32px;
+    height: 32px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cbar {
+    animation: none;
+  }
 }

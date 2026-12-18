@@ -7,6 +7,7 @@ import { Go } from '../ui/Go'
 import { Icon, type IconName } from '../ui/Icon'
 import { preloadIntro } from '../intro/preload'
 import { Backdrop } from './Backdrop'
+import { ContinueBar } from './ContinueBar'
 import { memberPath } from '../lib/paths'
 import './shell.css'
 
@@ -203,6 +204,8 @@ export function Shell() {
       </header>
 
       <Outlet />
+
+      <ContinueBar />
 
       <nav className="tabs" aria-label="ניווט ראשי">
         {TABS.map((t) => (

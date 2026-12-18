@@ -220,6 +220,47 @@ async function upcomingEvents(where: Prisma.EventWhereInput, now: Date, take: nu
 
 // ---------- Today ----------
 
+/** The lesson the viewer watched last and did not finish, for "continue" (the home page and the bar at the bottom). */
+async function lastStarted(userId: string, visible: Prisma.LessonWhereInput) {
+  const p = await prisma.lessonProgress.findFirst({
+    where: { userId, completedAt: null, watchedPct: { lt: 92 }, lesson: visible },
+    orderBy: { lastViewedAt: 'desc' },
+    select: {
+      positionSec: true,
+      watchedPct: true,
+      lesson: {
+        select: {
+          id: true,
+          title: true,
+          durationSec: true,
+          videoStatus: true,
+          module: { select: { title: true, track: { select: { slug: true, title: true, coverUrl: true } } } },
+        },
+      },
+    },
+  })
+  if (!p) return null
+  const { lesson } = p
+  return {
+    lessonId: lesson.id,
+    title: lesson.title,
+    trackTitle: lesson.module.track.title,
+    trackSlug: lesson.module.track.slug,
+    trackCoverUrl: lesson.module.track.coverUrl,
+    moduleTitle: lesson.module.title,
+    positionSec: p.positionSec,
+    watchedPct: p.watchedPct,
+    durationSec: lesson.durationSec,
+    poster: lesson.videoStatus === 'READY' ? `/api/lessons/${lesson.id}/poster` : null,
+  }
+}
+
+/** Only the lesson to continue: the bar at the bottom of the app asks for it on each visit. */
+router.get('/continue', requireMember, async (_req, res) => {
+  const viewer = viewerOf(res)
+  res.json({ continue: await lastStarted(viewer.id, visibleLessonWhere(draftScope(viewer), new Date())) })
+})
+
 router.get('/today', requireMember, async (_req, res) => {
   const viewer = viewerOf(res)
   const now = new Date()
@@ -234,14 +275,9 @@ router.get('/today', requireMember, async (_req, res) => {
     module: { select: { title: true, track: { select: { slug: true, title: true } } } },
   } as const
 
-  const [outlines, recent, fresh, events] = await Promise.all([
+  const [outlines, last, fresh, events] = await Promise.all([
     trackOutlines(scope, now),
-    prisma.lessonProgress.findMany({
-      where: { userId: viewer.id, completedAt: null, watchedPct: { lt: 92 }, lesson: visible },
-      orderBy: { lastViewedAt: 'desc' },
-      take: 1,
-      select: { positionSec: true, watchedPct: true, lesson: { select: lessonCard } },
-    }),
+    lastStarted(viewer.id, visible),
     prisma.lesson.findMany({
       where: visible,
       orderBy: [{ publishAt: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }],
@@ -252,7 +288,6 @@ router.get('/today', requireMember, async (_req, res) => {
   ])
 
   const progress = await progressMap(viewer.id, outlines.flatMap(outlineLessonIds))
-  const last = recent[0]
 
   // Nothing in progress: suggest the first lesson not done yet, in the first track the viewer started (or the first track).
   let startHere = null
@@ -270,19 +305,7 @@ router.get('/today', requireMember, async (_req, res) => {
   const next = events[0]
   res.json({
     firstName: viewer.fullName.trim().split(/\s+/)[0] ?? '',
-    continue: last
-      ? {
-          lessonId: last.lesson.id,
-          title: last.lesson.title,
-          trackTitle: last.lesson.module.track.title,
-          trackSlug: last.lesson.module.track.slug,
-          moduleTitle: last.lesson.module.title,
-          positionSec: last.positionSec,
-          watchedPct: last.watchedPct,
-          durationSec: last.lesson.durationSec,
-          poster: last.lesson.videoStatus === 'READY' ? `/api/lessons/${last.lesson.id}/poster` : null,
-        }
-      : null,
+    continue: last,
     startHere,
     nextEvent: next
       ? {

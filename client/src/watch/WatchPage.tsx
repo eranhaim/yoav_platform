@@ -209,6 +209,8 @@ export default function WatchPage() {
   const navigate = useNavigate()
   const { data, error, status, loading } = useApi<LessonData>(`/lessons/${encodeURIComponent(id)}`)
   const wantsIntro = !!(location.state as { intro?: boolean } | null)?.intro
+  // The play button of the bar at the bottom: start the video at once, without the sting.
+  const wantsPlay = !!(location.state as { play?: boolean } | null)?.play
   const [intro, setIntro] = useState(wantsIntro)
   const [played, setPlayed] = useState(false)
 
@@ -241,5 +243,5 @@ export default function WatchPage() {
         {status === 404 ? 'ייתכן שהוא הוסר או שהקישור שגוי.' : error}
       </ScreenMessage>
     )
-  return <Lesson key={data.lesson.id} data={data} autoPlay={played || wantsIntro} />
+  return <Lesson key={data.lesson.id} data={data} autoPlay={played || wantsIntro || wantsPlay} />
 }

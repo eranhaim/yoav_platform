@@ -35,19 +35,23 @@ export type LiveData = {
   hosts: LiveHost[]
 }
 
+/** The lesson I watched last and did not finish (GET /continue, and "continue" in GET /today). */
+export type ContinueLesson = {
+  lessonId: string
+  title: string
+  trackTitle: string
+  trackSlug: string
+  trackCoverUrl: string | null
+  moduleTitle: string
+  positionSec: number
+  watchedPct: number
+  durationSec: number | null
+  poster: string | null
+}
+
 export type TodayData = {
   firstName: string
-  continue: {
-    lessonId: string
-    title: string
-    trackTitle: string
-    trackSlug: string
-    moduleTitle: string
-    positionSec: number
-    watchedPct: number
-    durationSec: number | null
-    poster: string | null
-  } | null
+  continue: ContinueLesson | null
   startHere: { lessonId: string; title: string; durationSec: number | null; trackTitle: string; trackSlug: string } | null
   nextEvent: {
     id: string
