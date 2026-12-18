@@ -10,8 +10,8 @@ import { Backdrop } from './Backdrop'
 import { memberPath } from '../lib/paths'
 import './shell.css'
 
+// The top links. Home has no link here: the logo leads home.
 const NAV: { to: string; label: string; end?: boolean }[] = [
-  { to: '/app', label: 'בית', end: true },
   { to: '/app/tracks', label: 'קורסים' },
   { to: '/app/events', label: 'Live' },
   { to: '/app/community', label: 'קהילה' },
