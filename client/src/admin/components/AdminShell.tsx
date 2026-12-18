@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
-import { hasRole, useSession } from '../../lib/session'
+import { hasRole, isAdmin, useSession } from '../../lib/session'
 import { Icon, type IconName } from './Icon'
 import { CoinMark } from '../../ui/bits'
 import './Shell.css'
@@ -64,7 +64,7 @@ function Brand() {
 }
 
 export function AdminShell() {
-  const { me } = useSession()
+  const { me, logout } = useSession()
   const [open, setOpen] = useState(false)
   const location = useLocation()
   useEffect(() => setOpen(false), [location.pathname])
@@ -91,10 +91,16 @@ export function AdminShell() {
           </nav>
         ))}
         <div className="admin__foot">
-          <a href="/app" className="admin__link">
-            <Icon name="arrowLeft" size={17} />
-            למועדון
-          </a>
+          {!isAdmin(me) && (
+            <a href="/app" className="admin__link">
+              <Icon name="arrowLeft" size={17} />
+              למועדון
+            </a>
+          )}
+          <button type="button" className="admin__link" onClick={() => void logout().then(() => window.location.assign('/login'))}>
+            <Icon name="logout" size={17} />
+            יציאה
+          </button>
         </div>
       </aside>
       <div className="admin__main">

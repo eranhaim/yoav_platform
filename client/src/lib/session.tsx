@@ -3,6 +3,9 @@ import { api, UNAUTHORIZED_EVENT } from './api'
 
 export type RoleGrant = { role: 'ADMIN' | 'SUPPORT' | 'CONTENT' | 'INSTRUCTOR' | 'GUEST_INSTRUCTOR'; trackId: string | null; eventId: string | null }
 
+/** An admin works only in the back office, not in the member app. */
+export const isAdmin = (me: Pick<Me, 'roles'> | null | undefined) => !!me?.roles.some((r) => r.role === 'ADMIN')
+
 export type Me = {
   id: string
   email: string

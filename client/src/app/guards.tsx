@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
-import { useSession } from '../lib/session'
+import { isAdmin, useSession } from '../lib/session'
 import { ScreenLoading } from '../ui/bits'
 
 /** A full page load, to a screen of the other bundle (the back office). */
@@ -16,6 +16,7 @@ export function RequireUser({ children }: { children: ReactNode }) {
   const location = useLocation()
   if (me === undefined) return <ScreenLoading />
   if (!me) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
+  if (isAdmin(me)) return <HardRedirect to="/admin" />
   return children
 }
 
@@ -25,6 +26,7 @@ export function RequireMember({ children }: { children: ReactNode }) {
   const location = useLocation()
   if (me === undefined) return <ScreenLoading />
   if (!me) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
+  if (isAdmin(me)) return <HardRedirect to="/admin" />
   if (!me.hasAccess) return <Navigate to="/app/subscribe" replace />
   return children
 }
