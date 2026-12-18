@@ -35,6 +35,11 @@ export function Player({ src, poster, title, subtitle, start = 0, watchedPct = 0
   const hls = useRef<Hls | null>(null)
   const seen = useRef(new Set<number>())
   const basePct = useRef(watchedPct)
+  // The place and the length, kept while the video plays. On leave the element is already
+  // emptied (its time reads 0), so the last report uses these and not the element.
+  const pos = useRef(start)
+  const dur = useRef(0)
+  const from = useRef(start)
   const report = useRef(onReport)
   report.current = onReport
   const idle = useRef(0)
@@ -63,6 +68,9 @@ export function Player({ src, poster, title, subtitle, start = 0, watchedPct = 0
     setEnded(false)
     seen.current = new Set()
     basePct.current = watchedPct
+    pos.current = start
+    from.current = start
+    dur.current = 0
     let cancelled = false
     const isHls = /\.m3u8(\?|$)/i.test(src)
     if (!isHls || v.canPlayType(HLS_TYPE)) {
@@ -114,22 +122,21 @@ export function Player({ src, poster, title, subtitle, start = 0, watchedPct = 0
   }, [src])
 
   // ---- reporting ----
-  const snapshot = useCallback((v: HTMLVideoElement | null = video.current): PlayerReport => {
-    const d = v?.duration && Number.isFinite(v.duration) ? v.duration : 0
-    const total = d ? Math.ceil(d / BUCKET) : 0
+  const snapshot = useCallback((): PlayerReport => {
+    const total = dur.current ? Math.ceil(dur.current / BUCKET) : 0
     const pct = total ? Math.min(100, (seen.current.size / total) * 100) : 0
-    return { positionSec: Math.floor(v?.currentTime ?? 0), watchedPct: Math.max(basePct.current, pct) }
+    return { positionSec: Math.floor(pos.current), watchedPct: Math.max(basePct.current, pct) }
   }, [])
+  // Something to save: a part was watched, or the place moved (a seek with no playback counts too).
+  const changed = useCallback(() => seen.current.size > 0 || Math.abs(pos.current - from.current) >= 1, [])
 
   useEffect(() => {
     const id = window.setInterval(() => {
       if (video.current && !video.current.paused) report.current(snapshot())
     }, 10_000)
     // Nothing to save before playback starts: a report now would erase the saved position.
-    // Keep the element: on unmount the ref is already empty, and the report would save the place as 0.
-    const el = video.current
     const bye = () => {
-      if (seen.current.size) report.current(snapshot(el), true)
+      if (changed()) report.current(snapshot(), true)
     }
     window.addEventListener('pagehide', bye)
     return () => {
@@ -137,7 +144,7 @@ export function Player({ src, poster, title, subtitle, start = 0, watchedPct = 0
       window.removeEventListener('pagehide', bye)
       bye()
     }
-  }, [snapshot, src])
+  }, [snapshot, changed, src])
 
   // ---- controls ----
   const wake = useCallback(() => {
@@ -223,6 +230,11 @@ export function Player({ src, poster, title, subtitle, start = 0, watchedPct = 0
   const pct = duration ? (time / duration) * 100 : 0
   const showUi = active || !playing || speedOpen
   const left = duration ? duration - time : 0
+  const setLength = (v: HTMLVideoElement) => {
+    const d = Number.isFinite(v.duration) ? v.duration : 0
+    setDuration(d)
+    if (d > 0) dur.current = d
+  }
 
   return (
     <div ref={box} className={`player${showUi ? ' is-active' : ''}`} onPointerMove={wake} onPointerDown={wake}>
@@ -241,17 +253,23 @@ export function Player({ src, poster, title, subtitle, start = 0, watchedPct = 0
         }}
         onPause={() => {
           setPlaying(false)
-          if (seen.current.size) report.current(snapshot())
+          if (changed()) report.current(snapshot())
         }}
         onWaiting={() => setWaiting(true)}
         onPlaying={() => setWaiting(false)}
         onCanPlay={() => setWaiting(false)}
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
-        onDurationChange={(e) => setDuration(e.currentTarget.duration || 0)}
+        onLoadedMetadata={(e) => setLength(e.currentTarget)}
+        onDurationChange={(e) => setLength(e.currentTarget)}
+        onSeeked={(e) => {
+          if (e.currentTarget.readyState > 0) pos.current = e.currentTarget.currentTime
+        }}
         onTimeUpdate={(e) => {
           const v = e.currentTarget
           setTime(v.currentTime)
-          if (!v.paused && !v.seeking) seen.current.add(Math.floor(v.currentTime / BUCKET))
+          if (!v.paused && !v.seeking) {
+            seen.current.add(Math.floor(v.currentTime / BUCKET))
+            pos.current = v.currentTime
+          }
           if (v.buffered.length) setBuffered(v.buffered.end(v.buffered.length - 1))
         }}
         onVolumeChange={(e) => {
@@ -262,7 +280,8 @@ export function Player({ src, poster, title, subtitle, start = 0, watchedPct = 0
         onEnded={() => {
           setEnded(true)
           setActive(true)
-          report.current({ ...snapshot(), positionSec: 0 }, true)
+          pos.current = 0
+          report.current(snapshot(), true)
           onEnded?.()
         }}
         onError={() => !hls.current && setFailed(true)}
