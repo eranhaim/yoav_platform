@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { categoryIcon } from '../browse/Tiles'
-import { formatDuration, formatPrice } from '../lib/format'
+import { formatPrice } from '../lib/format'
 import type { CatalogTrack, Category, InstructorRef } from '../lib/learn'
 import { beacon } from '../lib/metrics'
 import { hasOnboarding } from '../lib/onboarding'
@@ -17,8 +17,8 @@ import '../browse/browse.css'
 import './public.css'
 import './home.css'
 
-// The main page ("/") for visitors: a wall of teachers, a category explorer, one featured course,
-// how joining works, what the membership includes (on a laptop and a phone), the plan and the questions.
+// The main page ("/") for visitors: a wall of teachers, a category explorer,
+// how joining works, what the membership includes (on a laptop, a tablet and a phone), the community, the plan and the questions.
 
 type Catalog = { categories: Category[]; tracks: CatalogTrack[] }
 
@@ -135,45 +135,6 @@ function Explorer({ categories, tracks, to }: { categories: Category[]; tracks: 
             </div>
           ))}
         </div>
-      </div>
-    </section>
-  )
-}
-
-/** One featured course, as a wide cinema frame. */
-function Spotlight({ t, to }: { t: CatalogTrack; to: string }) {
-  const who = t.instructors[0]
-  return (
-    <section className="hp-spot reveal" aria-label="קורס נבחר">
-      <div className="hp-spot__media">
-        {who?.photoUrl ? <img src={photo(who.photoUrl, 1600, 900)} alt="" loading="lazy" decoding="async" /> : <Cover slug={t.slug} src={t.coverUrl} hero />}
-      </div>
-      <div className="hp-spot__body">
-        <p className="hp-spot__tag">
-          <Icon name="star" size={16} /> קורס נבחר{t.category ? ` · ${t.category.title}` : ''}
-        </p>
-        <h2 className="hp-spot__title">{t.title}</h2>
-        {who && (
-          <p className="hp-spot__by">
-            עם <strong>{who.displayName}</strong>
-            {who.headline ? ` · ${who.headline}` : ''}
-          </p>
-        )}
-        {t.subtitle && <p className="hp-spot__sub">{t.subtitle}</p>}
-        <p className="hp-spot__facts">
-          <span>
-            <Icon name="video" size={16} /> {t.lessonCount} שיעורים
-          </span>
-          {t.totalDurationSec > 0 && (
-            <span>
-              <Icon name="clock" size={16} /> {formatDuration(t.totalDurationSec)}
-            </span>
-          )}
-        </p>
-        <Go to={to} className="btn btn--play btn--lg">
-          <Icon name="play" size={20} />
-          מתחילים כאן
-        </Go>
       </div>
     </section>
   )
@@ -410,7 +371,6 @@ export default function Landing() {
   const tracks = useMemo(() => catalog.data?.tracks ?? [], [catalog.data])
   const categories = catalog.data?.categories ?? []
   const newest = useMemo(() => [...tracks].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [tracks])
-  const featured = newest.find((t) => t.instructors[0]?.photoUrl) ?? newest[0]
   const next = cta.to
   const teachers = new Set(tracks.flatMap((t) => t.instructors.map((i) => i.id))).size
 
@@ -474,7 +434,6 @@ export default function Landing() {
         </section>
 
         {tracks.length > 0 && <Explorer categories={categories} tracks={tracks} to={next} />}
-        {featured && <Spotlight t={featured} to={next} />}
         <HowItWorks />
         <Devices tracks={newest} price={price} cta={cta} />
         <Community categories={categories} tracks={tracks} />
