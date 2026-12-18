@@ -1035,3 +1035,9 @@ p {
     scroll-behavior: auto !important;
   }
 }
+
+/* Dashboard: no rules under the head and the range tabs. */
+.page-head--bare,
+.page-head--bare .tabs {
+  border-block-end: 0;
+}

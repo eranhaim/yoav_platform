@@ -46,7 +46,7 @@ export default function DashboardPage() {
 
   return (
     <Page className="ops">
-      <header className="page-head">
+      <header className="page-head page-head--bare">
         <div className="stack">
           <span className="eyebrow">לוח בקרה</span>
           <h1 className="h1">מבט על המועדון</h1>
