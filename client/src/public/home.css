@@ -1090,7 +1090,7 @@
 }
 .hpage .land__band {
   grid-template-columns: minmax(0, 1fr);
-  border-block-start: 1px solid var(--line);
+  border-block-start: 0;
 }
 .hpage .hp-dev {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
