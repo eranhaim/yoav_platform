@@ -149,7 +149,6 @@ export default function SubscribePage() {
                 </span>
               )}
               <span className="pcard__note">{p.note}</span>
-              <span className="pcard__tag">הכול כלול</span>
             </label>
           ))}
         </div>
