@@ -16,13 +16,6 @@
   color: #fff;
   text-decoration: underline;
 }
-.hp {
-  position: absolute;
-  inset-inline-start: -9999px;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
 
 /* ---------- Poster wall ---------- */
 .wall {
@@ -71,8 +64,7 @@
   isolation: isolate;
 }
 .auth__top,
-.land__top,
-.teaser__top {
+.land__top {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -96,150 +88,6 @@
   gap: 8px;
   font-size: 0.9rem;
   color: var(--text-3);
-}
-
-/* ---------- Teaser ---------- */
-.teaser {
-  position: relative;
-  min-height: 100dvh;
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  background: #000;
-  isolation: isolate;
-  overflow: hidden;
-}
-.teaser__bg {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  display: grid;
-  place-items: center;
-}
-.teaser__rays {
-  position: absolute;
-  inset: -40%;
-  background: repeating-conic-gradient(from 0deg at 50% 46%, rgba(224, 181, 83, 0.13) 0deg 1.6deg, transparent 1.6deg 9deg, rgba(224, 181, 83, 0.07) 9deg 9.6deg, transparent 9.6deg 17deg);
-  mask-image: radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, 0.5) 34%, transparent 62%);
-  animation: rays-turn 90s linear infinite;
-}
-@keyframes rays-turn {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.teaser__coin {
-  position: absolute;
-  inset-block-start: 46%;
-  translate: 0 -50%;
-  display: none;
-}
-@keyframes coin-breathe {
-  from {
-    transform: scale(1.5);
-    opacity: 0.16;
-  }
-  to {
-    transform: scale(1.75);
-    opacity: 0.28;
-  }
-}
-.teaser__content {
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: clamp(14px, 2.4vh, 26px);
-  padding: 12px 16px 28px;
-  text-align: center;
-}
-.teaser__title {
-  font-size: clamp(2.9rem, 11.5vw, 9rem);
-  font-weight: 900;
-  line-height: 0.95;
-  letter-spacing: -0.03em;
-  color: #fff;
-  animation: rise 1.2s var(--ease) both;
-}
-.teaser.is-form .teaser__title {
-  font-size: clamp(2rem, 6vw, 4rem);
-}
-.tclock {
-  display: flex;
-  /* A clock reads left to right in Hebrew too: days first on the left, seconds last on the right. */
-  direction: ltr;
-  gap: clamp(8px, 1.6vw, 18px);
-  animation: rise 1.2s 0.15s var(--ease) both;
-}
-.tclock__unit {
-  display: grid;
-  justify-items: center;
-  min-width: clamp(68px, 13vw, 132px);
-  padding: clamp(10px, 1.8vw, 20px) 6px clamp(8px, 1.2vw, 14px);
-  border-radius: var(--r-sm);
-  background: #1c1c1c;
-}
-.tclock__unit strong {
-  font-size: clamp(2rem, 6.4vw, 4.6rem);
-  font-weight: 800;
-  line-height: 1;
-}
-.tclock__unit small {
-  margin-block-start: 6px;
-  font-size: clamp(0.72rem, 1.2vw, 0.9rem);
-  color: var(--text-3);
-}
-.teaser.is-form .tclock__unit strong {
-  font-size: clamp(1.4rem, 3.4vw, 2.2rem);
-}
-.teaser.is-form .tclock__unit {
-  min-width: 64px;
-  padding: 8px 4px 6px;
-}
-.teaser__now {
-  font-size: 1.6rem;
-  font-weight: 700;
-  color: var(--accent);
-}
-.teaser__date {
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--accent);
-}
-.teaser__action {
-  width: 100%;
-  display: grid;
-  justify-items: center;
-  animation: rise 1.2s 0.3s var(--ease) both;
-}
-.waitlist {
-  width: min(480px, 100%);
-  text-align: start;
-  animation: rise 0.6s var(--ease) both;
-}
-.teaser__done {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  animation: rise 0.6s var(--ease) both;
-}
-.teaser__done-icon {
-  display: grid;
-  place-items: center;
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-.teaser__foot {
-  display: flex;
-  justify-content: center;
-  gap: 22px;
-  padding: 16px 16px calc(18px + env(safe-area-inset-bottom));
-  font-size: 0.86rem;
-  color: var(--text-3);
-}
-.teaser__foot a:hover {
-  color: #fff;
 }
 
 /* ---------- Landing ---------- */

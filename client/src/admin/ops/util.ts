@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { SUBSCRIPTION_STATUS, TZ } from '../../lib/format'
+import { SUBSCRIPTION_STATUS } from '../../lib/format'
 
 // Helpers, hooks and labels shared by the admin operations pages only.
 
@@ -49,43 +49,6 @@ export function useDebounced<T>(value: T, ms = 320): T {
 export function initials(name: string): string {
   const parts = name.replace(/\[.*?\]/g, '').trim().split(/\s+/).filter(Boolean)
   return (parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '') || '·'
-}
-
-// ---------- Israel time for <input type="datetime-local"> ----------
-
-const partsFmt = new Intl.DateTimeFormat('en-US', {
-  timeZone: TZ,
-  hourCycle: 'h23',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-})
-
-function israelOffsetMs(instant: number): number {
-  const parts = partsFmt.formatToParts(new Date(instant))
-  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0)
-  const wall = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'))
-  return wall - Math.floor(instant / 1000) * 1000
-}
-
-/** "2026-12-28T20:00" (Israel wall time) to an ISO instant. */
-export function israelLocalToIso(local: string): string | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(local)
-  if (!m) return null
-  const wall = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]))
-  let t = wall - israelOffsetMs(wall)
-  t = wall - israelOffsetMs(t)
-  return new Date(t).toISOString()
-}
-
-/** An ISO instant to "2026-12-28T20:00" in Israel wall time. */
-export function isoToIsraelLocal(iso: string): string {
-  const t = new Date(iso).getTime()
-  if (Number.isNaN(t)) return ''
-  return new Date(t + israelOffsetMs(t)).toISOString().slice(0, 16)
 }
 
 // ---------- Labels ----------
@@ -140,19 +103,20 @@ export const CANCELLATION_STATUS: Record<string, string> = {
 }
 
 export const CONSENT_LABEL: Record<string, string> = {
-  LAUNCH_UPDATES: 'עדכוני השקה',
   MARKETING: 'דיוור שיווקי',
   TERMS: 'תנאי שימוש',
 }
 
 export const AUDIT_ACTION_LABEL: Record<string, string> = {
+  // The first two are for older entries: the waitlist and the launch control are gone.
   'leads.export': 'ייצוא רשימת ההמתנה',
+  'launch.update': 'עדכון מצב ההשקה',
+  'settings.update': 'עדכון מחיר ומנוי',
   'member.view': 'צפייה בכרטיס מנוי',
   'member.disable': 'חסימת חשבון',
   'member.enable': 'ביטול חסימה',
   'role.grant': 'הענקת תפקיד',
   'role.revoke': 'הסרת תפקיד',
-  'launch.update': 'עדכון מצב ההשקה',
   'cancellation.process': 'טיפול בבקשת ביטול',
   'billing.test_event': 'אירוע חיוב לבדיקה',
   ...Object.fromEntries(Object.entries(BILLING_EVENT_LABEL).map(([k, v]) => [`billing.${k}`, v])),
@@ -160,10 +124,11 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
 
 export const ENTITY_LABEL: Record<string, string> = {
   User: 'משתמש',
-  WaitlistLead: 'רשימת המתנה',
+  WaitlistLead: 'רשימת המתנה (ישן)',
   Subscription: 'מנוי',
   CancellationRequest: 'בקשת ביטול',
-  LaunchSettings: 'הגדרות השקה',
+  LaunchSettings: 'הגדרות השקה (ישן)',
+  ClubSettings: 'מחיר ומנוי',
   Track: 'מסלול',
   Module: 'פרק',
   Lesson: 'שיעור',

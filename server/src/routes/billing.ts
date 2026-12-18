@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { requireUser, viewerOf, viewerOrNull } from '../auth/guards.ts'
 import { growProvider } from '../billing/grow.ts'
 import { testProvider, testWebhook, type BillingProvider } from '../billing/provider.ts'
-import { applyProviderEvent, cancelFromPublicLink, requestCancelFromAccount, launchSettings, startCheckout } from '../billing/service.ts'
+import { applyProviderEvent, cancelFromPublicLink, requestCancelFromAccount, clubSettings, startCheckout } from '../billing/service.ts'
 import { prisma } from '../db.ts'
 import { env } from '../env.ts'
 import { formRateLimit, HttpError, param, parseBody } from '../http.ts'
@@ -88,7 +88,7 @@ async function ownCheckout(res: Parameters<typeof viewerOf>[0], checkoutId: stri
 router.get('/billing/test/checkout/:id', requireUser, async (req, res) => {
   requireTestProvider()
   const sub = await ownCheckout(res, param(req, 'id'))
-  const settings = await launchSettings()
+  const settings = await clubSettings()
   res.json({ checkoutId: sub.providerCheckoutId, status: sub.status, priceAgorot: sub.priceAgorot, currency: settings.currency })
 })
 

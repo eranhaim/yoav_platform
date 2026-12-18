@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { prisma } from './db.ts'
 
-// Shared input rules for people: e-mail, Israeli phone, campaign attribution.
+// Shared input rules for people: e-mail, Israeli phone, campaign attribution, the join questions.
 
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase()
@@ -44,7 +44,7 @@ export const attributionSchema = z.object({
 export type Attribution = z.infer<typeof attributionSchema>
 
 /** First touch only: an existing attribution is never overwritten. */
-export async function saveAttribution(owner: { leadId: string } | { userId: string }, a: Attribution | undefined): Promise<void> {
+export async function saveAttribution(owner: { userId: string }, a: Attribution | undefined): Promise<void> {
   if (!a) return
   const { ref, ...utm } = a
   const hasUtm = Object.values(utm).some(Boolean)

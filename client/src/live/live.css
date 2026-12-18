@@ -589,7 +589,7 @@
   font-size: 0.85rem;
 }
 
-/* The countdown (shared with the teaser clock: days on the left, seconds on the right). */
+/* The countdown to the next live class: days on the left, seconds on the right. */
 .count {
   display: flex;
   direction: ltr;

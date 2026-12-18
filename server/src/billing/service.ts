@@ -13,17 +13,13 @@ import { billingProvider, newCheckoutId, providerByName, type ProviderEvent } fr
 
 const MONTH_MS = 30 * 24 * 3600_000
 
-export async function launchSettings() {
-  return prisma.launchSettings.upsert({
-    where: { id: 1 },
-    create: { id: 1, launchAt: new Date('2026-12-28T18:00:00Z') },
-    update: {},
-  })
+/** The club's billing settings (price, currency, cancel policy); made with the defaults when missing. */
+export async function clubSettings() {
+  return prisma.clubSettings.upsert({ where: { id: 1 }, create: { id: 1 }, update: {} })
 }
 
 export async function startCheckout(user: { id: string; hasAccess: boolean }): Promise<{ redirectUrl: string }> {
-  const settings = await launchSettings()
-  if (settings.state !== 'SALE_OPEN') throw new HttpError(409, 'ההרשמה עדיין לא פתוחה')
+  const settings = await clubSettings()
   if (user.hasAccess) throw new HttpError(409, 'המנוי שלך כבר פעיל')
   const provider = billingProvider()
   const checkoutId = newCheckoutId()
@@ -174,7 +170,7 @@ const CANCELLABLE: SubscriptionStatus[] = ['ACTIVE', 'RENEWAL_FAILED']
 async function stopRenewal(sub: Subscription): Promise<Date> {
   // The provider the subscription was made with (the current one can differ). Throws if it refuses.
   await providerByName(sub.provider).cancelRenewal(sub)
-  const settings = await launchSettings()
+  const settings = await clubSettings()
   const endsAt = settings.cancelPolicy === 'IMMEDIATE' ? new Date() : (sub.currentPeriodEnd ?? new Date())
   const now = new Date()
   await prisma.subscription.update({

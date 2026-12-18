@@ -131,13 +131,6 @@ export const MENTORING_STATUS: Record<string, string> = {
   CLOSED: 'סגורה',
 }
 
-export const LAUNCH_STATE: Record<string, string> = {
-  TEASER: 'טיזר',
-  REVEAL: 'חשיפה',
-  SALE_OPEN: 'מכירה פתוחה',
-  SALE_PAUSED: 'מכירה מושהית',
-}
-
 export const ROLE_LABEL: Record<string, string> = {
   ADMIN: 'מנהל מוצר',
   SUPPORT: 'תמיכה ותפעול',

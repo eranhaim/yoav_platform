@@ -107,11 +107,6 @@
   color: #fff;
   line-height: 1.1;
 }
-.pcard__price--soon {
-  font-size: 1.3rem;
-  font-weight: 800;
-  color: #fff;
-}
 .pcard__note {
   color: var(--text-3);
   font-size: 0.88rem;

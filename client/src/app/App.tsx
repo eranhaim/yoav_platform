@@ -8,8 +8,7 @@ import { ToastProvider } from '../ui/kit'
 import { HardRedirect, MembersOnly, RequireMember, RequireUser } from './guards'
 import { CommunityHome, MyProfile, OldAccount, OldMarket, OldPost, OldRoom } from './redirects'
 
-const HomePage = lazy(() => import('../public/HomePage'))
-const WaitingPage = lazy(() => import('../public/HomePage').then((m) => ({ default: m.WaitingPage })))
+const HomePage = lazy(() => import('../public/Landing'))
 const LoginPage = lazy(() => import('../public/LoginPage'))
 const ForgotPage = lazy(() => import('../public/ForgotPage'))
 const ResetPage = lazy(() => import('../public/ResetPage'))
@@ -84,8 +83,6 @@ export default function App() {
       <Suspense fallback={<ScreenLoading />}>
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/waiting" element={<WaitingPage />} />
-          <Route path="/clock" element={<Navigate to="/waiting" replace />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/forgot" element={<ForgotPage />} />
           <Route path="/reset" element={<ResetPage />} />
@@ -102,8 +99,6 @@ export default function App() {
           {import.meta.env.DEV && <Route path="/dev/intro" element={<IntroPreview />} />}
           {import.meta.env.DEV && <Route path="/dev/player" element={<PlayerPreview />} />}
           {import.meta.env.DEV && <Route path="/dev/art" element={<ArtStudio />} />}
-          {import.meta.env.DEV && <Route path="/dev/teaser" element={<WaitingPage force="TEASER" />} />}
-          {import.meta.env.DEV && <Route path="/dev/landing" element={<HomePage force="SALE_OPEN" />} />}
 
           {/* One Shell for all of /app: two sibling layouts rebuilt the whole screen (top bar included) on each
               move between them, which looked like a page refresh (for example the bell from the community). */}

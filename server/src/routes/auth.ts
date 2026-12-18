@@ -6,7 +6,6 @@ import { track } from '../analytics.ts'
 import { loadViewer, viewerOrNull } from '../auth/guards.ts'
 import { DUMMY_HASH, hashPassword, verifyPassword } from '../auth/password.ts'
 import { endSession, startSession } from '../auth/session.ts'
-import { launchSettings } from '../billing/service.ts'
 import { isUniqueViolation, prisma } from '../db.ts'
 import { sendEmail } from '../email.ts'
 import { frameOf } from '../frames.ts'
@@ -54,11 +53,6 @@ const registerSchema = z.object({
 router.post('/auth/register', formRateLimit(6, 30), async (req, res, next) => {
   const body = parseBody(registerSchema, req, res)
   if (!body) return
-  const settings = await launchSettings()
-  if (settings.state === 'TEASER') {
-    res.status(409).json({ error: 'ההרשמה תיפתח בחשיפה. בינתיים אפשר להצטרף לרשימת ההמתנה.' })
-    return
-  }
   const email = normalizeEmail(body.email)
   let userId: string
   try {

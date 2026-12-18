@@ -19,13 +19,6 @@ enum Role {
   GUEST_INSTRUCTOR // scoped to one event (eventId)
 }
 
-enum LaunchState {
-  TEASER
-  REVEAL
-  SALE_OPEN
-  SALE_PAUSED
-}
-
 enum ContentStatus {
   DRAFT
   SCHEDULED
@@ -103,7 +96,6 @@ enum JobStatus {
 }
 
 enum ConsentKind {
-  LAUNCH_UPDATES
   MARKETING
   TERMS
 }
@@ -188,45 +180,23 @@ model RoleAssignment {
   @@index([userId])
 }
 
-model WaitlistLead {
-  id             String               @id @default(cuid())
-  fullName       String
-  email          String               @unique
-  phone          String
-  launchUpdates  Boolean              @default(true)
-  marketingOptIn Boolean              @default(false)
-  submitCount    Int                  @default(1)
-  createdAt      DateTime             @default(now())
-  updatedAt      DateTime             @updatedAt
-  attribution    CampaignAttribution?
-  referral       ReferralAttribution?
-  consents       ConsentEvent[]
-
-  @@index([createdAt])
-}
-
 model ConsentEvent {
   id        String        @id @default(cuid())
   kind      ConsentKind
   granted   Boolean
   version   String
   source    String
-  leadId    String?
-  lead      WaitlistLead? @relation(fields: [leadId], references: [id], onDelete: Cascade)
   userId    String?
-  user      User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime      @default(now())
+  user      User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
 
-  @@index([leadId])
   @@index([userId])
 }
 
 model CampaignAttribution {
-  id          String        @id @default(cuid())
-  leadId      String?       @unique
-  lead        WaitlistLead? @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  userId      String?       @unique
-  user        User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id          String   @id @default(cuid())
+  userId      String?  @unique
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
   utmSource   String?
   utmMedium   String?
   utmCampaign String?
@@ -234,33 +204,32 @@ model CampaignAttribution {
   utmTerm     String?
   referrer    String?
   landingPath String?
-  createdAt   DateTime      @default(now())
+  createdAt   DateTime @default(now())
 
   @@index([utmSource])
 }
 
 // Records the referral link only. Payouts are a later, contract-gated phase.
 model ReferralAttribution {
-  id        String        @id @default(cuid())
+  id        String   @id @default(cuid())
   code      String
-  leadId    String?       @unique
-  lead      WaitlistLead? @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  userId    String?       @unique
-  user      User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime      @default(now())
+  userId    String?  @unique
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
 
   @@index([code])
 }
 
-model LaunchSettings {
-  id           Int         @id @default(1)
-  state        LaunchState @default(TEASER)
-  launchAt     DateTime
-  priceAgorot  Int         @default(19900)
-  currency     String      @default("ILS")
-  cancelPolicy String      @default("END_OF_PERIOD")
-  updatedAt    DateTime    @updatedAt
+// The club's one row of billing settings (id 1). The table keeps its first name.
+model ClubSettings {
+  id           Int      @id @default(1)
+  priceAgorot  Int      @default(19900)
+  currency     String   @default("ILS")
+  cancelPolicy String   @default("END_OF_PERIOD")
+  updatedAt    DateTime @updatedAt
   updatedById  String?
+
+  @@map("LaunchSettings")
 }
 
 model InstructorProfile {

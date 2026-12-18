@@ -761,10 +761,6 @@
   border: 1px solid rgba(224, 181, 83, 0.35);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 }
-.hp-plan__soon {
-  font-size: 1.5rem;
-  font-weight: 800;
-}
 
 @media (max-width: 1000px) {
   .hp-ex__stage,

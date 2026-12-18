@@ -1,12 +1,11 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { api, errorMessage, fieldErrors } from '../lib/api'
-import { useLaunch } from '../lib/launch'
 import { getAttribution } from '../lib/metrics'
 import { readOnboarding } from '../lib/onboarding'
 import { useSession, type Me } from '../lib/session'
 import { isAdminPath } from '../routing'
-import { Check, PasswordField, ScreenLoading, Spinner, TextField } from '../ui/bits'
+import { Check, PasswordField, Spinner, TextField } from '../ui/bits'
 import { Icon } from '../ui/Icon'
 import { AuthLayout } from './AuthLayout'
 
@@ -16,11 +15,8 @@ function safeNext(raw: string | null, fallback: string): string {
   return raw
 }
 
-const TEASER_MESSAGE = 'ההרשמה תיפתח בחשיפה. בינתיים אפשר להצטרף לרשימת ההמתנה.'
-
 export default function RegisterPage() {
   const { me, setMe } = useSession()
-  const launch = useLaunch()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const next = safeNext(params.get('next'), '/subscribe')
@@ -44,8 +40,6 @@ export default function RegisterPage() {
     }
     return <Navigate to={next} replace />
   }
-  if (!launch) return <ScreenLoading />
-
   const set = (key: keyof typeof form) => (e: ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [key]: e.target.value }))
 
   async function onSubmit(e: FormEvent) {
@@ -82,23 +76,6 @@ export default function RegisterPage() {
       setFields(fieldErrors(err))
       setBusy(false)
     }
-  }
-
-  if (launch.state === 'TEASER') {
-    return (
-      <AuthLayout>
-        <h1 className="auth__title">עוד רגע זה נפתח</h1>
-        <p className="muted">{TEASER_MESSAGE}</p>
-        <Link to="/" className="btn btn--accent btn--lg btn--block">
-          לרשימת ההמתנה
-        </Link>
-        <div className="auth__foot">
-          <span>
-            כבר יש לך חשבון? <Link to="/login">כניסה</Link>
-          </span>
-        </div>
-      </AuthLayout>
-    )
   }
 
   return (

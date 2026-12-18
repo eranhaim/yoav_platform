@@ -1,4 +1,4 @@
-/* Admin operations pages: dashboard, leads, members, billing, launch, audit.
+/* Admin operations pages: dashboard, members, billing, club settings, audit.
    Ledger Noir: flat panels, hairline rules, brass only for what matters. All spacing uses logical properties (RTL). */
 
 .ops {
@@ -240,7 +240,7 @@
   block-size: 9px;
   border-radius: var(--r-sm);
 }
-.ops-legend__dot--leads {
+.ops-legend__dot--signups {
   background: var(--gold);
 }
 .ops-legend__dot--pays {
@@ -302,7 +302,7 @@
   border-radius: var(--r-sm) var(--r-sm) 0 0;
   transform-origin: bottom;
 }
-.ops-chart__bar--leads {
+.ops-chart__bar--signups {
   background: var(--gold);
 }
 .ops-chart__bar--pays {
@@ -701,102 +701,15 @@
   color: var(--ok);
 }
 
-/* ---------- Launch stepper ---------- */
+/* ---------- Club settings ---------- */
 
-.ops-stepper {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ops-step {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.ops-step__dot {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  inline-size: 40px;
-  block-size: 40px;
-  border-radius: var(--r-lg);
-  color: var(--text-4);
-  background: var(--bg-3);
-  border: 1px solid var(--line);
-  transition: all 0.4s var(--ease);
-}
-.ops-step__pulse {
-  position: absolute;
-  inset: -1px;
-  border-radius: var(--r-lg);
-  border: 1px solid var(--gold);
-  pointer-events: none;
-}
-.ops-step__line {
-  position: absolute;
-  inset-block-start: 20px;
-  inset-inline-start: 48px;
-  inset-inline-end: -4px;
-  block-size: 1px;
-  background: var(--line);
-}
-.ops-step__label {
-  font-weight: 500;
-  color: var(--text-3);
-}
-.ops-step__text {
-  color: var(--text-4);
-  line-height: 1.5;
-  max-inline-size: 26ch;
-}
-.ops-step--done .ops-step__dot {
-  color: var(--gold);
-  border-color: var(--line-2);
-  background: transparent;
-}
-.ops-step--done .ops-step__line {
-  background: var(--gold-deep);
-}
-.ops-step--done .ops-step__label {
-  color: var(--text-2);
-}
-.ops-step--current .ops-step__dot {
-  color: var(--on-gold);
-  border-color: var(--gold);
-  background: var(--gold);
-}
-.ops-step--current .ops-step__label {
-  color: var(--gold);
-}
-.ops-step--current .ops-step__text {
-  color: var(--text-2);
-}
-
-.ops-launch-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin-block-start: 24px;
-  padding-block-start: 18px;
-  border-block-start: 1px solid var(--line);
-}
-.ops-launch-actions p {
-  margin: 0;
-}
-.ops-launch-grid {
+.ops-settings-grid {
   display: grid;
   gap: var(--ops-gap);
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: start;
 }
-.ops-launch-summary .h3 {
+.ops-settings-summary .h3 {
   margin-block-end: 12px;
 }
 
@@ -847,15 +760,8 @@
   .ops-dash-grid,
   .ops-member-grid,
   .ops-split,
-  .ops-launch-grid {
+  .ops-settings-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .ops-stepper {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 22px;
-  }
-  .ops-step:nth-child(2n) .ops-step__line {
-    display: none;
   }
 }
 
@@ -875,20 +781,6 @@
     flex-basis: 100%;
     max-inline-size: none;
   }
-  .ops-stepper {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .ops-step {
-    display: grid;
-    grid-template-columns: 40px minmax(0, 1fr);
-    column-gap: 12px;
-  }
-  .ops-step__dot {
-    grid-row: span 2;
-  }
-  .ops-step__line {
-    display: none;
-  }
   .ops-member-head {
     align-items: flex-start;
   }
@@ -896,7 +788,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ops-kpi__go,
-  .ops-step__dot,
   .ops-linkish {
     transition: none;
   }

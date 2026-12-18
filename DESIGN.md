@@ -49,7 +49,7 @@ Rules that make it look built, not generated:
 
 | Area | Folder | Notes |
 |---|---|---|
-| Public | `src/public` | Teaser (no price or content before the reveal), landing, login, register, subscribe, checkout return, cancel, legal placeholders |
+| Public | `src/public` | Landing, login, register, subscribe, checkout return, cancel, legal placeholders |
 | Catalogue | `src/browse` | Home with billboard and rows, all courses, course page, search, instructor |
 | Watch | `src/watch`, `src/intro` | Opening sting (three.js, 3.6 s, can be skipped): the Bitcoin sign (the outline of the real logo, as bevelled gold) is drawn stroke by stroke, a ring closes, the camera pushes into lines of light. The sound is synthesized in `intro/sound.ts`. Then the player and the lesson page |
 | Live | `src/live` | Weekly classes with countdown and join |
@@ -71,5 +71,4 @@ The member app and the back office never share a document: a move between them i
 
 - No invented instructor names, testimonials, statistics or results.
 - Educational content only: no investment advice and no signals. Keep the disclaimers.
-- Before the reveal, public screens show no price, no course content and no product screens.
 - Legal documents come from the business. Until then `/legal/*` shows a placeholder.

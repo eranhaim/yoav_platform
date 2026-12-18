@@ -45,7 +45,8 @@ docker compose up -d --build
 
 ## Product rules (from the spec)
 
-- Launch states `TEASER → REVEAL → SALE_OPEN ⇄ SALE_PAUSED`, changed by an admin only (audited).
+- No pre-launch flow: anyone can make an account, subscribe and use the club. Roles are member, admin and creator.
+- The monthly price and the cancel policy are set by an admin at `/admin/settings` (audited).
 - One renewing plan. Billing goes through a provider adapter; webhooks are verified, idempotent and safe out of order.
   `BILLING_PROVIDER=test` is a sandbox with no real money and no card fields.
   `BILLING_PROVIDER=grow` uses Grow (`server/src/billing/grow.ts`): set `GROW_USER_ID` and `GROW_PAGE_CODE`, and give

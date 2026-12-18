@@ -62,7 +62,7 @@ function anonId(): string {
   }
 }
 
-export function beacon(name: 'page_view' | 'teaser_cta', path = window.location.pathname): void {
+export function beacon(name: 'page_view', path = window.location.pathname): void {
   const a = getAttribution()
   void api('/metrics', { body: { name, anonId: anonId(), source: a?.utmSource, path }, keepalive: true }).catch(() => {})
 }

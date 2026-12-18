@@ -15,19 +15,17 @@ type Metrics = {
   since: string
   funnel: Record<string, number>
   pageViews: number
-  totals: { leads: number; marketingOptIns: number; activeMembers: number; renewalFailures: number; openMentoring: number }
-  daily: { day: string; leads: number; payments: number }[]
+  totals: { accounts: number; marketingOptIns: number; activeMembers: number; renewalFailures: number; openMentoring: number }
+  daily: { day: string; signups: number; payments: number }[]
 }
 
 const RANGES = [7, 30, 90] as const
 
 const FUNNEL: { key: string; label: string; icon: IconName }[] = [
   { key: 'page_view', label: 'מבקרים ייחודיים', icon: 'eye' },
-  { key: 'teaser_cta', label: 'לחצו על ההרשמה', icon: 'target' },
-  { key: 'lead_created', label: 'הצטרפו לרשימת ההמתנה', icon: 'inbox' },
+  { key: 'first_login', label: 'פתחו חשבון', icon: 'users' },
   { key: 'checkout_started', label: 'התחילו תשלום', icon: 'wallet' },
   { key: 'payment_verified', label: 'התשלום אושר', icon: 'check' },
-  { key: 'first_login', label: 'כניסה ראשונה', icon: 'home' },
   { key: 'first_lesson_view', label: 'צפו בשיעור ראשון', icon: 'play' },
 ]
 
@@ -76,22 +74,22 @@ export default function DashboardPage() {
 
 function Dashboard({ data, canBilling }: { data: Metrics; canBilling: boolean }) {
   const f = data.funnel
-  const leads = f.lead_created ?? 0
+  const signups = data.daily.reduce((n, d) => n + d.signups, 0)
   const paid = f.payment_verified ?? 0
-  const conversion = leads ? (paid / leads) * 100 : null
+  const conversion = signups ? (paid / signups) * 100 : null
   const t = data.totals
 
   return (
     <>
       <Stagger className="ops-kpis" gap={0.06}>
         <Kpi gold icon="users" label="מנויים פעילים" value={t.activeMembers} note="כולל מי שביטל ועדיין בתקופה ששולמה" />
-        <Kpi icon="inbox" label="ברשימת ההמתנה" value={t.leads} note={`+${formatNumber(leads)} ב-${data.days} הימים האחרונים · ${formatNumber(t.marketingOptIns)} אישרו דיוור`} to={canBilling ? '/admin/leads' : undefined} />
+        <Kpi icon="mail" label="חשבונות חברים" value={t.accounts} note={`+${formatNumber(signups)} ב-${data.days} הימים האחרונים · ${formatNumber(t.marketingOptIns)} אישרו דיוור`} to={canBilling ? '/admin/members' : undefined} />
         <Kpi
           icon="trendUp"
-          label="המרה מרשימה לתשלום"
+          label="המרה מהרשמה לתשלום"
           value={conversion ?? 0}
           format={conversion === null ? () => '—' : pct}
-          note={`${formatNumber(paid)} תשלומים מתוך ${formatNumber(leads)} נרשמים בטווח`}
+          note={`${formatNumber(paid)} תשלומים מתוך ${formatNumber(signups)} נרשמים בטווח`}
         />
         <Kpi icon="alert" label="חידושים שנכשלו" value={t.renewalFailures} tone={t.renewalFailures ? 'danger' : undefined} to={canBilling ? '/admin/billing' : undefined} note="דורשים פנייה לחבר/ה" />
         <Kpi icon="compass" label="בקשות ליווי פתוחות" value={t.openMentoring} to="/admin/mentoring" note="עד לסגירת הבקשה" />
@@ -146,8 +144,8 @@ function Dashboard({ data, canBilling }: { data: Metrics; canBilling: boolean })
           </h2>
           <div className="ops-legend">
             <span>
-              <i className="ops-legend__dot ops-legend__dot--leads" />
-              רשימת המתנה
+              <i className="ops-legend__dot ops-legend__dot--signups" />
+              חשבונות חדשים
             </span>
             <span>
               <i className="ops-legend__dot ops-legend__dot--pays" />
@@ -250,13 +248,13 @@ function Funnel({ funnel }: { funnel: Record<string, number> }) {
 }
 
 function DailyChart({ daily }: { daily: Metrics['daily'] }) {
-  const max = Math.max(1, ...daily.map((d) => Math.max(d.leads, d.payments)))
-  const totalLeads = daily.reduce((s, d) => s + d.leads, 0)
+  const max = Math.max(1, ...daily.map((d) => Math.max(d.signups, d.payments)))
+  const totalSignups = daily.reduce((s, d) => s + d.signups, 0)
   const totalPays = daily.reduce((s, d) => s + d.payments, 0)
   const label = (day: string) => formatShortDate(`${day}T12:00:00Z`).replace(/\.\d+$/, '')
   const ticks = daily.length > 1 ? [0, Math.floor((daily.length - 1) / 2), daily.length - 1] : [0]
   return (
-    <figure className="ops-chart" role="img" aria-label={`${formatNumber(totalLeads)} נרשמים ו-${formatNumber(totalPays)} תשלומים ב-${daily.length} ימים`}>
+    <figure className="ops-chart" role="img" aria-label={`${formatNumber(totalSignups)} נרשמים ו-${formatNumber(totalPays)} תשלומים ב-${daily.length} ימים`}>
       <div className="ops-chart__grid" aria-hidden="true">
         <span>{formatNumber(max)}</span>
         <span>{formatNumber(Math.round(max / 2))}</span>
@@ -264,11 +262,11 @@ function DailyChart({ daily }: { daily: Metrics['daily'] }) {
       </div>
       <div className={`ops-chart__cols${daily.length > 40 ? ' is-dense' : ''}`}>
         {daily.map((d, i) => (
-          <div key={d.day} className="ops-chart__col" title={`${label(d.day)} · ${d.leads} נרשמים · ${d.payments} תשלומים`}>
+          <div key={d.day} className="ops-chart__col" title={`${label(d.day)} · ${d.signups} נרשמים · ${d.payments} תשלומים`}>
             <motion.span
-              className="ops-chart__bar ops-chart__bar--leads"
+              className="ops-chart__bar ops-chart__bar--signups"
               initial={{ scaleY: 0 }}
-              animate={{ scaleY: d.leads / max }}
+              animate={{ scaleY: d.signups / max }}
               transition={{ duration: 0.9, delay: 0.2 + i * (0.5 / daily.length), ease: EASE }}
             />
             <motion.span

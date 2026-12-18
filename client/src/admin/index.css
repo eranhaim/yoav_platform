@@ -1012,7 +1012,7 @@ p {
 
 /* ---------- Ambient background for inner pages ---------- */
 
-/* One warm light from above, like the lamp in the teaser. */
+/* One warm light from above, like a lamp over the desk. */
 .ambient {
   position: fixed;
   inset: 0;

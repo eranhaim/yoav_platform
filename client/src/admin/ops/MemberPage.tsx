@@ -520,7 +520,7 @@ function RolesPanel({
             {user.fullName} יקבל/תקבל את התפקיד <strong>{ROLE_LABEL[role]}</strong>
             {scope}.
           </p>
-          {role === 'ADMIN' && <p className="form-error">מנהל מוצר רואה ומשנה הכול, כולל הגדרות השקה ותפקידים.</p>}
+          {role === 'ADMIN' && <p className="form-error">מנהל מוצר רואה ומשנה הכול, כולל המחיר, מדיניות הביטול ותפקידים.</p>}
           <p className="muted small">הפעולה נרשמת ביומן הפעולות.</p>
         </>
       ),

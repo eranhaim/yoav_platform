@@ -1,4 +1,4 @@
-import { Prisma, type LaunchState, type Role } from '@prisma/client'
+import { Prisma, type Role } from '@prisma/client'
 import { Router, type Request } from 'express'
 import { z } from 'zod'
 import { hasRole } from '../../access.ts'
@@ -6,12 +6,12 @@ import { METRICS } from '../../analytics.ts'
 import { audit } from '../../audit.ts'
 import { requireRole, viewerOf } from '../../auth/guards.ts'
 import { billingProvider, PROVIDER_EVENT_TYPES, testWebhook } from '../../billing/provider.ts'
-import { applyProviderEvent, launchSettings, processCancellation } from '../../billing/service.ts'
+import { applyProviderEvent, clubSettings, processCancellation } from '../../billing/service.ts'
 import { prisma } from '../../db.ts'
 import { env } from '../../env.ts'
 import { HttpError, notFound, pageOf, param, parseBody, parseQuery } from '../../http.ts'
 
-// Admin operations: dashboard metrics, waitlist leads, members, billing queues, launch state, audit log.
+// Admin operations: dashboard metrics, members, billing queues, club settings, audit log.
 // Mounted at /api/admin behind requireAdminArea. Every handler checks its own roles.
 
 export const router = Router()
@@ -19,7 +19,6 @@ export const router = Router()
 const TZ = 'Asia/Jerusalem'
 const DAY_MS = 24 * 3600_000
 const MAX_PAGE = 100
-const EXPORT_LIMIT = 20_000
 
 /** Empty query values ("?q=") count as "not given". */
 const opt = <T extends z.ZodType>(schema: T) => z.preprocess((v) => (v === '' ? undefined : v), schema.optional())
@@ -35,15 +34,12 @@ function paging(req: Request, size = 50) {
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, '\\$&')
 
 const dayKeyFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
-const exportDateFmt = new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
 
 // ---------------------------------------------------------------------------------------------
 // Dashboard metrics (no personal data in this response)
 
 const FUNNEL: (typeof METRICS)[number][] = [
   'page_view',
-  'teaser_cta',
-  'lead_created',
   'checkout_started',
   'payment_verified',
   'first_login',
@@ -61,13 +57,14 @@ router.get('/metrics', requireRole('ADMIN', 'SUPPORT', 'CONTENT'), async (req, r
   const since = new Date(now.getTime() - span * DAY_MS)
   const sinceText = since.toISOString()
 
-  const [grouped, visitors, leads, marketing, active, renewalFailures, openMentoring, leadRows, payRows] = await Promise.all([
+  const [grouped, visitors, accounts, marketing, active, renewalFailures, openMentoring, signupRows, payRows] = await Promise.all([
     prisma.analyticsEvent.groupBy({ by: ['name'], where: { createdAt: { gte: since }, name: { in: FUNNEL } }, _count: { _all: true } }),
     prisma.$queryRaw<{ n: number }[]>`
       SELECT COUNT(DISTINCT "anonId")::int AS n FROM "AnalyticsEvent"
       WHERE name = 'page_view' AND "createdAt" >= (${sinceText}::timestamptz AT TIME ZONE 'UTC')`,
-    prisma.waitlistLead.count(),
-    prisma.waitlistLead.count({ where: { marketingOptIn: true } }),
+    // Member accounts: every user without a staff role.
+    prisma.user.count({ where: { roles: { none: {} } } }),
+    prisma.user.count({ where: { roles: { none: {} }, marketingOptIn: true } }),
     prisma.$queryRaw<{ n: number }[]>`
       SELECT COUNT(DISTINCT "userId")::int AS n FROM "Subscription"
       WHERE (status = 'ACTIVE' AND ("currentPeriodEnd" IS NULL OR "currentPeriodEnd" > (${new Date(now.getTime() - 2 * DAY_MS).toISOString()}::timestamptz AT TIME ZONE 'UTC')))
@@ -76,7 +73,8 @@ router.get('/metrics', requireRole('ADMIN', 'SUPPORT', 'CONTENT'), async (req, r
     prisma.mentoringRequest.count({ where: { status: { notIn: ['COMPLETED', 'CLOSED'] } } }),
     prisma.$queryRaw<{ day: string; n: number }[]>`
       SELECT to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${TZ}, 'YYYY-MM-DD') AS day, COUNT(*)::int AS n
-      FROM "WaitlistLead" WHERE "createdAt" >= (${new Date(since.getTime() - DAY_MS).toISOString()}::timestamptz AT TIME ZONE 'UTC')
+      FROM "User" u WHERE "createdAt" >= (${new Date(since.getTime() - DAY_MS).toISOString()}::timestamptz AT TIME ZONE 'UTC')
+        AND NOT EXISTS (SELECT 1 FROM "RoleAssignment" r WHERE r."userId" = u.id)
       GROUP BY 1`,
     prisma.$queryRaw<{ day: string; n: number }[]>`
       SELECT to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${TZ}, 'YYYY-MM-DD') AS day, COUNT(*)::int AS n
@@ -94,7 +92,7 @@ router.get('/metrics', requireRole('ADMIN', 'SUPPORT', 'CONTENT'), async (req, r
     const key = dayKeyFmt.format(new Date(now.getTime() - i * DAY_MS))
     if (!keys.includes(key)) keys.push(key)
   }
-  const leadsByDay = new Map(leadRows.map((r) => [r.day, r.n]))
+  const signupsByDay = new Map(signupRows.map((r) => [r.day, r.n]))
   const paysByDay = new Map(payRows.map((r) => [r.day, r.n]))
 
   res.json({
@@ -103,121 +101,14 @@ router.get('/metrics', requireRole('ADMIN', 'SUPPORT', 'CONTENT'), async (req, r
     funnel: counts,
     pageViews,
     totals: {
-      leads,
+      accounts,
       marketingOptIns: marketing,
       activeMembers: active[0]?.n ?? 0,
       renewalFailures,
       openMentoring,
     },
-    daily: keys.map((day) => ({ day, leads: leadsByDay.get(day) ?? 0, payments: paysByDay.get(day) ?? 0 })),
+    daily: keys.map((day) => ({ day, signups: signupsByDay.get(day) ?? 0, payments: paysByDay.get(day) ?? 0 })),
   })
-})
-
-// ---------------------------------------------------------------------------------------------
-// Waitlist leads
-
-const leadFilterSchema = z.object({
-  q: opt(z.string().trim().max(200)),
-  marketing: opt(z.enum(['yes', 'no'])),
-  source: opt(z.string().trim().max(100)),
-})
-type LeadFilters = z.infer<typeof leadFilterSchema>
-
-function leadsWhere(f: LeadFilters): Prisma.WaitlistLeadWhereInput {
-  const and: Prisma.WaitlistLeadWhereInput[] = []
-  if (f.q) {
-    const digits = f.q.replace(/\D/g, '')
-    and.push({
-      OR: [
-        { fullName: { contains: f.q, mode: 'insensitive' } },
-        { email: { contains: f.q, mode: 'insensitive' } },
-        ...(digits.length >= 3 ? [{ phone: { contains: digits } }] : []),
-      ],
-    })
-  }
-  if (f.marketing) and.push({ marketingOptIn: f.marketing === 'yes' })
-  if (f.source === '__none') and.push({ OR: [{ attribution: { is: null } }, { attribution: { is: { utmSource: null } } }] })
-  else if (f.source) and.push({ attribution: { is: { utmSource: f.source } } })
-  return and.length ? { AND: and } : {}
-}
-
-const leadSelect = {
-  id: true,
-  fullName: true,
-  email: true,
-  phone: true,
-  launchUpdates: true,
-  marketingOptIn: true,
-  submitCount: true,
-  createdAt: true,
-  attribution: { select: { utmSource: true, utmMedium: true, utmCampaign: true } },
-  referral: { select: { code: true } },
-} satisfies Prisma.WaitlistLeadSelect
-
-router.get('/leads', requireRole('ADMIN', 'SUPPORT'), async (req, res) => {
-  const filters = parseQuery(leadFilterSchema, req)
-  const { page, take, skip } = paging(req)
-  const where = leadsWhere(filters)
-  const [rows, total, sourceGroups] = await Promise.all([
-    prisma.waitlistLead.findMany({ where, select: leadSelect, orderBy: { createdAt: 'desc' }, take, skip }),
-    prisma.waitlistLead.count({ where }),
-    prisma.campaignAttribution.groupBy({ by: ['utmSource'], where: { leadId: { not: null }, utmSource: { not: null } }, _count: { _all: true } }),
-  ])
-  res.json({
-    items: rows.map(({ attribution, referral, ...lead }) => ({
-      ...lead,
-      utmSource: attribution?.utmSource ?? null,
-      utmCampaign: attribution?.utmCampaign ?? null,
-      referralCode: referral?.code ?? null,
-    })),
-    total,
-    page,
-    pageSize: take,
-    sources: sourceGroups
-      .sort((a, b) => b._count._all - a._count._all)
-      .slice(0, 50)
-      .flatMap((g) => (g.utmSource ? [g.utmSource] : [])),
-  })
-})
-
-/** One CSV cell. Values that a spreadsheet would run as a formula get a leading quote. */
-function csvCell(value: unknown): string {
-  let s = value === null || value === undefined ? '' : value instanceof Date ? exportDateFmt.format(value) : String(value)
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`
-  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
-}
-
-router.get('/leads/export.csv', requireRole('ADMIN'), async (req, res) => {
-  const filters = parseQuery(leadFilterSchema, req)
-  const rows = await prisma.waitlistLead.findMany({ where: leadsWhere(filters), select: leadSelect, orderBy: { createdAt: 'asc' }, take: EXPORT_LIMIT })
-  const header = ['שם מלא', 'אימייל', 'טלפון', 'עדכוני השקה', 'הסכמה לשיווק', 'מספר הרשמות', 'נרשם/ה', 'utm_source', 'utm_medium', 'utm_campaign', 'קוד הפניה']
-  const yes = (b: boolean) => (b ? 'כן' : 'לא')
-  const lines = [header.map(csvCell).join(',')]
-  for (const r of rows) {
-    lines.push(
-      [
-        r.fullName,
-        r.email,
-        r.phone,
-        yes(r.launchUpdates),
-        yes(r.marketingOptIn),
-        r.submitCount,
-        r.createdAt,
-        r.attribution?.utmSource,
-        r.attribution?.utmMedium,
-        r.attribution?.utmCampaign,
-        r.referral?.code,
-      ]
-        .map(csvCell)
-        .join(','),
-    )
-  }
-  await audit(req, res, 'leads.export', 'WaitlistLead', null, { filters, count: rows.length })
-  const stamp = dayKeyFmt.format(new Date())
-  res.setHeader('Content-Type', 'text/csv; charset=utf-8')
-  res.setHeader('Content-Disposition', `attachment; filename="waitlist-${stamp}.csv"`)
-  res.setHeader('Cache-Control', 'no-store')
-  res.send(`﻿${lines.join('\r\n')}\r\n`)
 })
 
 // ---------------------------------------------------------------------------------------------
@@ -583,7 +474,7 @@ router.get('/billing', requireRole('ADMIN', 'SUPPORT'), async (_req, res) => {
   const peopleIds = [...new Set([...unapplied.flatMap((e) => (e.userId ? [e.userId] : [])), ...processed.flatMap((p) => (p.processedById ? [p.processedById] : []))])]
   const people = peopleIds.length ? await prisma.user.findMany({ where: { id: { in: peopleIds } }, select: { id: true, fullName: true } }) : []
   const nameOf = new Map(people.map((p) => [p.id, p.fullName]))
-  const settings = await launchSettings()
+  const settings = await clubSettings()
   res.json({
     renewalFailures,
     unapplied: unapplied.map((e) => ({ ...e, userName: e.userId ? (nameOf.get(e.userId) ?? null) : null })),
@@ -638,53 +529,37 @@ router.post('/billing/test-event', requireRole('ADMIN'), async (req, res) => {
 })
 
 // ---------------------------------------------------------------------------------------------
-// Launch state
+// Club settings (the monthly price and the cancel policy)
 
-const NEXT: Record<LaunchState, LaunchState[]> = {
-  TEASER: ['REVEAL'],
-  REVEAL: ['SALE_OPEN'],
-  SALE_OPEN: ['SALE_PAUSED'],
-  SALE_PAUSED: ['SALE_OPEN'],
-}
-
-async function launchPayload() {
-  const settings = await launchSettings()
+async function settingsPayload() {
+  const settings = await clubSettings()
   const by = settings.updatedById ? await prisma.user.findUnique({ where: { id: settings.updatedById }, select: { fullName: true } }) : null
-  return { settings: { ...settings, updatedBy: by?.fullName ?? null }, next: NEXT[settings.state], serverNow: new Date() }
+  return { settings: { ...settings, updatedBy: by?.fullName ?? null } }
 }
 
-router.get('/launch', requireRole('ADMIN'), async (_req, res) => {
-  res.json(await launchPayload())
+router.get('/settings', requireRole('ADMIN'), async (_req, res) => {
+  res.json(await settingsPayload())
 })
 
-router.put('/launch', requireRole('ADMIN'), async (req, res) => {
+router.put('/settings', requireRole('ADMIN'), async (req, res) => {
   const viewer = viewerOf(res)
   const body = parseBody(
     z.object({
-      state: z.enum(['TEASER', 'REVEAL', 'SALE_OPEN', 'SALE_PAUSED']).optional(),
-      launchAt: z.iso.datetime({ offset: true, error: 'תאריך ההשקה לא תקין' }).optional(),
       priceAgorot: z.number().int().min(100, 'המחיר נמוך מדי').max(10_000_000, 'המחיר גבוה מדי').optional(),
       cancelPolicy: z.enum(['END_OF_PERIOD', 'IMMEDIATE']).optional(),
-      force: z.boolean().optional(),
     }),
     req,
     res,
   )
   if (!body) return
-  const before = await launchSettings()
-  if (body.state && body.state !== before.state) {
-    const allowed = NEXT[before.state].includes(body.state) || (body.state === 'TEASER' && body.force === true)
-    if (!allowed) throw new HttpError(409, 'המעבר הזה לא מותר מהמצב הנוכחי')
-  }
-  const data: Prisma.LaunchSettingsUpdateInput = { updatedById: viewer.id }
-  if (body.state) data.state = body.state
-  if (body.launchAt) data.launchAt = new Date(body.launchAt)
+  const before = await clubSettings()
+  const data: Prisma.ClubSettingsUpdateInput = { updatedById: viewer.id }
   if (body.priceAgorot !== undefined) data.priceAgorot = body.priceAgorot
   if (body.cancelPolicy) data.cancelPolicy = body.cancelPolicy
-  const after = await prisma.launchSettings.update({ where: { id: 1 }, data })
-  const pick = (s: typeof before) => ({ state: s.state, launchAt: s.launchAt.toISOString(), priceAgorot: s.priceAgorot, cancelPolicy: s.cancelPolicy })
-  await audit(req, res, 'launch.update', 'LaunchSettings', '1', { before: pick(before), after: pick(after), force: body.force ?? false })
-  res.json(await launchPayload())
+  const after = await prisma.clubSettings.update({ where: { id: 1 }, data })
+  const pick = (x: typeof before) => ({ priceAgorot: x.priceAgorot, cancelPolicy: x.cancelPolicy })
+  await audit(req, res, 'settings.update', 'ClubSettings', '1', { before: pick(before), after: pick(after) })
+  res.json(await settingsPayload())
 })
 
 // ---------------------------------------------------------------------------------------------

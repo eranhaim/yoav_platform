@@ -21,13 +21,12 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: 'סקירה',
     items: [
       { to: '/admin', label: 'לוח בקרה', icon: 'gauge', end: true, roles: ['ADMIN', 'SUPPORT', 'CONTENT'] },
-      { to: '/admin/launch', label: 'מצב השקה', icon: 'sparkles', roles: ['ADMIN'] },
+      { to: '/admin/settings', label: 'מחיר ומנוי', icon: 'wallet', roles: ['ADMIN'] },
     ],
   },
   {
     title: 'אנשים',
     items: [
-      { to: '/admin/leads', label: 'רשימת המתנה', icon: 'inbox', roles: ['ADMIN', 'SUPPORT'] },
       { to: '/admin/members', label: 'מנויים', icon: 'users', roles: ['ADMIN', 'SUPPORT'] },
       { to: '/admin/billing', label: 'חיובים וביטולים', icon: 'wallet', roles: ['ADMIN', 'SUPPORT'] },
       { to: '/admin/mentoring', label: 'בקשות ליווי', icon: 'compass', roles: ['ADMIN', 'SUPPORT', 'CONTENT', 'INSTRUCTOR'], creator: true },

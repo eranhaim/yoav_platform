@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { api, errorMessage } from '../lib/api'
 import { formatDate, formatPrice } from '../lib/format'
-import { useLaunch, type Launch } from '../lib/launch'
 import { hasOnboarding, sendOnboarding } from '../lib/onboarding'
+import { usePrice, type Price } from '../lib/plan'
 import { useSession, type Me } from '../lib/session'
 import { Brand, ScreenLoading, Spinner } from '../ui/bits'
 import { Icon, type IconName } from '../ui/Icon'
@@ -34,12 +34,6 @@ function subscriptionNote(sub: Me['subscription']): Note | null {
   }
 }
 
-function closedMessage(launch: Launch): string {
-  if (launch.state === 'TEASER') return `ההרשמה נפתחת ב־${formatDate(launch.launchAt)}. המחיר יפורסם בהשקה.`
-  if (launch.state === 'SALE_PAUSED') return 'ההרשמה מושהית זמנית. נעדכן כשהיא תיפתח שוב.'
-  return 'ההרשמה תיפתח בקרוב. נעדכן אותך כשאפשר להצטרף.'
-}
-
 type Plan = { id: string; name: string; period: string; note: string; price: string | null }
 
 /** What every plan includes (the rows of the comparison). */
@@ -51,14 +45,14 @@ const INCLUDED: { icon: IconName; text: string }[] = [
   { icon: 'video', text: 'צפייה בטלפון, בטאבלט ובמחשב' },
 ]
 
-function plansFor(launch: Launch): Plan[] {
-  const price = launch.price ? formatPrice(launch.price.agorot, launch.price.currency) : null
+function plansFor(monthly: Price | null): Plan[] {
+  const price = monthly ? formatPrice(monthly.agorot, monthly.currency) : null
   return [{ id: 'monthly', name: 'מנוי חודשי', period: 'לחודש', note: 'מתחדש מדי חודש · ביטול בכל עת', price }]
 }
 
 export default function SubscribePage() {
   const { me, logout } = useSession()
-  const launch = useLaunch()
+  const monthly = usePrice()
   const navigate = useNavigate()
   const [picked, setPicked] = useState('monthly')
   const [busy, setBusy] = useState(false)
@@ -69,11 +63,11 @@ export default function SubscribePage() {
   }, [])
 
   if (me?.hasAccess) return <Navigate to="/app" replace />
-  if (me === undefined || !launch) return <ScreenLoading />
+  if (me === undefined || monthly === undefined) return <ScreenLoading />
   // The questions come first (once per browser); they take a few seconds and every one can be skipped.
   if (!hasOnboarding()) return <Navigate to="/join" replace />
 
-  const plans = plansFor(launch)
+  const plans = plansFor(monthly)
   const plan = plans.find((p) => p.id === picked) ?? plans[0]
   const note = me ? subscriptionNote(me.subscription) : null
   const back = encodeURIComponent('/subscribe')
@@ -149,12 +143,10 @@ export default function SubscribePage() {
                 <span className="pcard__name">{p.name}</span>
                 <span className="pcard__radio" aria-hidden="true" />
               </span>
-              {p.price ? (
+              {p.price && (
                 <span className="pcard__price">
                   <strong className="num">{p.price}</strong> {p.period}
                 </span>
-              ) : (
-                <span className="pcard__price pcard__price--soon">המחיר יפורסם בהשקה</span>
               )}
               <span className="pcard__note">{p.note}</span>
               <span className="pcard__tag">הכול כלול</span>
@@ -181,18 +173,7 @@ export default function SubscribePage() {
               {error}
             </p>
           )}
-          {!launch.saleOpen ? (
-            <>
-              <Notice tone="warn" icon="clock">
-                {closedMessage(launch)}
-              </Notice>
-              {launch.state === 'TEASER' && (
-                <Link to="/waiting" className="btn btn--ghost btn--lg btn--block">
-                  לספירה לאחור ולרשימת ההמתנה
-                </Link>
-              )}
-            </>
-          ) : !me ? (
+          {!me ? (
             <Link to={`/register?next=${back}`} className="btn btn--accent btn--lg btn--block">
               צור חשבון
               <Icon name="chevronLeft" size={20} />

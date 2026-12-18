@@ -63,7 +63,7 @@ export function loginRateLimit() {
   })
 }
 
-/** A general limit for public forms (waitlist, public cancellation): per IP. */
+/** A general limit for public forms (sign-up, public cancellation): per IP. */
 export function formRateLimit(limit = 8, windowMinutes = 10) {
   return rateLimit({
     windowMs: windowMinutes * 60 * 1000,

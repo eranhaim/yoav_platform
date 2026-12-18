@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { api, errorMessage, fieldErrors } from '../lib/api'
-import { useLaunch } from '../lib/launch'
 import { useSession, type Me } from '../lib/session'
 import { isAdminPath } from '../routing'
 import { Brand, PasswordField, Spinner, TextField } from '../ui/bits'
@@ -16,7 +15,6 @@ function safeNext(raw: string | null, fallback: string): string {
 
 export default function LoginPage() {
   const { me, setMe } = useSession()
-  const launch = useLaunch()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const next = safeNext(params.get('next'), '/app')
@@ -56,11 +54,9 @@ export default function LoginPage() {
     }
   }
 
-  const registerOpen = launch && launch.state !== 'TEASER'
   return (
     <main id="main" className="auth">
-      {/* Before the reveal the wall stays empty: no content shows on public pages. */}
-      <PosterWall blank={!registerOpen} />
+      <PosterWall />
       <header className="auth__top">
         <Brand />
       </header>
@@ -82,11 +78,9 @@ export default function LoginPage() {
             {busy ? <Spinner small label="מתחבר" /> : 'כניסה'}
           </button>
           <div className="auth__foot">
-            {registerOpen && (
-              <span>
-                עוד אין לך חשבון? <Link to="/join">להצטרפות</Link>
-              </span>
-            )}
+            <span>
+              עוד אין לך חשבון? <Link to="/join">להצטרפות</Link>
+            </span>
           </div>
         </form>
       </div>

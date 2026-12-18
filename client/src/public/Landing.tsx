@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { categoryIcon } from '../browse/Tiles'
-import { formatDate, formatDuration, formatPrice } from '../lib/format'
-import { useLaunch, type Launch } from '../lib/launch'
+import { formatDuration, formatPrice } from '../lib/format'
 import type { CatalogTrack, Category, InstructorRef } from '../lib/learn'
+import { beacon } from '../lib/metrics'
 import { hasOnboarding } from '../lib/onboarding'
+import { usePrice } from '../lib/plan'
 import { useSession, type Me } from '../lib/session'
 import { useApi } from '../lib/useApi'
 import { Brand } from '../ui/bits'
@@ -21,25 +22,16 @@ import './home.css'
 
 type Catalog = { categories: Category[]; tracks: CatalogTrack[] }
 
-type Cta = { to: string; label: string } | { soon: string }
+type Cta = { to: string; label: string }
 
-function ctaFor(launch: Launch, me: Me | null | undefined): Cta {
+function ctaFor(me: Me | null | undefined): Cta {
   if (me?.hasAccess) return { to: '/app', label: 'כניסה למועדון' }
-  if (launch.state === 'TEASER') return { to: '/waiting', label: `ההרשמה נפתחת ב־${formatDate(launch.launchAt)}` }
-  if (!launch.saleOpen) return { soon: launch.state === 'SALE_PAUSED' ? 'ההרשמה מושהית כרגע' : 'ההרשמה תיפתח בקרוב' }
   // The join questions come first, once per browser.
   return { to: hasOnboarding() ? '/subscribe' : '/join', label: 'להצטרפות למועדון' }
 }
 
 function CtaButton({ cta, small = false }: { cta: Cta; small?: boolean }) {
   const size = small ? 'btn--sm' : 'btn--lg'
-  if ('soon' in cta)
-    return (
-      <span className={`btn btn--ghost ${size}`} role="status" aria-disabled="true">
-        <Icon name="clock" size={small ? 16 : 20} />
-        {cta.soon}
-      </span>
-    )
   return (
     <Go to={cta.to} className={`btn btn--accent ${size}`}>
       {small ? (SHORT[cta.to] ?? cta.label) : cta.label}
@@ -49,7 +41,7 @@ function CtaButton({ cta, small = false }: { cta: Cta; small?: boolean }) {
 }
 
 /** The labels of the small button in the top bar. */
-const SHORT: Record<string, string> = { '/waiting': 'רשימת המתנה', '/subscribe': 'הצטרפות', '/join': 'הצטרפות', '/app': 'למועדון' }
+const SHORT: Record<string, string> = { '/subscribe': 'הצטרפות', '/join': 'הצטרפות', '/app': 'למועדון' }
 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const hoursOf = (list: CatalogTrack[]) => Math.max(1, Math.round(list.reduce((n, t) => n + t.totalDurationSec, 0) / 3600))
@@ -317,23 +309,23 @@ function faq(price: string | null) {
   ]
 }
 
-/** preview: a development view that keeps the given state (no live updates). */
-export default function Landing({ launch: initial, preview = false }: { launch: Launch; preview?: boolean }) {
-  const live = useLaunch()
-  const launch = preview ? initial : (live ?? initial)
+export default function Landing() {
   const { me } = useSession()
+  const plan = usePrice()
   const catalog = useApi<Catalog>('/catalog')
   useEffect(() => {
     document.title = 'הבריחה מהמטריקס · מועדון למידה'
+    // One visit for the dashboard's funnel (no personal data).
+    beacon('page_view')
   }, [])
 
-  const cta = ctaFor(launch, me)
-  const price = launch.price ? formatPrice(launch.price.agorot, launch.price.currency) : null
+  const cta = ctaFor(me)
+  const price = plan ? formatPrice(plan.agorot, plan.currency) : null
   const tracks = useMemo(() => catalog.data?.tracks ?? [], [catalog.data])
   const categories = catalog.data?.categories ?? []
   const newest = useMemo(() => [...tracks].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [tracks])
   const featured = newest.find((t) => t.instructors[0]?.photoUrl) ?? newest[0]
-  const next = 'to' in cta ? cta.to : '/'
+  const next = cta.to
   const teachers = new Set(tracks.flatMap((t) => t.instructors.map((i) => i.id))).size
 
   return (
@@ -423,15 +415,13 @@ export default function Landing({ launch: initial, preview = false }: { launch: 
             </p>
           </div>
           <div className="hp-plan__box">
-            {price ? (
+            {price && (
               <p className="plan__price">
                 <strong className="num">{price}</strong> <span>לחודש</span>
               </p>
-            ) : (
-              <p className="hp-plan__soon">המחיר יפורסם בהשקה</p>
             )}
             <p className="fine">ביטול בכל עת · בלי התחייבות · בלי דמי הרשמה</p>
-            {'to' in cta && (cta.to === '/subscribe' || cta.to === '/join') ? (
+            {cta.to === '/subscribe' || cta.to === '/join' ? (
               <Go to={cta.to} className="btn btn--accent btn--lg btn--block">
                 לבחירת מנוי
                 <Icon name="chevronLeft" size={20} />

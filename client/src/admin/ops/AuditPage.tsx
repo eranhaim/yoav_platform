@@ -28,16 +28,14 @@ const ACTION_GROUPS: { value: string; label: string }[] = [
   { value: 'role.', label: 'תפקידים' },
   { value: 'billing.', label: 'חיובים' },
   { value: 'cancellation.', label: 'ביטולים' },
-  { value: 'launch.', label: 'השקה' },
-  { value: 'leads.', label: 'רשימת המתנה' },
+  { value: 'settings.', label: 'מחיר ומנוי' },
 ]
 
 const TONE: Record<string, 'danger' | 'gold' | 'info' | 'warn' | 'plain'> = {
   'member.disable': 'danger',
   'role.revoke': 'danger',
   'role.grant': 'gold',
-  'launch.update': 'gold',
-  'leads.export': 'warn',
+  'settings.update': 'gold',
   'member.view': 'plain',
 }
 

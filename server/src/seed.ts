@@ -6,7 +6,6 @@ import { env } from './env.ts'
 // Demo content is clearly marked "[דמו]" and stays in DRAFT on production until a person publishes it.
 // No instructor names, syllabi or times are invented: placeholders say what is still missing.
 
-const LAUNCH_AT = new Date('2026-12-28T18:00:00Z') // 20:00 Israel time
 /** Categories whose rooms carry the no-signals rule in their description. */
 const FINANCE_CATEGORIES = new Set(['crypto', 'trading', 'investing', 'real-estate'])
 
@@ -32,7 +31,7 @@ const TRACKS = [
 ]
 
 async function main(): Promise<void> {
-  await prisma.launchSettings.upsert({ where: { id: 1 }, create: { id: 1, launchAt: LAUNCH_AT, state: 'TEASER' }, update: {} })
+  await prisma.clubSettings.upsert({ where: { id: 1 }, create: { id: 1 }, update: {} })
 
   if (env.ADMIN_EMAIL && env.ADMIN_PASSWORD) {
     const email = env.ADMIN_EMAIL.trim().toLowerCase()

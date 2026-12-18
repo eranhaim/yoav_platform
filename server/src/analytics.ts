@@ -5,8 +5,6 @@ import { prisma } from './db.ts'
 
 export const METRICS = [
   'page_view',
-  'teaser_cta',
-  'lead_created',
   'checkout_started',
   'payment_verified',
   'first_login',

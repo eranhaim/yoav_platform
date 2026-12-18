@@ -11,11 +11,10 @@ import { PageLoading, ToastProvider } from './components/ui'
 
 // Operations
 const DashboardPage = lazy(() => import('./ops/DashboardPage'))
-const LeadsPage = lazy(() => import('./ops/LeadsPage'))
 const MembersPage = lazy(() => import('./ops/MembersPage'))
 const MemberPage = lazy(() => import('./ops/MemberPage'))
 const BillingAdminPage = lazy(() => import('./ops/BillingPage'))
-const LaunchPage = lazy(() => import('./ops/LaunchPage'))
+const SettingsPage = lazy(() => import('./ops/SettingsPage'))
 const AuditPage = lazy(() => import('./ops/AuditPage'))
 // Content
 const ContentPage = lazy(() => import('./content/ContentPage'))
@@ -64,11 +63,10 @@ export default function App() {
                 }
               >
                 <Route index element={<AdminHome />} />
-                <Route path="leads" element={<LeadsPage />} />
                 <Route path="members" element={<MembersPage />} />
                 <Route path="members/:id" element={<MemberPage />} />
                 <Route path="billing" element={<BillingAdminPage />} />
-                <Route path="launch" element={<LaunchPage />} />
+                <Route path="settings" element={<SettingsPage />} />
                 <Route path="audit" element={<AuditPage />} />
                 <Route path="content" element={<ContentPage />} />
                 <Route path="content/tracks/:id" element={<TrackEditPage />} />
