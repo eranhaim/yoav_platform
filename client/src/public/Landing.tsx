@@ -781,10 +781,9 @@ export default function Landing() {
                 <strong className="num">{price}</strong> <span>לחודש</span>
               </p>
             )}
-            <p className="fine">ביטול בכל עת · בלי התחייבות · בלי דמי הרשמה</p>
             {cta.to === "/subscribe" || cta.to === "/join" ? (
               <Go to={cta.to} className="btn btn--accent btn--lg btn--block">
-                לבחירת מנוי
+                להצטרפות למועדון
                 <Icon name="chevronLeft" size={20} />
               </Go>
             ) : (
