@@ -6,7 +6,7 @@ import { Shell } from '../shell/Shell'
 import { ScreenLoading } from '../ui/bits'
 import { ToastProvider } from '../ui/kit'
 import { HardRedirect, MembersOnly, RequireMember, RequireUser } from './guards'
-import { CommunityHome, MyProfile, OldAccount, OldMarket, OldPost, OldRoom } from './redirects'
+import { CommunityHome, MyProfile, OldAccount, OldMarket, OldPost, OldRoom, OldSearch } from './redirects'
 
 const HomePage = lazy(() => import('../public/Landing'))
 const LoginPage = lazy(() => import('../public/LoginPage'))
@@ -27,7 +27,6 @@ const PostPage = lazy(() => import('../community/PostPage'))
 const MemberPage = lazy(() => import('../community/MemberPage'))
 const BrowsePage = lazy(() => import('../browse/BrowsePage'))
 const TracksPage = lazy(() => import('../browse/TracksPage'))
-const SearchPage = lazy(() => import('../browse/SearchPage'))
 const TrackPage = lazy(() => import('../browse/TrackPage'))
 const InstructorPage = lazy(() => import('../browse/InstructorPage'))
 const EventsPage = lazy(() => import('../live/EventsPage'))
@@ -114,7 +113,7 @@ export default function App() {
               <Route index element={<BrowsePage />} />
               <Route path="tracks" element={<TracksPage />} />
               <Route path="tracks/:slug" element={<TrackPage />} />
-              <Route path="search" element={<SearchPage />} />
+              <Route path="search" element={<OldSearch />} />
               <Route path="events" element={<EventsPage />} />
               <Route path="articles" element={<ArticlesPage />} />
               <Route path="articles/:slug" element={<ArticlePage />} />

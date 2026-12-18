@@ -52,3 +52,10 @@ export function OldPost() {
   const { hash } = useLocation()
   return <Navigate to={`/app/community/posts/${encodeURIComponent(id)}${hash}`} replace />
 }
+
+/** The old search page /app/search?q=: the search is now a filter on the courses page. */
+export function OldSearch() {
+  const [params] = useSearchParams()
+  const q = params.get('q')?.trim()
+  return <Navigate to={q ? `/app/tracks?q=${encodeURIComponent(q)}` : '/app/tracks'} replace />
+}

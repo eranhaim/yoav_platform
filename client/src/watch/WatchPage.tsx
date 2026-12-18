@@ -4,6 +4,8 @@ import { CoinIntro } from '../intro/CoinIntro'
 import { api } from '../lib/api'
 import { WATCHED_PCT, type LessonData } from '../lib/learn'
 import { minutesLabel } from '../lib/time'
+import { saveResume } from '../lib/resume'
+import { useSession } from '../lib/session'
 import { useApi } from '../lib/useApi'
 import { Brand, ScreenMessage, Spinner } from '../ui/bits'
 import { Cover, photo } from '../ui/Cover'
@@ -27,12 +29,28 @@ function Lesson({ data, autoPlay }: { data: LessonData; autoPlay: boolean }) {
     document.title = `${lesson.title} · הבריחה מהמטריקס`
   }, [lesson.title])
 
+  const { me } = useSession()
   const report = useCallback(
     (r: PlayerReport, last?: boolean) => {
       setOwnPct((p) => Math.max(p, r.watchedPct))
       void api(`/lessons/${lesson.id}/progress`, { method: 'POST', body: r, keepalive: last }).catch(() => undefined)
+      // The same place in this browser, for the bar at the bottom of the app.
+      if (me && track)
+        saveResume(me.id, {
+          lessonId: lesson.id,
+          title: lesson.title,
+          trackTitle: track.title,
+          trackSlug: track.slug,
+          trackCoverUrl: track.coverUrl,
+          moduleTitle: module?.title ?? '',
+          positionSec: r.positionSec,
+          watchedPct: Math.max(r.watchedPct, data.progress.watchedPct),
+          durationSec: lesson.durationSec,
+          poster: video.poster,
+          at: Date.now(),
+        })
     },
-    [lesson.id],
+    [lesson, track, module, video.poster, data.progress.watchedPct, me],
   )
 
   const goNext = next ? { title: next.title, go: () => navigate(`/app/lessons/${next.id}`) } : null

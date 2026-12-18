@@ -10,7 +10,7 @@ import { signedUrl, storageEnabled } from '../storage.ts'
 import { bunnyEnabled, guidOf, isBunnyPrefix, playbackUrl } from '../video/bunny.ts'
 import { posterKey, readMaster, readVariant } from '../video/hls.ts'
 
-// The learning area: today, tracks, lessons, video playback, progress, live events, instructors, search.
+// The learning area: today, tracks, lessons, video playback, progress, live events, instructors.
 // Every route checks access itself. Routers share the /api mount, so no router-level middleware here.
 
 export const router = Router()
@@ -228,6 +228,7 @@ async function lastStarted(userId: string, visible: Prisma.LessonWhereInput) {
     select: {
       positionSec: true,
       watchedPct: true,
+      lastViewedAt: true,
       lesson: {
         select: {
           id: true,
@@ -252,6 +253,7 @@ async function lastStarted(userId: string, visible: Prisma.LessonWhereInput) {
     watchedPct: p.watchedPct,
     durationSec: lesson.durationSec,
     poster: lesson.videoStatus === 'READY' ? `/api/lessons/${lesson.id}/poster` : null,
+    lastViewedAt: p.lastViewedAt,
   }
 }
 
@@ -773,42 +775,5 @@ router.get('/instructors/:id', requireMember, async (req, res) => {
     reelCount,
     /** The viewer's own creator page: it shows the way to the creator studio. */
     isMe: viewer.creatorId === profile.id,
-  })
-})
-
-// ---------- Search ----------
-
-const searchQuery = z.object({ q: z.string().trim().min(2, 'לפחות 2 תווים').max(80) })
-
-router.get('/search', requireMember, async (req, res) => {
-  const viewer = viewerOf(res)
-  const { q } = parseQuery(searchQuery, req)
-  const now = new Date()
-  const scope = draftScope(viewer)
-  const contains = { contains: q, mode: 'insensitive' as const }
-  const [tracks, lessons] = await Promise.all([
-    prisma.track.findMany({
-      where: { AND: [trackWhere(scope), { OR: [{ title: contains }, { subtitle: contains }] }] },
-      orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
-      take: 5,
-      select: { slug: true, title: true, subtitle: true },
-    }),
-    prisma.lesson.findMany({
-      where: { AND: [visibleLessonWhere(scope, now), { title: contains }] },
-      orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
-      take: 15,
-      select: { id: true, title: true, durationSec: true, module: { select: { title: true, track: { select: { slug: true, title: true } } } } },
-    }),
-  ])
-  res.json({
-    tracks,
-    lessons: lessons.map((l) => ({
-      id: l.id,
-      title: l.title,
-      durationSec: l.durationSec,
-      moduleTitle: l.module.title,
-      trackTitle: l.module.track.title,
-      trackSlug: l.module.track.slug,
-    })),
   })
 })

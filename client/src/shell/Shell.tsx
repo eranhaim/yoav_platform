@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useApi } from '../lib/useApi'
 import { useSession } from '../lib/session'
@@ -27,15 +27,16 @@ const TABS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/app/articles', label: 'מאמרים', icon: 'file' },
 ]
 
+// The search runs on Enter (or the icon), not while typing: it opens the courses page with the text as a filter.
 function SearchBox() {
   const navigate = useNavigate()
   const location = useLocation()
   const [params] = useSearchParams()
-  const onSearch = location.pathname === '/app/search'
-  const [open, setOpen] = useState(onSearch)
-  const [q, setQ] = useState(onSearch ? (params.get('q') ?? '') : '')
+  // On the courses page the field shows the search in the address; on other pages it is empty.
+  const asked = location.pathname === '/app/tracks' ? (params.get('q') ?? '') : ''
+  const [q, setQ] = useState(asked)
+  const [open, setOpen] = useState(!!asked)
   const input = useRef<HTMLInputElement>(null)
-  const back = useRef('/app')
   // Wide screens: the field is always open, as a long bar from the logo to the links.
   const [wide, setWide] = useState(() => window.matchMedia('(min-width: 1101px)').matches)
   useEffect(() => {
@@ -46,51 +47,52 @@ function SearchBox() {
   }, [])
   const shown = open || wide
 
-  useEffect(() => {
-    if (!onSearch) {
-      back.current = location.pathname + location.search
-      setQ('')
-      setOpen(false)
-    }
-  }, [onSearch, location.pathname, location.search])
+  // A new page: the field takes that page's search (set during render, as React advises for derived state).
+  const [was, setWas] = useState(asked)
+  if (was !== asked) {
+    setWas(asked)
+    setQ(asked)
+    setOpen(!!asked)
+  }
 
-  function change(value: string) {
-    setQ(value)
-    if (value.trim()) navigate(`/app/search?q=${encodeURIComponent(value)}`, { replace: onSearch })
-    else if (onSearch) navigate(back.current, { replace: true })
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!shown) {
+      setOpen(true)
+      requestAnimationFrame(() => input.current?.focus())
+      return
+    }
+    const text = q.trim()
+    if (!text && !asked) return input.current?.focus()
+    navigate(text ? `/app/tracks?q=${encodeURIComponent(text)}` : '/app/tracks')
+    input.current?.blur()
   }
 
   return (
-    <div className={`nsearch${shown ? ' is-open' : ''}`} role="search">
-      <button
-        type="button"
-        className="nsearch__btn"
-        aria-label="חיפוש"
-        onClick={() => {
-          setOpen(true)
-          requestAnimationFrame(() => input.current?.focus())
-        }}
-      >
+    <form className={`nsearch${shown ? ' is-open' : ''}`} role="search" onSubmit={submit}>
+      <button type="submit" className="nsearch__btn" aria-label="חיפוש">
         <Icon name="search" size={21} />
       </button>
       <input
         ref={input}
         className="nsearch__input"
         type="search"
+        enterKeyHint="search"
         placeholder="חיפוש קורסים, מרצים ונושאים"
-        aria-label="חיפוש קורס או שיעור"
+        aria-label="חיפוש קורס"
         value={q}
         tabIndex={shown ? 0 : -1}
-        onChange={(e) => change(e.target.value)}
+        onChange={(e) => setQ(e.target.value)}
         onBlur={() => !q && setOpen(false)}
         onKeyDown={(e) => {
           if (e.key === 'Escape') {
-            change('')
+            setQ(asked)
             setOpen(false)
+            input.current?.blur()
           }
         }}
       />
-    </div>
+    </form>
   )
 }
 
@@ -175,7 +177,7 @@ export function Shell() {
   // A new page opens at the top. A tab of the same page (state.keepScroll) keeps the place.
   const keepScroll = !!(location.state as { keepScroll?: boolean } | null)?.keepScroll
   useEffect(() => {
-    if (location.pathname !== '/app/search' && !keepScroll) window.scrollTo({ top: 0 })
+    if (!keepScroll) window.scrollTo({ top: 0 })
   }, [location.pathname, keepScroll])
 
   return (

@@ -114,8 +114,7 @@ export function Player({ src, poster, title, subtitle, start = 0, watchedPct = 0
   }, [src])
 
   // ---- reporting ----
-  const snapshot = useCallback((): PlayerReport => {
-    const v = video.current
+  const snapshot = useCallback((v: HTMLVideoElement | null = video.current): PlayerReport => {
     const d = v?.duration && Number.isFinite(v.duration) ? v.duration : 0
     const total = d ? Math.ceil(d / BUCKET) : 0
     const pct = total ? Math.min(100, (seen.current.size / total) * 100) : 0
@@ -127,8 +126,10 @@ export function Player({ src, poster, title, subtitle, start = 0, watchedPct = 0
       if (video.current && !video.current.paused) report.current(snapshot())
     }, 10_000)
     // Nothing to save before playback starts: a report now would erase the saved position.
+    // Keep the element: on unmount the ref is already empty, and the report would save the place as 0.
+    const el = video.current
     const bye = () => {
-      if (seen.current.size) report.current(snapshot(), true)
+      if (seen.current.size) report.current(snapshot(el), true)
     }
     window.addEventListener('pagehide', bye)
     return () => {

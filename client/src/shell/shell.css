@@ -135,8 +135,10 @@
     color: var(--text-3);
   }
   .nsearch__btn {
-    pointer-events: none;
     color: var(--text-2);
+  }
+  .nsearch__btn:hover {
+    color: #fff;
   }
 }
 

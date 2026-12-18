@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import type { ContinueLesson } from '../lib/learn'
+import { readResume, RESUME_EVENT, type LocalResume } from '../lib/resume'
 import { useApi } from '../lib/useApi'
 import { useSession } from '../lib/session'
 import { Cover } from '../ui/Cover'
@@ -9,6 +10,17 @@ import { Icon } from '../ui/Icon'
 // Pages that fill the screen to the bottom, and the lesson page itself: no bar there.
 const HIDE = /^\/app\/(lessons\/|community\/rooms\/[^/]+|community\/reels|instructors\/[^/]+\/reels)/
 const CLOSED = 'mx:continue-closed'
+/** From this share a lesson is done, and the bar does not offer it (as on the server). */
+const DONE_PCT = 92
+
+/** The newer of the two: the place kept in this browser, or the one on the server (another device). */
+function pick(server: ContinueLesson | null | undefined, local: LocalResume | null): Omit<ContinueLesson, 'lastViewedAt'> | null {
+  if (!local) return server ?? null
+  const serverAt = server ? Date.parse(server.lastViewedAt) : 0
+  if (server && serverAt > local.at && server.lessonId !== local.lessonId) return server
+  if (local.watchedPct >= DONE_PCT) return server && server.lessonId !== local.lessonId ? server : null
+  return local
+}
 
 /** "0:01" or "1:02:03". */
 function clock(totalSec: number): string {
@@ -24,6 +36,15 @@ export function ContinueBar() {
   const { me } = useSession()
   const { pathname } = useLocation()
   const { data, reload } = useApi<{ continue: ContinueLesson | null }>(me?.hasAccess ? '/continue' : null)
+  const userId = me?.id
+  const [local, setLocal] = useState(() => (userId ? readResume(userId) : null))
+  useEffect(() => {
+    if (!userId) return
+    const read = () => setLocal(readResume(userId))
+    read()
+    window.addEventListener(RESUME_EVENT, read)
+    return () => window.removeEventListener(RESUME_EVENT, read)
+  }, [userId])
   const [closed, setClosed] = useState(() => sessionStorage.getItem(CLOSED))
 
   // Back from a lesson: the place changed, so ask again.
@@ -33,7 +54,7 @@ export function ContinueBar() {
     prev.current = pathname
   }, [pathname, reload])
 
-  const c = data?.continue
+  const c = pick(data?.continue, local)
   if (!c || HIDE.test(pathname) || closed === c.lessonId) return null
 
   const to = `/app/lessons/${c.lessonId}`

@@ -47,6 +47,8 @@ export type ContinueLesson = {
   watchedPct: number
   durationSec: number | null
   poster: string | null
+  /** When I watched it last (ISO). */
+  lastViewedAt: string
 }
 
 export type TodayData = {
@@ -146,11 +148,6 @@ export type InstructorData = {
   reelCount?: number
   /** The viewer is this creator (sees the way to the creator studio). */
   isMe?: boolean
-}
-
-export type SearchData = {
-  tracks: { slug: string; title: string; subtitle: string | null }[]
-  lessons: { id: string; title: string; durationSec: number | null; moduleTitle: string; trackTitle: string; trackSlug: string }[]
 }
 
 /** Watched share from which a lesson shows as "נצפה". */
