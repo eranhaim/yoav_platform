@@ -738,21 +738,19 @@
   object-fit: cover;
 }
 
+/* The price: the text, and the box under it, in the middle of the page. */
 .hp-plan {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
-  gap: clamp(28px, 6vw, 90px);
-  align-items: center;
-  justify-content: center;
-  justify-items: stretch;
-  text-align: start;
+  gap: clamp(26px, 4vw, 40px);
 }
 .hp-plan > div:first-child {
   display: grid;
   gap: 14px;
-  justify-self: end;
-  max-width: 560px;
+  justify-items: center;
+  max-width: 860px;
 }
 .hp-plan__box {
+  width: min(440px, 100%);
+  text-align: center;
   display: grid;
   gap: 16px;
   padding: clamp(24px, 4vw, 36px);
@@ -762,6 +760,182 @@
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 }
 
+/* The community: you in the middle, lines to people in every field, and what the community gives. */
+.hp-net {
+  position: relative;
+  width: min(980px, 100%);
+  aspect-ratio: 2 / 1;
+  margin-block: 26px 44px;
+}
+.hp-net__lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.hp-net__ring {
+  stroke: rgba(255, 255, 255, 0.09);
+  stroke-width: 1;
+}
+.hp-net__spoke {
+  stroke: rgba(224, 181, 83, 0.6);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 9;
+  animation: hp-flow 2.2s linear infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes hp-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+.hp-net__me {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f3d58a, var(--accent) 55%, #9a7324);
+  color: #1a1306;
+  box-shadow:
+    0 0 0 10px rgba(224, 181, 83, 0.08),
+    0 0 70px rgba(224, 181, 83, 0.35);
+}
+.hp-net__me b {
+  font-size: 1.1rem;
+  font-weight: 900;
+}
+.hp-net__me::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  border: 1px solid rgba(224, 181, 83, 0.55);
+  animation: hp-ping 3s var(--ease) infinite;
+}
+@keyframes hp-ping {
+  from {
+    transform: scale(0.92);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+.hp-net__node {
+  position: absolute;
+  width: 58px;
+  height: 58px;
+  translate: -50% -50%;
+}
+.hp-net__node i {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid rgba(224, 181, 83, 0.4);
+  color: var(--accent);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+.hp-net__node > span {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #fff;
+}
+.moving .hp-net .hp-net__node {
+  opacity: 0;
+  scale: 0.5;
+  transition:
+    opacity 0.6s var(--ease) var(--d, 0s),
+    scale 0.6s var(--ease) var(--d, 0s);
+}
+.moving .hp-net.is-in .hp-net__node {
+  opacity: 1;
+  scale: 1;
+}
+.hp-com__list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  width: min(1100px, 100%);
+}
+.hp-com__list li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  padding: 22px 18px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-1);
+  transition:
+    transform 0.3s var(--ease),
+    border-color 0.3s;
+}
+.hp-com__list li:hover {
+  transform: translateY(-4px);
+  border-color: rgba(224, 181, 83, 0.4);
+}
+.hp-com__list strong {
+  color: #fff;
+  font-size: 1.05rem;
+}
+.hp-com__list li > span:last-child {
+  color: var(--text-2);
+  font-size: 0.93rem;
+  line-height: 1.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-net__spoke,
+  .hp-net__me::after {
+    animation: none;
+  }
+}
+@media (max-width: 1000px) {
+  .hp-com__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .hp-net {
+    aspect-ratio: 1 / 1;
+    margin-block: 18px 40px;
+  }
+  .hp-net__me {
+    width: 84px;
+    height: 84px;
+  }
+  .hp-net__me b {
+    font-size: 0.95rem;
+  }
+  .hp-net__node {
+    width: 44px;
+    height: 44px;
+  }
+  .hp-net__node > span {
+    top: calc(100% + 5px);
+    font-size: 0.72rem;
+  }
+  .hp-com__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 @media (max-width: 1000px) {
   .hp-ex__stage,
   .hp-dev {
@@ -785,12 +959,6 @@
   }
   .hp-top .brand {
     margin-inline-end: auto;
-  }
-  .hp-plan {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .hp-plan > div:first-child {
-    justify-self: stretch;
   }
 }
 @media (max-width: 720px) {
@@ -849,11 +1017,7 @@
 .hpage .hp-dev {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
 }
-.hpage .hp-plan {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
-}
 @media (max-width: 1000px) {
-  .hpage .hp-plan,
   .hpage .hp-dev {
     grid-template-columns: minmax(0, 1fr);
   }

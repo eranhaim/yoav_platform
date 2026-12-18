@@ -257,6 +257,65 @@ function Devices({ tracks }: { tracks: CatalogTrack[] }) {
   )
 }
 
+const COMMUNITY: { icon: IconName; title: string; text: string }[] = [
+  { icon: 'chat', title: 'חדר לכל תחום', text: 'לובי פתוח לכולם וחדר לכל נושא. שיחה חיה עם אנשים שעוסקים בזה כל יום.' },
+  { icon: 'users', title: 'אנשי עסקים כמוכם', text: 'יזמים, משקיעים ובעלי עסקים. רואים מי עוסק במה, ומתחברים בפוסטים ובחדרים.' },
+  { icon: 'briefcase', title: 'השוק של החברים', text: 'חברים מציעים מוצרים ושירותים לחברים אחרים. העסק שלכם פוגש קהל שמבין.' },
+  { icon: 'live', title: 'נפגשים כל שבוע', text: 'שיעור חי בזום, עם שאלות ותשובות. מכירים את האנשים גם מחוץ לשיעור.' },
+]
+
+/** The community: you in the middle, joined to people in every field of the club (the fields come from the catalog). */
+function Community({ categories, tracks }: { categories: Category[]; tracks: CatalogTrack[] }) {
+  const fields = categories.filter((c) => tracks.some((t) => t.category?.slug === c.slug)).slice(0, 8)
+  const pts = fields.map((_, i) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / fields.length
+    return { x: 50 + 38 * Math.cos(a), y: 50 + 38 * Math.sin(a) }
+  })
+  return (
+    <section className="land__band hp-com" id="community">
+      <p className="land__eyebrow reveal">הקהילה</p>
+      <h2 className="land__h2 reveal">לא רק לומדים. מתחברים.</h2>
+      <p className="land__sub reveal">מאחורי הקורסים יש קהילה סגורה של יזמים, משקיעים ואנשי עסקים. שואלים, משתפים, מוצאים שותפים ומקדמים עסקים יחד.</p>
+      {fields.length >= 4 && (
+        <div className="hp-net reveal" aria-hidden="true">
+          <svg className="hp-net__lines" viewBox="0 0 100 100" preserveAspectRatio="none">
+            {pts.map((p, i) => {
+              const q = pts[(i + 1) % pts.length]
+              return <line key={`r${i}`} className="hp-net__ring" x1={p.x} y1={p.y} x2={q.x} y2={q.y} vectorEffect="non-scaling-stroke" />
+            })}
+            {pts.map((p, i) => (
+              <line key={`s${i}`} className="hp-net__spoke" x1="50" y1="50" x2={p.x} y2={p.y} vectorEffect="non-scaling-stroke" style={{ '--d': `${i * 0.3}s` } as CSSProperties} />
+            ))}
+          </svg>
+          <span className="hp-net__me">
+            <Icon name="user" size={28} />
+            <b>אתם</b>
+          </span>
+          {fields.map((c, i) => (
+            <span key={c.slug} className="hp-net__node" style={{ left: `${pts[i].x}%`, top: `${pts[i].y}%`, '--d': `${0.15 + i * 0.07}s` } as CSSProperties}>
+              <i>
+                <Icon name={categoryIcon(c.icon)} size={22} />
+              </i>
+              <span>{c.title}</span>
+            </span>
+          ))}
+        </div>
+      )}
+      <ul className="hp-com__list">
+        {COMMUNITY.map((f, i) => (
+          <li key={f.title} className="reveal" style={{ '--d': `${i * 0.08}s` } as CSSProperties}>
+            <span className="hp-dev__icon">
+              <Icon name={f.icon} size={22} />
+            </span>
+            <strong>{f.title}</strong>
+            <span>{f.text}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 /** The tall teacher cards in the hero. They move slowly, and stop on hover or for reduced motion. */
 function TeacherWall({ tracks }: { tracks: CatalogTrack[] }) {
   const people = useMemo(() => {
@@ -336,6 +395,7 @@ export default function Landing() {
           <a href="#courses">קורסים</a>
           <a href="#how">איך זה עובד</a>
           <a href="#included">מה כלול</a>
+          <a href="#community">קהילה</a>
           <a href="#plan">מחיר</a>
           <a href="#faq">שאלות</a>
         </nav>
@@ -398,6 +458,7 @@ export default function Landing() {
         {featured && <Spotlight t={featured} to={next} />}
         <HowItWorks />
         <Devices tracks={newest} />
+        <Community categories={categories} tracks={tracks} />
 
         <section className="land__band" id="simulator">
           <p className="land__eyebrow">המחשה אינטראקטיבית</p>
