@@ -26,7 +26,7 @@ function Lesson({ data, autoPlay }: { data: LessonData; autoPlay: boolean }) {
   const backTo = track ? `/app/tracks/${track.slug}` : '/app'
 
   useEffect(() => {
-    document.title = `${lesson.title} · הבריחה מהמטריקס`
+    document.title = `${lesson.title} · הכספת`
   }, [lesson.title])
 
   const { me } = useSession()

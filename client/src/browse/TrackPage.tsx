@@ -61,7 +61,7 @@ export default function TrackPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trackId])
   useEffect(() => {
-    if (data) document.title = `${data.track.title} · הבריחה מהמטריקס`
+    if (data) document.title = `${data.track.title} · הכספת`
   }, [data])
 
   if (loading && !data) return <ScreenLoading />

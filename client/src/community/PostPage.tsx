@@ -30,7 +30,7 @@ export default function PostPage() {
   const [confirm, setConfirm] = useState(false)
 
   useEffect(() => {
-    document.title = 'פוסט · הבריחה מהמטריקס'
+    document.title = 'פוסט · הכספת'
   }, [])
 
   if (loading && !data) {

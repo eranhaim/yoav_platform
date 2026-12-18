@@ -36,11 +36,11 @@ export function eventIcs(e: IcsEvent, pageUrl: string): string {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Escape the Matrix//Live classes//HE',
+    'PRODID:-//Hakasefet//Live classes//HE',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
-    `UID:${e.id}@escape-the-matrix`,
+    `UID:${e.id}@hakasefet`,
     `SEQUENCE:${Math.max(0, e.version - 1)}`,
     `DTSTAMP:${stamp(new Date())}`,
     `DTSTART:${stamp(new Date(e.startsAt))}`,

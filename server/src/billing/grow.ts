@@ -205,7 +205,7 @@ export const growProvider: BillingProvider = {
       pageCode: env.GROW_PAGE_CODE ?? '',
       userId: env.GROW_USER_ID ?? '',
       sum: String(req.priceAgorot / 100),
-      description: 'מנוי חודשי למועדון הבריחה מהמטריקס',
+      description: 'מנוי חודשי למועדון הכספת',
       successUrl: `${appUrl()}/billing/return?checkout=${req.checkoutId}`,
       cancelUrl: `${appUrl()}/app/subscribe`,
       notifyUrl: `${appUrl()}${growPaymentPath(req.checkoutId)}`,

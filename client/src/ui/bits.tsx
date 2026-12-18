@@ -2,13 +2,17 @@ import { useId, useState, type InputHTMLAttributes, type ReactNode } from 'react
 import { Link } from 'react-router'
 import { Icon } from './Icon'
 
-/** The mark: a coin with a door cut in it (the way out of the matrix). */
+/** The mark: a vault door with its wheel, in gold. */
 export function CoinMark({ size = 30 }: { size?: number }) {
   return (
     <svg viewBox="0 0 40 40" width={size} height={size} aria-hidden="true">
-      <circle cx="20" cy="20" r="19" fill="#e0b553" />
-      <path d="M15 30V11h10v19Z" fill="#141414" />
-      <rect x="21.200" y="20" width="1.800" height="1.800" fill="#e0b553" />
+      <rect x="1.5" y="1.5" width="37" height="37" rx="9" fill="#e0b553" />
+      <rect x="4" y="11" width="2.6" height="5" rx="1.1" fill="#141414" />
+      <rect x="4" y="24" width="2.6" height="5" rx="1.1" fill="#141414" />
+      <circle cx="21" cy="20" r="13.5" fill="#141414" />
+      <circle cx="21" cy="20" r="8.6" fill="none" stroke="#e0b553" strokeWidth="2.2" />
+      <path d="M21 11.4v17.2M12.4 20h17.2" stroke="#e0b553" strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="21" cy="20" r="3.2" fill="#e0b553" />
     </svg>
   )
 }
@@ -16,10 +20,9 @@ export function CoinMark({ size = 30 }: { size?: number }) {
 /** The logo: the name as a wordmark in brushed gold. */
 export function Brand({ to = '/', compact = false }: { to?: string; compact?: boolean }) {
   return (
-    <Link to={to} className={`brand${compact ? ' brand--compact' : ''}`} aria-label="הבריחה מהמטריקס, לדף הבית">
+    <Link to={to} className={`brand${compact ? ' brand--compact' : ''}`} aria-label="הכספת, לדף הבית">
       <span className="wm" aria-hidden="true">
-        <span>הבריחה</span>
-        <span>מהמטריקס</span>
+        <span>הכספת</span>
       </span>
     </Link>
   )

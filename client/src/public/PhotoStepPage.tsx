@@ -21,7 +21,7 @@ export default function PhotoStepPage() {
   const go = () => navigate(next, { replace: true })
 
   useEffect(() => {
-    document.title = 'תמונת פרופיל · הבריחה מהמטריקס'
+    document.title = 'תמונת פרופיל · הכספת'
   }, [])
 
   return (

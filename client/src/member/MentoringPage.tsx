@@ -160,7 +160,7 @@ export default function MentoringPage() {
   const [sent, setSent] = useState(false)
 
   useEffect(() => {
-    document.title = 'ליווי אישי · הבריחה מהמטריקס'
+    document.title = 'ליווי אישי · הכספת'
   }, [])
 
   const set = <K extends keyof typeof EMPTY_FORM>(key: K, value: (typeof EMPTY_FORM)[K]) => {

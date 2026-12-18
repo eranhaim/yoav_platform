@@ -22,7 +22,7 @@ export default function InstructorPage({ tab = 'courses' }: { tab?: Tab }) {
   const { data, error, status, loading } = useApi<InstructorData>(`/instructors/${encodeURIComponent(id)}`)
   const all = useApi<{ tracks: TrackListItem[] }>('/tracks')
   useEffect(() => {
-    if (data) document.title = `${data.instructor.displayName} · הבריחה מהמטריקס`
+    if (data) document.title = `${data.instructor.displayName} · הכספת`
   }, [data])
   const tracks = useMemo(() => {
     const bySlug = new Map((all.data?.tracks ?? []).map((t) => [t.slug, t]))

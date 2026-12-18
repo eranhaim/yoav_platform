@@ -400,7 +400,7 @@ export default function EventsPage() {
   const skew = useMemo(() => (data ? new Date(data.serverNow).getTime() - Date.now() : 0), [data])
   const now = useNow(1000) + skew
   useEffect(() => {
-    document.title = 'Live · הבריחה מהמטריקס'
+    document.title = 'Live · הכספת'
   }, [])
   // Fresh numbers every 30 seconds: who went live, how many watch, a new link.
   useEffect(() => {

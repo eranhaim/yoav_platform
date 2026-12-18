@@ -1,4 +1,4 @@
-// "הבריחה מהמטריקס" — data model. Entities follow section 06 of the spec.
+// "הכספת" — data model. Entities follow section 06 of the spec.
 // All timestamps are stored in UTC; the UI shows Asia/Jerusalem.
 
 generator client {

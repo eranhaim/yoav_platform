@@ -629,7 +629,7 @@ export default function Landing() {
   const plan = usePrice();
   const catalog = useApi<Catalog>("/catalog");
   useEffect(() => {
-    document.title = "הבריחה מהמטריקס · מועדון למידה";
+    document.title = "הכספת · מועדון למידה";
     // One visit for the dashboard's funnel (no personal data).
     beacon("page_view");
   }, []);

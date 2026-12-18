@@ -21,7 +21,7 @@ export default function ResetPage() {
   const [fields, setFields] = useState<Record<string, string>>({})
 
   useEffect(() => {
-    document.title = 'סיסמה חדשה · הבריחה מהמטריקס'
+    document.title = 'סיסמה חדשה · הכספת'
     if (!token) return
     api<{ valid: boolean }>('/auth/reset/check', { body: { token } })
       .then((r) => setValid(r.valid))

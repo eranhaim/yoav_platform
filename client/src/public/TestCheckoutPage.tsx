@@ -18,7 +18,7 @@ export default function TestCheckoutPage() {
   const [actionError, setActionError] = useState('')
 
   useEffect(() => {
-    document.title = 'תשלום (סביבת בדיקה) · הבריחה מהמטריקס'
+    document.title = 'תשלום (סביבת בדיקה) · הכספת'
   }, [])
 
   async function approve() {
@@ -56,7 +56,7 @@ export default function TestCheckoutPage() {
       ) : (
         <>
           <div className="sum">
-            <span className="muted">מנוי חודשי · הבריחה מהמטריקס</span>
+            <span className="muted">מנוי חודשי · הכספת</span>
             <strong className="num">{formatPrice(data.priceAgorot, data.currency)}</strong>
           </div>
           {actionError && (

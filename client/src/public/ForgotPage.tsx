@@ -15,7 +15,7 @@ export default function ForgotPage() {
   const [error, setError] = useState('')
   const [fields, setFields] = useState<Record<string, string>>({})
   useEffect(() => {
-    document.title = 'איפוס סיסמה · הבריחה מהמטריקס'
+    document.title = 'איפוס סיסמה · הכספת'
   }, [])
 
   async function onSubmit(e: FormEvent) {

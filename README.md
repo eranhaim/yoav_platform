@@ -1,4 +1,4 @@
-# הבריחה מהמטריקס — learning club platform
+# הכספת — learning club platform
 
 Hebrew (RTL), mobile-first subscription club: courses (track → module → lesson) with HLS video,
 weekly live Zoom classes, community rooms, paid 1:1 mentoring requests, and an admin area.

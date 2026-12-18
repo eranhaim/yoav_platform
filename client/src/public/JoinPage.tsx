@@ -83,7 +83,7 @@ export default function JoinPage() {
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
   useEffect(() => {
-    document.title = 'בונים לך מסלול · הבריחה מהמטריקס'
+    document.title = 'בונים לך מסלול · הכספת'
   }, [])
   useEffect(() => {
     window.scrollTo({ top: 0 })

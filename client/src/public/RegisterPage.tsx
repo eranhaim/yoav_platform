@@ -29,7 +29,7 @@ export default function RegisterPage() {
   const [fields, setFields] = useState<Record<string, string>>({})
 
   useEffect(() => {
-    document.title = 'הרשמה · הבריחה מהמטריקס'
+    document.title = 'הרשמה · הכספת'
   }, [])
 
   const adminNext = isAdminPath(next.split('?')[0])

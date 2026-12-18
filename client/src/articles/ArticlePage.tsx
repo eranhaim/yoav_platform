@@ -12,7 +12,7 @@ export default function ArticlePage() {
   const { data, error, loading, reload } = useApi<{ article: Article }>(`/articles/${encodeURIComponent(slug)}`)
   const a = data?.article
   useEffect(() => {
-    if (a) document.title = `${a.title} · הבריחה מהמטריקס`
+    if (a) document.title = `${a.title} · הכספת`
   }, [a])
 
   if (loading && !data) return <ScreenLoading />

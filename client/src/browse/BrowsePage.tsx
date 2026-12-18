@@ -106,7 +106,7 @@ export default function BrowsePage() {
   const currentCat = categories.find((c) => c.slug === current)
 
   useEffect(() => {
-    document.title = currentCat ? `${currentCat.title} · הבריחה מהמטריקס` : 'הבריחה מהמטריקס'
+    document.title = currentCat ? `${currentCat.title} · הכספת` : 'הכספת'
     window.scrollTo({ top: 0 })
   }, [currentCat])
 

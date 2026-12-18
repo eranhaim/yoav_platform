@@ -59,7 +59,7 @@ export default function SubscribePage() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    document.title = 'בחירת מנוי · הבריחה מהמטריקס'
+    document.title = 'בחירת מנוי · הכספת'
   }, [])
 
   if (me?.hasAccess) return <Navigate to="/app" replace />

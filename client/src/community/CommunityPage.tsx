@@ -158,7 +158,7 @@ function Market() {
 
 export default function CommunityPage({ tab }: { tab: Tab }) {
   useEffect(() => {
-    document.title = 'קהילה · הבריחה מהמטריקס'
+    document.title = 'קהילה · הכספת'
   }, [])
 
   return (

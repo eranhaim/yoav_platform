@@ -20,7 +20,7 @@ export default function LegalPage() {
   const { doc = '' } = useParams()
   const current = DOCS[doc]
   useEffect(() => {
-    if (current) document.title = `${current.title} · הבריחה מהמטריקס`
+    if (current) document.title = `${current.title} · הכספת`
     window.scrollTo(0, 0)
   }, [current])
   if (!current) return <Navigate to="/" replace />

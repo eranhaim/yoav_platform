@@ -1,6 +1,6 @@
 # DESIGN.md: "Cinema"
 
-The design system of הבריחה מהמטריקס. Read this before you change a screen.
+The design system of הכספת. Read this before you change a screen.
 
 ## 1. Idea
 

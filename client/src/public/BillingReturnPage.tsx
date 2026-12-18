@@ -17,7 +17,7 @@ export default function BillingReturnPage() {
   const startedAt = useRef(0)
 
   useEffect(() => {
-    document.title = 'אישור הצטרפות · הבריחה מהמטריקס'
+    document.title = 'אישור הצטרפות · הכספת'
   }, [])
 
   useEffect(() => {

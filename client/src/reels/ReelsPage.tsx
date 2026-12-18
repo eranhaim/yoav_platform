@@ -16,7 +16,7 @@ export default function ReelsPage() {
   const canUpload = !!me?.creatorId || hasRole(me, 'ADMIN', 'CONTENT')
 
   useEffect(() => {
-    document.title = 'רילס · הבריחה מהמטריקס'
+    document.title = 'רילס · הכספת'
     // The layer covers the page: the page behind it does not scroll.
     const root = document.documentElement
     const before = root.style.overflow

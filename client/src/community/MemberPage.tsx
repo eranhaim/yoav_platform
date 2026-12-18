@@ -433,7 +433,7 @@ function ProfileView({ id, section, mine }: { id: string; section: Section; mine
 
   useEffect(() => {
     const name = member?.fullName ?? 'חבר/ת מועדון'
-    document.title = `${section.id === 'posts' ? name : `${section.title} · ${name}`} · הבריחה מהמטריקס`
+    document.title = `${section.id === 'posts' ? name : `${section.title} · ${name}`} · הכספת`
   }, [member?.fullName, section])
 
   if (feed.error && !feed.data) {

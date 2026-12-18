@@ -53,10 +53,10 @@ const GROUPS: { title: string; items: Item[] }[] = [
 
 function Brand() {
   return (
-    <NavLink to="/admin" end className="brand" aria-label="הבריחה מהמטריקס, ניהול">
+    <NavLink to="/admin" end className="brand" aria-label="הכספת, ניהול">
       <CoinMark size={28} />
       <span className="brand__text">
-        <span className="brand__name">הבריחה מהמטריקס</span>
+        <span className="brand__name">הכספת</span>
         <span className="brand__tag">ניהול</span>
       </span>
     </NavLink>

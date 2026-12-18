@@ -24,7 +24,7 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [fields, setFields] = useState<Record<string, string>>({})
   useEffect(() => {
-    document.title = 'כניסה · הבריחה מהמטריקס'
+    document.title = 'כניסה · הכספת'
   }, [])
 
   const go = (to: string) => (isAdminPath(to.split('?')[0]) ? window.location.assign(to) : navigate(to, { replace: true }))

@@ -45,7 +45,7 @@ const schema = z.object({
   // E-mail. "rehearsal" only logs (no addresses in the log); "live" sends through Resend.
   EMAIL_MODE: withDefault(z.enum(['rehearsal', 'live']).default('rehearsal')),
   RESEND_API_KEY: optional(z.string()),
-  EMAIL_FROM: withDefault(z.string().default('הבריחה מהמטריקס <no-reply@example.com>')),
+  EMAIL_FROM: withDefault(z.string().default('הכספת <no-reply@example.com>')),
 
   // Video transcoding (worker): ffmpeg threads. The server is shared, so keep it small.
   TRANSCODE_THREADS: z.coerce.number().int().positive().default(2),

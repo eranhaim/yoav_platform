@@ -11,7 +11,7 @@ import './articles.css'
 export default function ArticlesPage() {
   const { data, error, loading, reload } = useApi<{ articles: ArticleItem[] }>('/articles')
   useEffect(() => {
-    document.title = 'מאמרים · הבריחה מהמטריקס'
+    document.title = 'מאמרים · הכספת'
   }, [])
 
   if (loading && !data) return <ScreenLoading />
@@ -28,7 +28,7 @@ export default function ArticlesPage() {
       <header className="page__head">
         <div>
           <h1 className="page__title">מאמרים</h1>
-          <p className="muted">קריאה קצרה וממוקדת: כסף, השקעות, עסקים והדרך החוצה מהמטריקס.</p>
+          <p className="muted">קריאה קצרה וממוקדת: כסף, השקעות, עסקים וחופש כלכלי.</p>
         </div>
       </header>
       {list.length === 0 ? (

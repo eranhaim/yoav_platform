@@ -63,7 +63,7 @@ export default function TracksPage() {
   const q = (params.get('q') ?? '').trim()
   useEffect(() => {
     const name = categories.find((c) => c.slug === current)?.title
-    document.title = `${q ? `חיפוש: ${q}` : (name ?? 'קטגוריות')} · הבריחה מהמטריקס`
+    document.title = `${q ? `חיפוש: ${q}` : (name ?? 'קטגוריות')} · הכספת`
   }, [categories, current, q])
 
   const shown = useMemo(() => {

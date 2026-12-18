@@ -14,7 +14,7 @@ const GUEST_DONE = 'אם קיים מנוי למייל הזה, הבקשה הוע�
 export default function CancelPage() {
   const { me } = useSession()
   useEffect(() => {
-    document.title = 'ביטול מנוי · הבריחה מהמטריקס'
+    document.title = 'ביטול מנוי · הכספת'
   }, [])
   return (
     <div className="pubpage">
