@@ -1,4 +1,3 @@
-import { CoinMark } from './bits'
 import './cover.css'
 
 // Course artwork. The pictures in src/assets/art are 3D renders (see src/dev/art.ts): eight sets in three
@@ -68,9 +67,6 @@ export function Cover({
       <img src={own || file(set, metal, !hero)} alt="" loading={hero ? 'eager' : 'lazy'} decoding="async" style={own ? undefined : crop} />
       {title && (
         <>
-          <span className="cover__mark" aria-hidden="true">
-            <CoinMark size={16} />
-          </span>
           <span className="cover__title" aria-hidden="true">
             {title}
           </span>

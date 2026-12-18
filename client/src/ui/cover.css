@@ -21,17 +21,6 @@
     linear-gradient(to left, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.3) 45%, transparent 70%),
     linear-gradient(to top, rgba(0, 0, 0, 0.6), transparent 50%);
 }
-.cover__mark {
-  position: absolute;
-  z-index: 1;
-  inset-block-start: 4cqw;
-  inset-inline-start: 4cqw;
-  display: flex;
-}
-.cover__mark svg {
-  width: clamp(12px, 6.5cqw, 30px);
-  height: auto;
-}
 .cover__title {
   position: absolute;
   z-index: 1;
