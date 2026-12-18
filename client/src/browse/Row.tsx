@@ -74,11 +74,10 @@ export function courseMeta(t: Pick<TrackListItem, 'lessonCount' | 'totalDuration
   return [t.lessonCount === 1 ? 'שיעור אחד' : `${t.lessonCount} שיעורים`, minutesLabel(t.totalDurationSec)].filter(Boolean).join(' · ')
 }
 
-/** A course card: the picture with the name and the length drawn on it, and under it the instructor. */
+/** A course card: the picture, with the name and the length drawn on it. Nothing under it. */
 /** to: where the card leads (a visitor goes to the plans). */
 export function CourseCard({ track, to }: { track: TrackListItem; to?: string }) {
   const href = to ?? `/app/tracks/${track.slug}`
-  const names = track.instructors.map((i) => i.displayName).join(', ')
   const length = minutesLabel(track.totalDurationSec)
   return (
     <article className="card">
@@ -92,7 +91,6 @@ export function CourseCard({ track, to }: { track: TrackListItem; to?: string })
           </span>
         )}
       </Link>
-      {names && <p className="card__by">עם {names}</p>}
     </article>
   )
 }
