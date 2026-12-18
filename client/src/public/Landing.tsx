@@ -439,9 +439,7 @@ export default function Landing() {
         <Community categories={categories} tracks={tracks} />
 
         <section className="land__band" id="simulator">
-          <p className="land__eyebrow">המחשה אינטראקטיבית</p>
           <h2 className="land__h2">כסף שיושב בצד לא נשאר באותו מקום.</h2>
-          <p className="land__sub">אינפלציה שוחקת את כוח הקנייה של כסף שלא עושה כלום. הזיזו את ההנחות, ותראו מה זמן, ריבית דריבית ואינפלציה עושים להפקדה חודשית קבועה.</p>
           <GrowthSimulator />
         </section>
 
