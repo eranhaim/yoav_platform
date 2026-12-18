@@ -946,6 +946,12 @@
   opacity: 1;
   scale: 1;
 }
+.hp-com > .land__sub {
+  max-width: 62ch;
+  color: var(--text);
+  font-size: clamp(1.2rem, 2.2vw, 1.45rem);
+  line-height: 1.6;
+}
 .hp-com__list {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
