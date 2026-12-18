@@ -456,54 +456,41 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.cbar__mid {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
+/* the play button, alone in the middle, with a soft glow around it */
 .cbar__play {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   background: #fff;
   color: #000;
-  transition: transform 0.2s var(--ease), background 0.2s var(--ease);
+  box-shadow:
+    0 0 0 6px rgba(255, 255, 255, 0.08),
+    0 0 26px 4px rgba(255, 255, 255, 0.28),
+    0 6px 18px rgba(0, 0, 0, 0.55);
+  transition: transform 0.2s var(--ease), background 0.2s var(--ease), box-shadow 0.2s var(--ease);
 }
-/* the play mark leans right: move it half a step, so it looks centred */
+/* the icon box already puts the triangle a little to the right of its middle, so no shift */
 .cbar__play svg {
-  margin-inline-start: 3px;
-}
-[dir='rtl'] .cbar__play svg {
-  margin-inline-start: 0;
-  margin-inline-end: 3px;
+  display: block;
 }
 .cbar__play:hover {
   transform: scale(1.07);
   background: var(--accent);
+  box-shadow:
+    0 0 0 7px color-mix(in srgb, var(--accent) 22%, transparent),
+    0 0 32px 6px color-mix(in srgb, var(--accent) 45%, transparent),
+    0 6px 18px rgba(0, 0, 0, 0.55);
 }
+/* where I stopped, at the far end */
 .cbar__time {
-  min-width: 11ch;
-  font-size: 0.86rem;
+  justify-self: end;
+  font-size: 0.9rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text-2);
-}
-.cbar__close {
-  justify-self: end;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: var(--text-3);
-  cursor: pointer;
-}
-.cbar__close:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.08);
+  white-space: nowrap;
 }
 
 /* Phones: a slim bar on top of the tab bar. */
@@ -530,15 +517,15 @@
     font-size: 0.78rem;
   }
   .cbar__time {
-    display: none;
+    font-size: 0.76rem;
+    padding-inline-end: 4px;
   }
   .cbar__play {
     width: 40px;
     height: 40px;
-  }
-  .cbar__close {
-    width: 32px;
-    height: 32px;
+    box-shadow:
+      0 0 0 4px rgba(255, 255, 255, 0.08),
+      0 0 18px 2px rgba(255, 255, 255, 0.25);
   }
 }
 @media (prefers-reduced-motion: reduce) {
