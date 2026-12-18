@@ -527,12 +527,6 @@ export default function Landing() {
             ))}
           </div>
         </section>
-
-        <section className="land__band land__final">
-          <h2 className="land__title">הדלת פתוחה.</h2>
-          <p className="land__lead">מצטרפים, מקבלים גישה מלאה, ולומדים עם קהילה שהולכת באותו כיוון.</p>
-          <CtaButton cta={cta} />
-        </section>
       </main>
 
       <footer className="land__foot">
